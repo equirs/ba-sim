@@ -1,6 +1,7 @@
 import { Stun } from "../../cannon/stun";
 import { DEALT_POISON, hitLands, POISON, recordHit, type Hit, type HitCause } from "../hits";
 import type { Player } from "../../player/player";
+import { SPAWN_FACING } from "../facing";
 import {
   FOOD_DAMAGE,
   HEALER_REGEN_INTERVAL_TICKS,
@@ -21,6 +22,8 @@ export class Healer {
   /** Where the healer last headed. Nothing clears it, so an idle healer keeps walking there. */
   destination: Tile;
   target: HealerTarget | null = null;
+  /** The way its model faces, in degrees clockwise from north. */
+  facing = SPAWN_FACING;
   /** How many targets it has taken, which picks its next forced lure. */
   targetsTaken = 0;
   /** The kind of target the healer last sprayed, which sets what it searches for next. */

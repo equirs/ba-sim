@@ -33,7 +33,7 @@ import type { Shot } from "./combat/shots";
 import { combatGroups, type CombatNpcs } from "./penance/combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./wave/death-messages";
 import { npcsBySpawn } from "./penance/npc-order";
-import { tickPenance } from "./penance/penance-turns";
+import { tickPenance, turnPenance } from "./penance/penance-turns";
 import { walkingSeats } from "./player/lobby-walk";
 import type { Seat } from "./player/scroll-order";
 import type { StallName } from "./wave/stalls";
@@ -307,6 +307,7 @@ export class Game {
       this.walkingAtWaveEnd = walkingSeats(this.participants);
       record(this, "Wave", "ends", "wave");
     }
+    turnPenance(this);
     this.updateNpcViews();
   }
 

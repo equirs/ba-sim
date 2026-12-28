@@ -6,6 +6,7 @@ import { foodsEaten, livingHealer } from "../penance/last-seen";
 import { keepOffDefender } from "../movement/phasing";
 import { TICK } from "../../core/time";
 import { luredOntoRole } from "../penance/healer-targets";
+import { likelyTarget } from "../penance/target-guesses";
 
 // For a healer player who waits on a tile for healers to arrive, rather than moving in.
 
@@ -52,7 +53,7 @@ export function* meetOnTile(
   // a fresh spawn takes a tick to pick its target
   const waits = () => {
     const healer = livingHealer(h, healerId);
-    return healer !== undefined && (healer.target === null || luredOntoRole(h, healer, "defender"));
+    return healer !== undefined && (likelyTarget(h, healer) === null || luredOntoRole(h, healer, "defender"));
   };
   while (fresh && waits() && !comesBeside(h, healerId) && !deadlinePassed(h, firstBy)) {
     yield* standOn(h, at);

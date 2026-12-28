@@ -21,11 +21,11 @@ All of the 3D assets and some 2D interfaces are Jagex property.
 
 ## Unmodeled stuff
 
-- **Penance Queen:** wave 10 ends after the normal penance die.
+- **Penance Queen:** wave 10 ends after the normal penance die. Wave 10 scenery used for the queen does nothing.
 - **Full rounds:** the sim plays one wave at a time starting from inside the wave. There are no lobbies or rewards points.
-- **Scenery:** ladder, horn of glory, penance caves, and wave 10 craters and mushrooms are clickable but do nothing.
+- **Scenery:** ladder, horn of glory, and penance caves are clickable but do nothing.
 - **Teammate health + medic calls:** the interface isn't drawn and the Medic option on the horn does nothing.
-- **Gear for non-attackers:** only attackers wear equipment with combat bonuses. Some equipment is not available,
+- **Gear for non-attackers:** only attackers wear equipment with combat bonuses. Some equipment isn't available,
 particularly the weapons used only in solo attacker strats.
 - **Run energy:** never drains. Teams shouldn't come close to exhausting run energy if playing efficiently.
 - **Auto retaliate:** always off. I would recommend not using auto-retal in BA.

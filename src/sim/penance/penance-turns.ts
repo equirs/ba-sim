@@ -3,6 +3,7 @@ import { tickCombatNpc } from "./combat-npcs/combat-ai";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import { npcsBySpawn } from "./npc-order";
+import { turn } from "./facing";
 import { tickRunner } from "./runners/runner-ai";
 
 /**
@@ -26,4 +27,15 @@ export function tickPenance(game: Game): void {
     group.tickDeaths(game);
   }
   game.cannon.landBlue(game);
+}
+
+/** Turns the healers, fighters and rangers to face their targets, where the tick's moves left them. */
+export function turnPenance({ healers, combat }: Game): void {
+  for (const healer of healers.list) {
+    const { target } = healer;
+    turn(healer, target === null ? null : (target.kind === "player" ? target.player : target.runner).position);
+  }
+  for (const npc of [...combat.fighter.list, ...combat.ranger.list]) {
+    turn(npc, npc.target?.position ?? null);
+  }
 }

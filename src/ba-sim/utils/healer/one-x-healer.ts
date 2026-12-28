@@ -10,6 +10,7 @@ import type { PoisonTracker } from "../penance/poison";
 import { checksOff, planReserves, type ReserveGoal } from "../penance/reserves";
 import { restockStep, seenOnTheWay } from "./restocking";
 import { TICK } from "../../core/time";
+import { likelyTarget } from "../penance/target-guesses";
 
 // A 1x healer player's pieces on the late east waves (W8 No X, W9 Standard): the 6s's meet, the guessed second call,
 // the reserve spawns and the restock walk.
@@ -141,7 +142,7 @@ export function* feedCodeFoods(
 export function* toTheDispenserAround(h: HealerApi, watched: readonly number[], by: number): ScriptSteps {
   let around = false;
   while (chebyshev(h.me.position, HEALER_DISPENSER) > 1 && h.time < by - TICK / 2) {
-    around ||= seenOnTheWay(h, ({ id, target }) => watched.includes(id) && target === null);
+    around ||= seenOnTheWay(h, (healer) => watched.includes(healer.id) && likelyTarget(h, healer) === null);
     const to = around ? restockStep(h) : HEALER_DISPENSER;
     const walk = keepOffDefender(h, h.clicks.walk(to));
     const heading = walk.type === "walk" ? walk.target : to;

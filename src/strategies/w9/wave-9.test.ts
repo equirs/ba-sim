@@ -151,12 +151,12 @@ describe("W9 Standard", () => {
   it("has the main pin an rp healer that follows it west of the cannon until the healer player feeds it", () => {
     let pinned = 0;
     let fed = false;
-    const wave = { ...standard, attackersPotted: false, seed: 63, maxTicks: waveTick(42.0) };
+    const wave = { ...standard, attackersPotted: false, seed: 164, maxTicks: waveTick(48.0) };
     const result = play(wave, [], (game) => {
-      const eighteen = game.healers.list.find(({ id }) => id === 3);
-      if (eighteen !== undefined && sameTile(eighteen.position, tile(37, 35))) {
+      const twentyFour = game.healers.list.find(({ id }) => id === 4);
+      if (twentyFour !== undefined && sameTile(twentyFour.position, tile(37, 35))) {
         pinned++;
-        fed ||= eighteen.foodsEaten === 2;
+        fed ||= twentyFour.foodsEaten === 2;
       }
     });
     expect(result.notes.some(({ label }) => /^called the \d's rp$/.test(label))).toBe(true);

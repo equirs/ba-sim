@@ -14,6 +14,7 @@ import { letLand } from "../movement/landing";
 import { blockingTile } from "../movement/pinning";
 import { stepAroundRunners } from "../movement/planning";
 import { TICK } from "../../core/time";
+import { healerHeading, luredOntoRole } from "../penance/healer-targets";
 
 export { distanceTo, foodsEaten, hasDied, isLiving, livingHealer } from "../penance/last-seen";
 
@@ -262,8 +263,9 @@ const HEALER_LOOKAHEAD = 13;
 // the healer's tile now and after each step toward its destination, which can change if it's roaming
 function healerSteps(h: HealerApi, healer: HealerView): Tile[] {
   const tiles = [healer.position];
+  const heading = healerHeading(h, healer);
   for (let i = 0; i < HEALER_LOOKAHEAD; i++) {
-    tiles.push(penanceStep(h, tiles.at(-1)!, healer.destination));
+    tiles.push(penanceStep(h, tiles.at(-1)!, heading));
   }
   return tiles;
 }
@@ -340,9 +342,7 @@ const FOLLOW_REACH = 2;
 // a tile off guarded runners' paths that blocks a healer heading for a teammate, or null if it's heading elsewhere
 function blockingSpot(h: HealerApi, healer: HealerView, feedGuard: RunnerGuard): Tile | null {
   const guard: RunnerGuard = { ...feedGuard, keepOff: () => "holding" };
-  const { target } = healer;
-  const defenders = h.game.players("defender");
-  if (target?.kind !== "player" || !defenders.some(({ position }) => sameTile(position, target.position))) {
+  if (!luredOntoRole(h, healer, "defender")) {
     return null;
   }
   const clear = (at: Tile) =>

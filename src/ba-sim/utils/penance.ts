@@ -29,7 +29,10 @@ export {
 } from "./penance/spawn-timing";
 export { seenMoves, wentWestTwice, wentWestAndSouth } from "./penance/runner-moves";
 export { targetsTile } from "./defender/tordont";
-export { followsMe, luredOntoRole, isWandering } from "./penance/healer-targets";
+export { followsMe, luredTo, luredOntoRole, targetSlot, isWandering, healerHeading } from "./penance/healer-targets";
+export { likelyTarget, possibleTargets, isTargetSure } from "./penance/target-guesses";
+export { facesTile, FACING_ERROR, type TargetGuess, type TargetingNpc } from "./penance/target-suspects";
+export { checkFollowsMe, watchTargets } from "./penance/check-target";
 export { playerSearchOn } from "./healer/healer-search";
 export {
   poisonTracker,

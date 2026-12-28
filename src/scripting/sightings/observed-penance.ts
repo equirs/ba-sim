@@ -6,7 +6,6 @@ import type { CombatNpc } from "../../sim/penance/combat-npcs/combat-npc";
 import type { CombatNpcs } from "../../sim/penance/combat-npcs/combat-npcs";
 import type { Runner } from "../../sim/penance/runners/runner";
 import type { Player } from "../../sim/player/player";
-import type { Tile } from "../../sim/tile";
 import { inRenderDistance } from "../../sim/player/render-distance";
 import type { Slot } from "../../sim/player/scroll-order";
 import type { CombatNpcView, HealerView, RunnerView } from "../../ba-sim/core/api";
@@ -21,7 +20,6 @@ import { trueNpc, withTrueIds, type TrueIds } from "./npc-ids";
 /** What the viewer knows of their team. */
 export interface ObservedTeam {
   readonly slotOf: (player: Player | null) => Slot | null;
-  readonly seenAt: (player: Player) => Tile;
   readonly plan: HealerPlan | null;
 }
 
@@ -31,18 +29,16 @@ export class ObservedPenance {
   readonly #runners: NpcSightings<Runner, RunnerView>;
   readonly #fighters: NpcSightings<CombatNpc, CombatNpcView>;
   readonly #rangers: NpcSightings<CombatNpc, CombatNpcView>;
-  #named: { readonly from: readonly HealerView[]; readonly list: readonly HealerView[] } | null = null;
   #combat: { readonly from: readonly CombatNpcView[][]; readonly list: readonly CombatNpcView[] } | null = null;
 
   /**
-   * Takes how to find a player's slot, where the viewer last saw each player, and the healer code's plan the team
-   * knows, if any.
+   * Takes how to find a player's slot, and the healer code's plan the team knows, if any.
    */
-  constructor(game: Game, viewer: Player, { slotOf, seenAt, plan }: ObservedTeam) {
+  constructor(game: Game, viewer: Player, { slotOf, plan }: ObservedTeam) {
     const tick = () => game.ticks;
     const runnerSpawns = new RunnerSpawns(game, viewer);
     this.#runnerSpawns = runnerSpawns;
-    this.#healers = new HealerSightings(game, viewer, seenAt, plan);
+    this.#healers = new HealerSightings(game, viewer, plan);
     const runners = {
       alive: () => game.runners.list,
       // the client's list, in the order the player sees them
@@ -74,13 +70,8 @@ export class ObservedPenance {
     this.#healers.observe();
   }
 
-  /** Returns the healers in view, with a runner they follow named by the player's guess too. */
   get healers(): readonly HealerView[] {
-    const from = this.#healers.views;
-    if (this.#named?.from !== from) {
-      this.#named = { from, list: Object.freeze(from.map((healer) => this.#withRunnerGuess(healer))) };
-    }
-    return this.#named.list;
+    return this.#healers.views;
   }
 
   /** Returns the healer counts as the player knows them. */
@@ -129,13 +120,5 @@ export class ObservedPenance {
       fighter: (guess) => this.#fighters.trueId(guess),
       ranger: (guess) => this.#rangers.trueId(guess),
     };
-  }
-
-  #withRunnerGuess(healer: HealerView): HealerView {
-    const { target } = healer;
-    if (target?.kind !== "runner") {
-      return healer;
-    }
-    return { ...healer, target: { kind: "runner", id: this.#runners.guessOf(target.id) } };
   }
 }

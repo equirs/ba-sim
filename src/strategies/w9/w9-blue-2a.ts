@@ -3,7 +3,16 @@ import { bowFor, clawsBefore, cleanUpFrom, fightCombatNpcs, takeArrows, type Fig
 import { chebyshev, sameTile, stopWhen } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { holdsUpHealer, runUpWest } from "ba-sim/utils/movement";
-import { combatCleared, ownHitsKill, seenMoves, spawnedFrom } from "ba-sim/utils/penance";
+import {
+  combatCleared,
+  ownHitsKill,
+  seenMoves,
+  spawnedFrom,
+  likelyTarget,
+  luredTo,
+  followsMe,
+  targetSlot,
+} from "ba-sim/utils/penance";
 import {
   badBlue,
   rpOnMe,
@@ -136,9 +145,9 @@ function* fight(a: AttackerApi): ScriptSteps<boolean> {
   return lure;
 }
 
-function onMain(a: AttackerApi, { target, dying }: CombatNpcView): boolean {
+function onMain(a: AttackerApi, npc: CombatNpcView): boolean {
   const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
-  return !dying && main !== undefined && target === main.slot;
+  return !npc.dying && main !== undefined && targetSlot(a, npc) === main.slot;
 }
 
 // still lead a close one to the horn until now, while coll renders by the cannon
@@ -204,8 +213,8 @@ function renderSpot(a: AttackerApi): Tile {
       (healer) =>
         !healer.dying &&
         !healer.zombie &&
-        healer.target?.kind === "player" &&
-        !sameTile(healer.target.position, a.me.position) &&
+        luredTo(a, healer) !== null &&
+        !followsMe(a, healer) &&
         holdsUpHealer(a, healer, on, HEALER_LOOKAHEAD),
     );
   const spot = [RENDER_TILE, ...ASIDE].find((on) => !inTheWay(on)) ?? RENDER_TILE;
@@ -252,7 +261,9 @@ function* standByTheLauncher(a: AttackerApi): ScriptSteps {
     const eighth = () => a.game.healer(a.game.healersTotal);
     const taken = () => {
       const healer = eighth();
-      return healer !== undefined && (healer.target !== null || a.game.tick >= healer.spawnedOn + EIGHTH_WAIT);
+      return (
+        healer !== undefined && (likelyTarget(a, healer) !== null || a.game.tick >= healer.spawnedOn + EIGHTH_WAIT)
+      );
     };
     while (!taken()) {
       yield* stepOnto(a, OUT_OF_THE_WAY);

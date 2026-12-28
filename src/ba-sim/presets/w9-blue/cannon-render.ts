@@ -1,7 +1,7 @@
 import type { HealerView, PlayerApi, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { heardChat } from "../../utils/calls/chat-calls";
-import { luredOnto, luredOntoRole } from "../../utils/penance/healer-targets";
+import { luredOnto, luredOntoRole, luredTo } from "../../utils/penance/healer-targets";
 import { isRp } from "./rps";
 
 // W9 blue: runners only see food if someone is rendering them, so one person stays by the east cannon while others lead
@@ -42,7 +42,7 @@ export function bothLeadRps(p: PlayerApi): boolean {
 
 function needsRender(p: PlayerApi, name: string, call: string): boolean {
   const seat = [...p.game.players("attacker"), ...p.game.players("collector")].find((each) => each.name === name);
-  const rpOn = (at: Tile) => p.game.healers.some((healer) => isRp(p, healer) && luredOnto(healer, at));
+  const rpOn = (at: Tile) => p.game.healers.some((healer) => isRp(p, healer) && luredOnto(p, healer, at));
   return heardChat(p, call) || (seat !== undefined && rpOn(seat.position));
 }
 
@@ -53,12 +53,13 @@ const HELD_AWAY = 10;
  * Returns whether the healer is on someone who won't bring it to the platform, i.e. whoever is rendering by the cannon.
  * Def always brings theirs, main does unless they're rendering.
  */
-export function heldAwayFrom(p: PlayerApi, { target }: HealerView, platform: Tile): boolean {
-  if (target?.kind !== "player") {
+export function heldAwayFrom(p: PlayerApi, healer: HealerView, platform: Tile): boolean {
+  const on = luredTo(p, healer);
+  if (on === null) {
     return false;
   }
   const holder = [...p.game.players("attacker"), ...p.game.players("collector")].find(
-    ({ position, name }) => sameTile(position, target.position) && (name !== "main attacker" || mainRenders(p)),
+    ({ position, name }) => sameTile(position, on) && (name !== "main attacker" || mainRenders(p)),
   );
   const toPlatform = (at: Tile | null) => at !== null && chebyshev(at, platform) <= HELD_AWAY;
   return holder !== undefined && !toPlatform(holder.position) && !toPlatform(holder.destination);

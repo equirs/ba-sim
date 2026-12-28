@@ -1,7 +1,7 @@
 import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, waveTick } from "ba-sim/utils/basics";
-import { hasDied, livingHealer, spawnedFrom } from "ba-sim/utils/penance";
+import { hasDied, livingHealer, spawnedFrom, luredTo } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { EAST_TRAP, RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 
@@ -70,7 +70,8 @@ const THIRTY_SIX = 6;
 function capeFor(m: AttackerApi): Cape {
   const sixty = m.game.healer(SIXTY_HEALER);
   const onTime = sixty?.spawnedOn === waveTick(SIXTY_SPAWN);
-  const onMe = sixty?.target?.kind === "player" && chebyshev(sixty.target.position, m.me.position) <= 1;
+  const on = sixty === undefined ? null : luredTo(m, sixty);
+  const onMe = on !== null && chebyshev(on, m.me.position) <= 1;
   const placed = wellPlaced(m, THIRTY) && wellPlaced(m, THIRTY_SIX);
   const cape = onTime && onMe && placed ? ON_TIME_CAPE : LATE_CAPE;
   m.note(`cape: ${cape}`);

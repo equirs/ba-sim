@@ -4,6 +4,7 @@ import { penanceStep } from "../movement/moving";
 import { deathTick, feedEstimate, poisonEstimate, poisonHit, type PoisonEstimate, type PoisonTracker } from "./poison";
 import { typedTime } from "../wave-end/wave-end";
 import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
+import { healerHeading } from "./healer-targets";
 
 const MOST_FOODS = 8;
 // matches how far ahead poison.ts predicts a death
@@ -285,14 +286,15 @@ function run(from: Tile, to: Tile): number {
   return Math.ceil(Math.max(chebyshev(from, to) - 1, 0) / 2);
 }
 
-// Returns how many ticks until the player can be beside the healer as it walks to its destination.
-function ticksToReach(p: PlayerApi, { position, destination }: HealerView): number {
-  let at = position;
+// Returns how many ticks until the player can be beside the healer as it walks where it's heading.
+function ticksToReach(p: PlayerApi, healer: HealerView): number {
+  const heading = healerHeading(p, healer);
+  let at = healer.position;
   for (let tick = 0; tick < MOST_CHASE_TICKS; tick++) {
     if (run(p.me.position, at) <= tick) {
       return tick;
     }
-    at = penanceStep(p, at, destination);
+    at = penanceStep(p, at, heading);
   }
   return Infinity;
 }

@@ -4,6 +4,7 @@ import { TICK } from "../../core/time";
 import { penanceStep } from "../movement/moving";
 import { follows } from "./east-relure";
 import { EAST_CANNON } from "../../tiles";
+import { luredTo } from "../penance/healer-targets";
 
 /**
  * The east side of the east cannon's platform, where penance can't spray the defender. Healers walking south beside the
@@ -90,11 +91,12 @@ interface Stop {
 // how badly the route leaves the healers, or 0 if each important one has its own tile in the reds' splash
 function exitCost(d: DefenderApi, route: readonly Tile[], important: readonly number[]): number {
   const stops = d.game.healers.flatMap((healer): Stop[] => {
-    if (healer.dying || healer.target?.kind !== "player") {
+    const on = luredTo(d, healer);
+    if (healer.dying || on === null) {
       return [];
     }
     const mine = follows(d, healer);
-    return [{ healer, mine, at: followerStop(d, healer.position, mine ? route : [healer.target.position]) }];
+    return [{ healer, mine, at: followerStop(d, healer.position, mine ? route : [on]) }];
   });
   const costs = stops.map((stop) => {
     const own = stop.mine ? ownCost(stop, important) : 0;

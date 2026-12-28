@@ -4,6 +4,7 @@ import { outlivesPoison } from "../penance/poison";
 import { TICK } from "../../core/time";
 import { livingHealer } from "../penance/last-seen";
 import { heardChat } from "../calls/chat-calls";
+import { luredTo } from "../penance/healer-targets";
 
 // a healer this far from the healer player and the east side with no player to follow has gone narnia
 const NARNIA_RANGE = 15;
@@ -45,7 +46,7 @@ export function narniaRps(p: PlayerApi, byTick: number): HealerView[] {
     (healer) =>
       !healer.dying &&
       healer.foodsEaten > 0 &&
-      healer.target?.kind !== "player" &&
+      luredTo(p, healer) === null &&
       chebyshev(healer.position, healerPlayer.position) > NARNIA_RANGE &&
       chebyshev(healer.position, EAST_SIDE) > NARNIA_RANGE &&
       outlivesPoison(healer, p.game.tick, byTick),

@@ -25,6 +25,7 @@ import {
   luredOntoRole,
   poisonTracker,
   type PoisonTracker,
+  likelyTarget,
 } from "ba-sim/utils/penance";
 import { calledRp, foodsSparingOne, playXEightLastFoods, restockXEight } from "ba-sim/presets";
 import { AWAIT_SPAWN, SPAWN_MEET, THIRTY_WAIT } from "ba-sim/tiles";
@@ -204,7 +205,10 @@ const FIRST_PICK_BY = 25.2;
 function* meetTwentyFour(h: HealerApi): ScriptSteps<boolean> {
   yield* h.startWalking(SPAWN_MEET);
   const healer = () => livingHealer(h, TWENTY_FOUR);
-  const picked = () => healer() !== undefined && (healer()!.target !== null || healer()!.sprayed !== null);
+  const picked = () => {
+    const fresh = healer();
+    return fresh !== undefined && (likelyTarget(h, fresh) !== null || fresh.sprayed !== null);
+  };
   yield* h.waitUntil(() => picked() || h.time >= FIRST_PICK_BY - TICK / 2, Infinity);
   const spawned = healer();
   return spawned !== undefined && luredOntoRole(h, spawned, "defender");

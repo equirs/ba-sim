@@ -4,6 +4,7 @@ import { EAST_TRAP } from "../../tiles";
 import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
 import { ticksUntilStep } from "../penance/runner-timers";
+import { luredTo } from "../penance/healer-targets";
 
 // a runner this many steps from the player's tile is about to walk into them
 const BLOCK_STEPS = 4;
@@ -61,17 +62,18 @@ function crossedTiles(at: Tile, next: Tile, heading: Tile, keepOff: KeepOff = "e
  *
  * @category Phasing and blocking
  */
-export function holdsUpHealer(p: PlayerApi, { position, target }: HealerView, on: Tile, steps: number): boolean {
-  if (target?.kind !== "player") {
+export function holdsUpHealer(p: PlayerApi, healer: HealerView, on: Tile, steps: number): boolean {
+  const heading = luredTo(p, healer);
+  if (heading === null) {
     return false;
   }
-  let at = position;
+  let at = healer.position;
   for (let i = 0; i < steps; i++) {
-    const next = penanceStep(p, at, target.position);
+    const next = penanceStep(p, at, heading);
     if (sameTile(next, at)) {
       return false;
     }
-    if (crossedTiles(at, next, target.position).some((t) => sameTile(t, on))) {
+    if (crossedTiles(at, next, heading).some((t) => sameTile(t, on))) {
       return true;
     }
     at = next;

@@ -3,7 +3,7 @@ import { bowFor, clawsBefore, fightCombatNpcs, type FightPlan, takeArrows } from
 import { sameTile, TICK } from "ba-sim/utils/basics";
 import { heardChat, lastTypedTime, NUFF_CALL } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
-import { lastHealerOut, spawnedFrom } from "ba-sim/utils/penance";
+import { lastHealerOut, spawnedFrom, followsMe } from "ba-sim/utils/penance";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck, holdWithMoreTime } from "ba-sim/utils/wave-end";
 import { badBlue, bothLeadRps, CAPE_FROM, endsSoon, MAIN_RENDER_TILE } from "ba-sim/presets";
 import { MAIN_FAR_WEST, RESERVE_STALL, RESERVE_WAIT, RUN_UP_WEST_START } from "ba-sim/tiles";
@@ -119,12 +119,8 @@ function* capeAfterTheEighth(m: AttackerApi): ScriptSteps {
 
 function healerOnMe(m: AttackerApi, ids?: readonly number[]): boolean {
   return m.game.healers.some(
-    ({ id, dying, zombie, target }) =>
-      (ids === undefined || ids.includes(id)) &&
-      !dying &&
-      !zombie &&
-      target?.kind === "player" &&
-      sameTile(target.position, m.me.position),
+    (healer) =>
+      (ids === undefined || ids.includes(healer.id)) && !healer.dying && !healer.zombie && followsMe(m, healer),
   );
 }
 

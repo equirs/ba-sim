@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { chebyshev, TICK } from "ba-sim/utils/basics";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { kiteAway, setUpAutoMulti } from "ba-sim/utils/defender";
 import { followsMe, targetsTile } from "ba-sim/utils/penance";
@@ -119,5 +119,5 @@ function* lureFromRowThirtyTwo(d: DefenderApi): ScriptSteps {
 
 function sixtyOnMe(d: DefenderApi): boolean {
   const healer = d.game.healer(SIXTY_SECOND);
-  return healer?.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
+  return healer !== undefined && followsMe(d, healer);
 }

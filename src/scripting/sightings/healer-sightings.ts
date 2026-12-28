@@ -2,7 +2,6 @@ import type { HealerNews } from "../calls/needed-calls";
 import type { Game } from "../../sim/game";
 import type { Healer } from "../../sim/penance/healers/healer";
 import type { Player } from "../../sim/player/player";
-import type { Tile } from "../../sim/tile";
 import type { HealerView } from "../../ba-sim/core/api";
 import { viewHealer } from "../views/penance-view-builders";
 import { newSighting, type Sighting } from "./sighting";
@@ -49,13 +48,9 @@ export class HealerSightings {
   #exposed = new Set<Healer>();
   #views: { readonly tick: number; readonly list: readonly HealerView[] } | null = null;
 
-  readonly #seenAt: (player: Player) => Tile;
-
-  /** Takes where the viewer last saw each player, for healers that target one out of render distance. */
-  constructor(game: Game, viewer: Player, seenAt: (player: Player) => Tile, plan: HealerPlan | null = null) {
+  constructor(game: Game, viewer: Player, plan: HealerPlan | null = null) {
     this.#game = game;
     this.#viewer = viewer;
-    this.#seenAt = seenAt;
     this.#healerPlayer = game.participants.some(({ player, role }) => player === viewer && role === "healer");
     this.#spawns = new HealerSpawns(game.healers.counts, plan, this.#healerPlayer);
   }
@@ -313,16 +308,6 @@ export class HealerSightings {
     return Array.from({ length: this.#spawns.out }, (_, i) => i + 1).filter((id) => !held.has(id));
   }
 
-  // a player target shows on the tile the viewer last saw that player
-  #target({ target }: Healer): HealerView["target"] {
-    if (target === null) {
-      return null;
-    }
-    return target.kind === "player"
-      ? { kind: "player", position: this.#seenAt(target.player) }
-      : { kind: "runner", id: target.runner.id };
-  }
-
   #view(healer: Healer, sighting: Sighting, tick: number): HealerView {
     const remembered = this.#remembered(sighting.guess);
     const max = healer.maxHitpoints;
@@ -342,7 +327,6 @@ export class HealerSightings {
     const nextHit = unseenPoison ? tick + POISON_INTERVAL : nextPoisonTick(poison, spawnedOn, tick);
     return {
       ...viewHealer(this.#game, healer),
-      target: this.#target(healer),
       id: sighting.guess,
       sighting: sighting.handle,
       idCertain: sighting.certain,

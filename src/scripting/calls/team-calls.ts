@@ -4,6 +4,7 @@ import { inRenderDistance } from "../../sim/player/render-distance";
 import { CombatCalls } from "./combat-calls";
 import { EscapeCalls } from "./escape-calls";
 import type { TeamMember } from "../views/game-view";
+import type { CombatNpcView } from "../../ba-sim/core/api";
 import { typedTime } from "../../ba-sim/core/time";
 import { SPAWN_CALL } from "../sightings/healer-spawns";
 import { scrollerOf } from "../views/stall-knowledge";
@@ -16,6 +17,8 @@ export interface TeamCaller {
   readonly missedReserves: readonly number[];
   /** The messages the player's script typed for the tick. */
   readonly typed: readonly string[];
+  /** Returns the fighters and rangers in view that seem to target the player. */
+  readonly chasers: () => readonly CombatNpcView[];
   /** Returns the tick a healer player is sure the next healer comes out on, or null. */
   readonly sureSpawn: () => number | null;
 }
@@ -36,7 +39,7 @@ export class TeamCalls {
   due(game: Game, caller: TeamCaller, team: readonly TeamMember[]): string[] {
     const { player, role } = caller;
     return [
-      ...(role === "attacker" ? [] : this.#combat.due(game, player, team)),
+      ...(role === "attacker" ? [] : this.#combat.due(caller.chasers(), player, team)),
       ...this.#missing(game, caller, team),
       ...(role === "defender" ? this.#escapes.due(game, player) : []),
     ];

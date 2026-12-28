@@ -26,6 +26,7 @@ import {
   livingHealer,
   poisonTracker,
   type PoisonTracker,
+  likelyTarget,
 } from "ba-sim/utils/penance";
 import {
   BAD_BLUE,
@@ -333,7 +334,7 @@ function* restock(h: HealerApi, spam: Spam, { restockTakes }: BlueCode): ScriptS
   const only = (healer: HealerView) => wandering(healer) || early(healer);
   const reach = (healer: HealerView) => (wandering(healer) ? WANDERING_REACH : ON_THE_WAY);
   // path down out of sight of any 30s, 36s or 42s without a target, they may relure on you
-  const around = seenOnTheWay(h, ({ id, target }) => id >= THIRTY && target === null);
+  const around = seenOnTheWay(h, (healer) => healer.id >= THIRTY && likelyTarget(h, healer) === null);
   yield* rpToTheDispenser(h, spam, { around, until: WANDERING_RPS_BY, only, reach });
   const call = yield* h.hearCall();
   // if the wave will end late, take one less so the stock leaves food for calls after 75.0

@@ -2,7 +2,7 @@ import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim
 import { cleanUpWhileWaiting, fightWestThenDarkBow, inSpawnSight, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { fightOrBringRps, holdRpLures, rpFollower, type RpLures } from "ba-sim/utils/calls";
-import { lastHealerOut, nextHealerSpawnTick, spawnedFrom } from "ba-sim/utils/penance";
+import { lastHealerOut, nextHealerSpawnTick, spawnedFrom, luredTo } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave-end";
 import { RESERVE_WAIT } from "ba-sim/tiles";
 // If an rp follows you out west from here, bring it to the cannon platform. This tile pins it at (37,35) where healer
@@ -130,5 +130,6 @@ function rpNorthOfCannon(m: AttackerApi): boolean {
 // whether the 66s is on you
 function luredOnMe(m: AttackerApi): boolean {
   const eighth = m.game.healer(m.game.healersTotal);
-  return eighth?.target?.kind === "player" && chebyshev(eighth.target.position, m.me.position) <= 1;
+  const on = eighth === undefined ? null : luredTo(m, eighth);
+  return on !== null && chebyshev(on, m.me.position) <= 1;
 }

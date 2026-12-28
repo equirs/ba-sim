@@ -2,6 +2,7 @@ import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { TICK } from "../../core/time";
 import { heardChat } from "../../utils/calls/chat-calls";
 import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
+import { likelyTarget } from "../../utils/penance/target-guesses";
 
 // W10 X 66s: checks whether reserves are on time for a 66.0 end.
 
@@ -66,6 +67,9 @@ export function* lureLateSpawn(p: PlayerApi, at: Tile): ScriptSteps {
     return;
   }
   yield* p.startWalking(at);
-  const picked = () => p.game.healersOut === p.game.healersTotal && p.game.healer(p.game.healersTotal)?.target != null;
+  const picked = () => {
+    const last = p.game.healer(p.game.healersTotal);
+    return p.game.healersOut === p.game.healersTotal && last !== undefined && likelyTarget(p, last) !== null;
+  };
   yield* p.waitUntil(() => picked() || p.time >= spawn + PICK_TICKS * TICK - TICK / 2);
 }

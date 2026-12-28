@@ -3,6 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { rangeOf } from "./bows";
 import { npcKey } from "./combat-tags";
 import { tilesBySteps } from "./tiles-by-steps";
+import { luredTo } from "../penance/healer-targets";
 
 /**
  * Returns whether the player must not stand on the tile the given ticks from now, e.g. one the healer spawn sees.
@@ -42,17 +43,18 @@ export function hitsFrom(a: AttackerApi, at: Tile, position: Tile, range: number
 // One with a target steps toward it. One without could step anywhere, so a bow keeps a tile in hand and claws can't
 // count on it. A fighter re-picks its target at random, so a bow keeps the tile in hand against any npc.
 function landsAfterStep(a: AttackerApi, at: Tile, npc: CombatNpcView, range: number): boolean {
-  const { position, target, moving } = npc;
+  const { position, moving } = npc;
   const reach = range > 1 ? range - 1 : range;
-  if (target === null) {
+  if (luredTo(a, npc) === null) {
     return !(moving && range === 1) && hitsFrom(a, at, position, reach);
   }
   return hitsFrom(a, at, position, reach) && hitsFrom(a, at, nextStep(a, npc), reach);
 }
 
 // the tile an npc with a target steps to next: toward the target until in its range, ignoring what blocks it
-function nextStep(a: AttackerApi, { kind, position, target }: CombatNpcView): Tile {
-  const to = target === null ? position : a.game.player(target).position;
+function nextStep(a: AttackerApi, npc: CombatNpcView): Tile {
+  const { kind, position } = npc;
+  const to = luredTo(a, npc) ?? position;
   if (chebyshev(position, to) <= NPC_RANGE[kind]) {
     return position;
   }

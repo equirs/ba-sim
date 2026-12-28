@@ -2,7 +2,7 @@ import { attackerScript, tile, type AttackStyle, type CombatNpcView, type Attack
 import { fightOne, swingsOffCallChange, switchTo, tagsFirst, takeArrows } from "ba-sim/utils/attacker";
 import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import { guessOrder, readCallFromGuesses, styleReader, waitForEggToTell } from "ba-sim/utils/calls";
-import { ownHitsKill, spawnedAt } from "ba-sim/utils/penance";
+import { ownHitsKill, spawnedAt, likelyTarget } from "ba-sim/utils/penance";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 import { SPAWN_INTERVAL_TICKS, WEAPON_RANGES, BOUNCE_RANGE } from "ba-sim/mechanics";
 
@@ -200,7 +200,7 @@ function wanderingFighter(a: AttackerApi, retags: Retags): CombatNpcView | undef
   return a.game.combatNpcs.find(
     (npc) =>
       npc.kind === "fighter" &&
-      npc.target === null &&
+      likelyTarget(a, npc) === null &&
       !npc.dying &&
       !isSixesFighter(npc) &&
       (attackers.every((at) => chebyshev(at, npc.position) > WANDER_RANGE) || driftingEast(a, npc, retags)) &&

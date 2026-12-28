@@ -12,7 +12,7 @@ import {
   fetchEggsForLeftovers,
 } from "ba-sim/utils/cannon";
 import { penanceStep } from "ba-sim/utils/movement";
-import { luredOntoRole, spawnHideDue } from "ba-sim/utils/penance";
+import { luredOntoRole, spawnHideDue, watchTargets } from "ba-sim/utils/penance";
 import { lureLateSpawn, sixtySixReservesBehind, unluredSpawn } from "ba-sim/presets";
 import { AT_CONVERTER, WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 import { SPELL_RANGE, FIRST_CALL_CHANGE } from "ba-sim/mechanics";
@@ -42,7 +42,8 @@ export default collectorScript({
     yield* c.startWalking(OUT_OF_SIGHT);
     yield* redXSix(c);
     yield* pocketSix(c);
-    yield* loadTheCannon(c);
+    // a healer on main can line up with you, so keep an eye on them
+    yield* watchTargets(c, loadTheCannon(c));
     // main and def are busy, so lure a late reserve yourself
     let shooting = sixtySixReservesBehind(c) ? shootDuringStall(c, WEST_LAUNCHER) : shootOnPlan(c);
     while (yield* stopWhen(() => lateLureDue(c), shooting)) {

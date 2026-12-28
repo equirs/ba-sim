@@ -35,6 +35,7 @@ import {
   nextHealerSpawnTick,
   poisonTracker,
   type PoisonTracker,
+  likelyTarget,
 } from "ba-sim/utils/penance";
 import { callMoreTime } from "ba-sim/utils/wave-end";
 import { checksOff, stallReds } from "ba-sim/presets";
@@ -115,7 +116,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   const toTwentyFour = () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0);
   // if the 12s is close, rp it before a wandering 6s
   const six = h.game.healer(SIX);
-  if (six?.target === null && distanceTo(h, TWELVE) <= NEAR_REACH) {
+  if (six !== undefined && likelyTarget(h, six) === null && distanceTo(h, TWELVE) <= NEAR_REACH) {
     yield* feedTwelve(h, toTwentyFour);
   }
   // 6s's rp lands from 18.0, whenever it comes back near trap

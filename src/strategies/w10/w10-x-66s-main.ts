@@ -12,6 +12,7 @@ import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
 import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { CANNON_LURE } from "ba-sim/tiles/w10";
+import { likelyTarget } from "ba-sim/utils/penance";
 
 const SECOND_CALL = 30.0;
 const FIGHT: WestFight = {
@@ -75,10 +76,11 @@ export default attackerScript({
     }
     // 42s picks a target a tick after spawning. if it's late, go without it before the 36s reaches you
     const noFortyTwoYet = () => m.time >= FORTY_TWO_OUT - TICK / 2 && m.game.healersOut < FORTY_TWO;
-    yield* darkBowWhileWaiting(
-      m,
-      () => m.game.healer(FORTY_TWO)?.target != null || thirtySixNear(m) || noFortyTwoYet(),
-    );
+    const picked = () => {
+      const fortyTwo = m.game.healer(FORTY_TWO);
+      return fortyTwo !== undefined && likelyTarget(m, fortyTwo) !== null;
+    };
+    yield* darkBowWhileWaiting(m, () => picked() || thirtySixNear(m) || noFortyTwoYet());
     yield* m.startWalking(RAMP);
     // no 42s: only bring the 36s, def lures the 48s and 54s
     yield* m.waitUntilTime(FORTY_TWO_OUT);

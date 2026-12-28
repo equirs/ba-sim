@@ -1,9 +1,9 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps, type StallName } from "ba-sim";
 import { darkBowWhileWaiting, fightWest, inSpawnSightBefore, tagSixFirst } from "ba-sim/utils/attacker";
-import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
+import { chebyshev, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
 import { launcherDistance } from "ba-sim/utils/cannon";
 import { TEN_RUN_UP } from "ba-sim/utils/movement";
-import { feedEstimate, poisonEstimate, type PoisonEstimate, poisonHit } from "ba-sim/utils/penance";
+import { feedEstimate, poisonEstimate, type PoisonEstimate, poisonHit, followsMe } from "ba-sim/utils/penance";
 import {
   guaranteedInterface,
   holdWaveEndCheck,
@@ -111,7 +111,7 @@ function* lureTheSixty(m: AttackerApi, lure: FortyEightLure): ScriptSteps {
 // whether you can see the healer and it's on you
 function luredOnMe(m: AttackerApi, id: number): boolean {
   const healer = m.game.healer(id);
-  return healer?.target?.kind === "player" && sameTile(healer.target.position, m.me.position);
+  return healer !== undefined && followsMe(m, healer);
 }
 
 function* forceWaveEnd(m: AttackerApi): ScriptSteps {

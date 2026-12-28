@@ -9,7 +9,7 @@ import { keepOffDefender } from "../movement/phasing";
 import { deathTick, regenOn, type PoisonEstimate } from "../penance/poison";
 import { TICK, waveTick } from "../../core/time";
 import { livingHealer } from "../penance/last-seen";
-import { followsMe } from "../penance/healer-targets";
+import { followsMe, luredTo } from "../penance/healer-targets";
 
 // how close a healer must stay to the hold tile to be worth waiting for
 const COMING = 5;
@@ -259,8 +259,8 @@ function heldHealerAction(h: HealerApi, healer: HealerView, hold: Hold, spot: Ti
   return coming && (fresh || !away) ? "walk" : "leave";
 }
 
-function chasesTeammate(h: HealerApi, { target }: HealerView): boolean {
-  return target?.kind === "player" && !sameTile(target.position, h.me.position);
+function chasesTeammate(h: HealerApi, healer: HealerView): boolean {
+  return luredTo(h, healer) !== null && !followsMe(h, healer);
 }
 
 // Whether to feed the healer now. It has to stand still near the hold tile. With `meet`, a fresh healer beside the

@@ -7,6 +7,7 @@ import { feedUpTo } from "../../utils/healer/healers";
 import { deathTick, poisonEstimate } from "../../utils/penance/poison";
 import { foodsEaten, hasDied, livingHealer } from "../../utils/penance/last-seen";
 import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
+import { luredTo } from "../../utils/penance/healer-targets";
 
 // W10 X: spamming the reserves by the west cannon after the restock.
 
@@ -114,7 +115,7 @@ const PICK_TICKS = 2;
 // healer isn't on anyone (e.g. it just sprayed), so it won't come to the cannon
 function notComing(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
-  return healer !== undefined && healer.target?.kind !== "player" && h.game.tick - healer.spawnedOn > PICK_TICKS;
+  return healer !== undefined && luredTo(h, healer) === null && h.game.tick - healer.spawnedOn > PICK_TICKS;
 }
 
 function settledAway(h: HealerApi, id: number): boolean {
@@ -164,7 +165,7 @@ function freshComingIn(h: HealerApi, first: number): HealerView | undefined {
       healer.id > first &&
       !healer.dying &&
       healer.foodsEaten === 0 &&
-      healer.target?.kind === "player" &&
+      luredTo(h, healer) !== null &&
       !sameTile(healer.nextPosition, healer.position) &&
       chebyshev(healer.position, h.me.position) <= MOVE_IN_REACH,
   );
@@ -241,7 +242,7 @@ function lateSpawnDue(h: HealerApi, { lastPicked }: TenSpam): boolean {
   }
   const last = h.game.healer(healersTotal);
   const sinceSpawn = h.time - Math.floor(h.time / SPAWN_INTERVAL_SECONDS + TICK / 2) * SPAWN_INTERVAL_SECONDS;
-  return last !== undefined && last.target === null && last.foodsEaten === 0 && sinceSpawn <= PICK_TICKS * TICK;
+  return last !== undefined && luredTo(h, last) === null && last.foodsEaten === 0 && sinceSpawn <= PICK_TICKS * TICK;
 }
 
 // whether you're in healer spawn los, or about to be

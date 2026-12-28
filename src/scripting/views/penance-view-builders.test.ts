@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { firstHealer, hiddenDefender } from "../../sim/penance/healers/healer-test-game";
 import { Runner } from "../../sim/penance/runners/runner";
 import { tile } from "../../sim/tile";
-import { playerSearchOn } from "../../ba-sim/utils/healer/healer-search";
+import { nextSearchOn } from "../../ba-sim/utils/penance/search-timing";
 import { viewHealer } from "./penance-view-builders";
 
 describe("healer views", () => {
@@ -19,7 +19,7 @@ describe("healer views", () => {
     const sprayedOn = game.ticks;
     const view = viewHealer(game, healer);
     expect(view.sprayed).toEqual({ kind: "runner", tick: sprayedOn });
-    expect(playerSearchOn(view)).toBe(sprayedOn + 3);
+    expect(nextSearchOn(view)).toBe(sprayedOn + 3);
     game.defender.position = tile(42, 41);
     while (game.ticks < sprayedOn + 3) {
       expect(healer.target).toBeNull();

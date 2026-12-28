@@ -4,7 +4,7 @@ import { chebyshev } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { clickLandsInStall, fireWhenReady } from "./shooting";
 import { livingHealer } from "../penance/last-seen";
-import { followsMe } from "../penance/healer-targets";
+import { followsMe, healerHeading, luredTo } from "../penance/healer-targets";
 import { EAST_LAUNCHER } from "../../tiles";
 import { RED_DAMAGE, SPLASH_RADIUS, eggFlightTicks } from "../../mechanics";
 
@@ -115,7 +115,7 @@ function reachesOnLanding(p: PlayerApi, launcher: Tile, target: HealerView, id: 
 function stepsAhead(p: PlayerApi, healer: HealerView, ticks: number): Tile {
   let at = healer.position;
   for (let i = 0; i < ticks; i++) {
-    at = penanceStep(p, at, healer.destination);
+    at = penanceStep(p, at, healerHeading(p, healer));
   }
   return at;
 }
@@ -156,7 +156,7 @@ const ROLES = ["defender", "attacker", "healer", "collector"] as const;
  */
 export function redsWillKill(p: PlayerApi, healer: HealerView): boolean {
   const near = (at: Tile, reach: number) => chebyshev(at, EAST_LAUNCHER) <= reach;
-  const target = healer.target?.kind === "player" ? healer.target.position : null;
+  const target = luredTo(p, healer);
   const coming = near(healer.position, AT_THE_CANNON) || (target !== null && near(target, AT_THE_CANNON));
   const shooter = ROLES.flatMap((role) => p.game.players(role)).some(
     ({ slot, position, seenOn }) => slot !== p.me.slot && seenOn === p.game.tick && near(position, BESIDE_LAUNCHER),

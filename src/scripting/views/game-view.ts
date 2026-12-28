@@ -64,16 +64,11 @@ export class GameView implements BaSim.GameView {
     this.#health = new TeammateHealth(viewer, team);
     this.#stall = new StallKnowledge(game, viewer, shared?.plans ?? null);
     this.#combatCounts = new KnownCombat(game);
-    const seenAt = (player: Player) => {
-      const member = team.find((each) => each.player === player);
-      return member === undefined ? copyTile(player.position) : this.#teammate(member).position;
-    };
     this.#sightings =
       viewer === null
         ? null
         : new ObservedPenance(game, viewer, {
             slotOf: slotFinder(team),
-            seenAt,
             plan: shared?.plans.healerPlan ?? null,
           });
   }

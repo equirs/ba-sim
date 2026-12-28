@@ -26,6 +26,7 @@ import type { PoisonTracker } from "../penance/poison";
 import { spacedFoodTick } from "../penance/food-spacing";
 import { TICK, waveTick } from "../../core/time";
 import { distanceTo, isLiving, livingHealer } from "../penance/last-seen";
+import { luredTo } from "../penance/healer-targets";
 
 /**
  * How a team plays the reg code's first two calls, 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1.
@@ -336,9 +337,7 @@ const WANDERED_RANGE = 10;
 function wanderedOff(h: HealerApi, healerId: number): boolean {
   const healer = livingHealer(h, healerId);
   return (
-    healer !== undefined &&
-    healer.target?.kind !== "player" &&
-    chebyshev(healer.position, h.me.position) > WANDERED_RANGE
+    healer !== undefined && luredTo(h, healer) === null && chebyshev(healer.position, h.me.position) > WANDERED_RANGE
   );
 }
 

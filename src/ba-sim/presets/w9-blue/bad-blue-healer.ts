@@ -18,6 +18,7 @@ import { followsMe } from "../../utils/penance/healer-targets";
 import { redsComing, stallReds } from "./stall-reds";
 import { earlyEighthCall, eighthKill, killForEighth, spamHidingFromEighth, spawnCheckFrom } from "./eighth-spawn";
 import { SECOND_CALL_CHANGE } from "../../mechanics";
+import { likelyTarget } from "../../utils/penance/target-guesses";
 
 /** 18s and 24s total foods by the end of second call, depends on the first call's code. */
 export interface BadBlueFoods {
@@ -205,7 +206,7 @@ const ON_THE_WAY = 4;
 function* toTheDispenser(h: HealerApi, second: PoisonFood, needs: TwelveNeeds): ScriptSteps {
   let around = false;
   while (chebyshev(h.me.position, HEALER_DISPENSER) > 1 || h.me.destination !== null) {
-    around ||= seenOnTheWay(h, ({ id, target }) => RPS.includes(id) && target === null);
+    around ||= seenOnTheWay(h, (healer) => RPS.includes(healer.id) && likelyTarget(h, healer) === null);
     if (comingToMe(h).length > 0 && sprayTime(h)) {
       yield* loseAggro(h);
       continue;

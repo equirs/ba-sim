@@ -150,7 +150,7 @@ const RELURE_SOON = 1;
 
 // whether it's on you, or could be within a tick
 function aboutToFollow(d: DefenderApi, healer: HealerView): boolean {
-  const searchOn = playerSearchOn(healer);
+  const searchOn = playerSearchOn(d, healer);
   return follows(d, healer) || (searchOn !== null && searchOn - d.game.tick <= RELURE_SOON);
 }
 

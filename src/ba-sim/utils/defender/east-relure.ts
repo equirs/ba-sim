@@ -3,6 +3,7 @@ import { chebyshev, tile } from "../../core/tile";
 import { deathTick, poisonEstimate } from "../penance/poison";
 import { lastHealerOut } from "../penance/spawn-timing";
 import { TICK } from "../../core/time";
+import { luredTo } from "../penance/healer-targets";
 
 /**
  * How a defender relures the healers that reds are needed for onto the east side of the cannon, then gets out of the
@@ -94,7 +95,8 @@ export function lastHealerDue(d: DefenderApi): boolean {
   return healersOut === healersTotal - 1 && living < healersAtOnce && check - d.game.tick <= TICKS_TO_HIDE;
 }
 
-/** Returns whether the healer targets the player, as its facing shows. */
-export function follows(p: PlayerApi, { target }: HealerView): boolean {
-  return target?.kind === "player" && chebyshev(target.position, p.me.position) <= 1;
+/** Returns whether the healer seems to target the player, or someone beside them. */
+export function follows(p: PlayerApi, healer: HealerView): boolean {
+  const on = luredTo(p, healer);
+  return on !== null && chebyshev(on, p.me.position) <= 1;
 }

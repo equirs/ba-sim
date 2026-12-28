@@ -9,6 +9,7 @@ import { loadReds } from "./collecting";
 import { headsForTrapFood } from "../penance/runner-moves";
 import { keepsLastEgg } from "./shooting";
 import { CANNON_RANGE } from "../../mechanics";
+import { luredTo } from "../penance/healer-targets";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
 // with the reds left.
@@ -64,8 +65,8 @@ function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
 /** Returns whether an unlured healer is close enough to target the runner and heal it. Lured healers stay lured. */
 export function healerCouldHeal(p: PlayerApi, runner: RunnerView): boolean {
   return p.game.healers.some(
-    ({ dying, target, position }) =>
-      !dying && target?.kind !== "player" && chebyshev(position, runner.position) <= HEALER_NEAR,
+    (healer) =>
+      !healer.dying && chebyshev(healer.position, runner.position) <= HEALER_NEAR && luredTo(p, healer) === null,
   );
 }
 

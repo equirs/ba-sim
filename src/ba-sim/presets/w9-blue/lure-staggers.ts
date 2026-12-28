@@ -1,5 +1,6 @@
 import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
+import { luredTo } from "../../utils/penance/healer-targets";
 
 // Lure tiles for the horn platform, west to east. A healer following you on the platform walks down your column and
 // stops on that column's lure tile, or on (48,24) if you're further east.
@@ -50,9 +51,9 @@ function lureLoads(p: PlayerApi): number[] {
 }
 
 // which lure tile it's walking to if it's on a teammate on the platform
-function comingDown(p: PlayerApi, { target }: HealerView): number | null {
-  const teammate = target?.kind === "player" && !sameTile(target.position, p.me.position);
-  return teammate ? lureIndex(target.position) : null;
+function comingDown(p: PlayerApi, healer: HealerView): number | null {
+  const on = luredTo(p, healer);
+  return on !== null && !sameTile(on, p.me.position) ? lureIndex(on) : null;
 }
 
 const PLATFORM_ROWS = { top: 16, bottom: 21 };

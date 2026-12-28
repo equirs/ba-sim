@@ -1,5 +1,5 @@
 import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
-import { chebyshev, sameTile, tile } from "../../core/tile";
+import { sameTile, tile } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { followsMe, luredOnto } from "../penance/healer-targets";
 import type { RedPlan } from "./cannon-cues";
@@ -81,7 +81,7 @@ export function holdsForRezonedRp(p: PlayerApi, { savedFor, spareAt }: RedPlan, 
   const shooters = (["attacker", "collector", "defender"] as const).flatMap((role) => p.game.players(role));
   const waiting = shooters.some(({ position }) => sameTile(position, WEST_OF_STAND));
   const target = launcherTarget(p, EAST_LAUNCHER);
-  if (!waiting || target === undefined || target.id === savedFor || !luredOnto(target, WEST_OF_STAND)) {
+  if (!waiting || target === undefined || target.id === savedFor || !luredOnto(p, target, WEST_OF_STAND)) {
     return false;
   }
   return !spareAt.includes(target.id) || seen.hit(target.id);
@@ -103,5 +103,5 @@ function stopTile(p: PlayerApi, from: Tile): Tile {
 // whether the rp died or switched targets
 function gone(p: PlayerApi, id: number): boolean {
   const rp = livingHealerOf(p, id);
-  return rp === undefined || chebyshev(rp.destination, p.me.position) > 1;
+  return rp === undefined || !followsMe(p, rp);
 }

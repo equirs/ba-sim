@@ -17,7 +17,7 @@ const game = {
 
 const player = (position: Tile) => ({ position }) as Player;
 
-const QUIET = { typed: [], sureSpawn: () => null };
+const QUIET = { typed: [], chasers: () => [], sureSpawn: () => null };
 
 // a defender's calls for the reserve missed at 42.0, with the healer player on each tile in turn
 function callsWith(defenderAt: Tile, ...healerAt: Tile[]): string[] {
@@ -54,7 +54,14 @@ describe("a missed reserve the healer player saw", () => {
   function healerCalls(mainAt: Tile, sureSpawn: () => number | null, ...typed: string[]): string[] {
     const main = player(mainAt);
     const withMain = { ...game, participants: [{ player: main, scroller: true }] } as unknown as Game;
-    const caller = { player: healer, role: "healer", missedReserves: [42], typed, sureSpawn } as const;
+    const caller = {
+      player: healer,
+      role: "healer",
+      missedReserves: [42],
+      typed,
+      chasers: () => [],
+      sureSpawn,
+    } as const;
     return new TeamCalls(new TeamPlans()).due(withMain, caller, []);
   }
 

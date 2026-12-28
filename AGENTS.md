@@ -46,6 +46,8 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
   import works in some tests but breaks the page.
 - Scripts only get what a real player could see or work out: penance in render distance, calls they heard, teammates'
   chat. Don't pass them the sim's own state.
+- An npc's target is a guess from the way it faces (`likelyTarget` in `src/ba-sim/utils/penance`). It's usually right,
+  but use `watchTargets` or `checkFollowsMe` where a wrong one would cost a lot.
 - Times are in seconds unless the name ends in `Tick`, `Ticks` or `On`. A strat's time is when the player clicks, and
   the click takes effect a tick later.
 - Tiles use the game's coordinates within its map region, with y pointing north. BaSim's y is 8 lower.

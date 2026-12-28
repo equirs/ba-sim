@@ -4,7 +4,6 @@ import {
   type CombatNpcView,
   type HealerView,
   type AttackerApi,
-  type Role,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
@@ -12,7 +11,14 @@ import { attackOnce, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/a
 import { chebyshev, sameTile, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
 import { chatCalls, lastChat } from "ba-sim/utils/calls";
 import { penanceStep } from "ba-sim/utils/movement";
-import { livingSpawnedFrom, luredOntoRole, ownHitsKill, spawnedFrom } from "ba-sim/utils/penance";
+import {
+  livingSpawnedFrom,
+  luredOntoRole,
+  ownHitsKill,
+  spawnedFrom,
+  likelyTarget,
+  luredTo,
+} from "ba-sim/utils/penance";
 import {
   capeToEnd,
   guaranteedInterface,
@@ -228,9 +234,8 @@ function canShoot(m: AttackerApi, fighter: CombatNpcView): boolean {
     return false;
   }
   const from = m.me.position;
-  const roles: Role[] = ["attacker", "defender", "healer", "collector"];
-  const target = roles.flatMap((role) => m.game.players(role)).find(({ slot }) => slot === fighter.target);
-  const next = target === undefined ? fighter.position : penanceStep(m, fighter.position, target.position);
+  const target = luredTo(m, fighter);
+  const next = target === null ? fighter.position : penanceStep(m, fighter.position, target);
   const sees = (at: Tile) => m.game.lineOfSight(from, at);
   return sees(fighter.position) && sees(next) && chebyshev(next, from) <= WEAPON_RANGES["dark-bow"];
 }
@@ -302,21 +307,14 @@ function expectedEnd(m: AttackerApi, onTime: number): number {
 const FIFTY_FOUR = 54.0;
 
 function fiftyFourOnHealer(m: AttackerApi): boolean {
-  const player = m.game.players("healer")[0]?.position;
   return m.game.healers.some(
-    ({ spawnedOn, dying, target }) =>
-      !dying &&
-      spawnedOn >= waveTick(FIFTY_FOUR) &&
-      target?.kind === "player" &&
-      player !== undefined &&
-      target.position.x === player.x &&
-      target.position.y === player.y,
+    (healer) => !healer.dying && healer.spawnedOn >= waveTick(FIFTY_FOUR) && luredOntoRole(m, healer, "healer"),
   );
 }
 
 function unluredFortyEight(m: AttackerApi): boolean {
   const fifth = m.game.healer(FIFTH);
-  if (fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || fifth.target === null) {
+  if (fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || likelyTarget(m, fifth) === null) {
     return false;
   }
   return !luredOntoRole(m, fifth, "defender");

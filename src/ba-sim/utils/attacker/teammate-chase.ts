@@ -1,6 +1,7 @@
 import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { ticksToBowRange } from "./bow-reach";
 import type { FightPlan } from "./fighting";
+import { likelyTarget } from "../penance/target-guesses";
 
 // fighters and rangers on a teammate who isn't an attacker go first, most of all the defender's and healer's, who tend
 // to stay east and out of the attackers' view
@@ -8,8 +9,9 @@ const TEAMMATE_RANK = { defender: 0, healer: 0, collector: 1 } as const;
 const UNRANKED = 2;
 
 // the npc's rank by its target, lowest first
-function teammateRank(a: AttackerApi, { target }: CombatNpcView): number {
-  const role = target === null ? null : a.game.player(target).role;
+function teammateRank(a: AttackerApi, npc: CombatNpcView): number {
+  const target = likelyTarget(a, npc);
+  const role = target?.kind === "player" ? target.role : null;
   return role === null || role === "attacker" ? UNRANKED : TEAMMATE_RANK[role];
 }
 

@@ -12,6 +12,7 @@ import { EAST_TRAP, HEALER_DISPENSER } from "../../tiles";
 import { TICK } from "../../core/time";
 import { followsMe, isWandering } from "../penance/healer-targets";
 import { POISON_INTERVAL_TICKS } from "../../mechanics";
+import { likelyTarget } from "../penance/target-guesses";
 
 const MOST_FOODS = 12;
 // how close to the spam tile a healer must be to meet it there
@@ -145,7 +146,7 @@ export function foodsToEndBy(p: PlayerApi, spam: Spam, end: number): number {
 // trap relure a roaming healer near the player there, but one elsewhere stays put.
 function meetingTile(p: PlayerApi, spam: Spam, healer: HealerView): Tile {
   const near = (at: Tile) => chebyshev(healer.position, at) <= NEAR_SPAM;
-  const roams = healer.target === null && !near(spam.at) && !(near(p.me.position) && near(EAST_TRAP));
+  const roams = likelyTarget(p, healer) === null && !near(spam.at) && !(near(p.me.position) && near(EAST_TRAP));
   return (spam.heldAway?.(healer) ?? false) || roams ? healer.position : spam.at;
 }
 

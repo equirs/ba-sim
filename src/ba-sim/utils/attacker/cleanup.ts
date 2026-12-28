@@ -4,6 +4,7 @@ import { combatCleared, livingCombatNpc, ownHitsKill } from "../penance/combat-n
 import { attackOnce, BOW_RANGE, fightOne, weaponOf, type Loadout } from "./fighting";
 import { AttackSpots } from "./off-limits";
 import { cleanUpBow } from "./venator";
+import { luredOntoRole } from "../penance/healer-targets";
 
 // a tile short of the longest bow range, so an npc stepping away can't pull the player off the tile
 const SAFE_RANGE = 9;
@@ -96,7 +97,7 @@ export function* cleanUpAlong(a: AttackerApi, to: Tile, { loadout, past }: Clean
 export function* darkBowWhileWaiting(a: AttackerApi, done: () => boolean): ScriptSteps {
   const holdsDarkBow = () => a.me.weapon === "dark-bow" || a.me.count("dark-bow") > 0;
   // the ones on an attacker come to the attackers anyway, e.g. the main's own specced fighter
-  const wandering = ({ target }: CombatNpcView) => target === null || a.game.player(target).role !== "attacker";
+  const wandering = (npc: CombatNpcView) => !luredOntoRole(a, npc, "attacker");
   const bow = (npc: CombatNpcView) => (holdsDarkBow() && wandering(npc) ? "dark-bow" : null);
   yield* shootFromHere(a, done, bow, "dark bowed a leftover while waiting");
 }

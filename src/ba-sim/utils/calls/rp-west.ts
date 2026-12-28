@@ -3,7 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_LAUNCHER } from "../../tiles";
 import { penanceStep } from "../movement/moving";
 import { dodged, moves, newDodge, type AvoidedTiles, type Dodge } from "../movement/rp-dodge";
-import { followsMe } from "../penance/healer-targets";
+import { followsMe, luredTo } from "../penance/healer-targets";
 
 /** What a west side player types once an rp healer sprays them out west, so the healer player comes for it. */
 const RP_WEST = "rp w";
@@ -93,8 +93,10 @@ function holding(p: PlayerApi, hold: Hold, sent: readonly Command[], rp: HealerV
 // whether a healer that followed the player stopped beside them, which a spray does
 function sprayed(p: PlayerApi, following: ReadonlySet<number>): boolean {
   return p.game.healers.some(
-    ({ id, target, position }) =>
-      following.has(id) && target?.kind !== "player" && chebyshev(position, p.me.position) <= SPRAYED_WITHIN,
+    (healer) =>
+      following.has(healer.id) &&
+      luredTo(p, healer) === null &&
+      chebyshev(healer.position, p.me.position) <= SPRAYED_WITHIN,
   );
 }
 

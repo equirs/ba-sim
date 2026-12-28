@@ -19,6 +19,7 @@ import type { SeatsShared, TeamPlans } from "../run/team-plans";
 import { sureNextSpawn } from "./next-spawn";
 import { predictedStallEnd, scrollerOf, stallEndCall, TYPED_TIME } from "../views/stall-knowledge";
 import { typedTime } from "../../ba-sim/core/time";
+import { followsMe } from "../../ba-sim/utils/penance/healer-targets";
 import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "../run/line-trace";
@@ -190,6 +191,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
       role: this.#role,
       missedReserves: missedReservesOf(this.game),
       typed: sent.flatMap((command) => (command.type === "chat" ? [command.text] : [])),
+      chasers: () => this.game.combatNpcs.filter((npc) => followsMe(this, npc)),
       sureSpawn: () => sureNextSpawn(this, this.#game.healers.counts.cap),
     };
     return this.#teamCalls.due(this.#game, caller, this.#team).map((text) => this.clicks.chat(text));

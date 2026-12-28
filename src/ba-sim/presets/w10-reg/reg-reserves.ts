@@ -1,7 +1,7 @@
 import type { PlayerApi } from "../../core/api";
-import { sameTile } from "../../core/tile";
 import { waveTick } from "../../core/time";
 import { heardChat } from "../../utils/calls/chat-calls";
+import { followsMe } from "../../utils/penance/healer-targets";
 
 const FORTY_EIGHT = 6;
 // main calls this if the 48s is on them, so def lures the 60s
@@ -42,11 +42,7 @@ export class FortyEightLure {
   /** Check if the 48s is following you, and call it. */
   watch(): void {
     const healer = this.m.game.healer(FORTY_EIGHT);
-    const following =
-      healer !== undefined &&
-      !healer.dying &&
-      healer.target?.kind === "player" &&
-      sameTile(healer.target.position, this.m.me.position);
+    const following = healer !== undefined && !healer.dying && followsMe(this.m, healer);
     if (!this.#onMe && following && this.m.game.tick < waveTick(LAST_CALL)) {
       this.#onMe = true;
       this.m.chat(FORTY_EIGHT_CALL);

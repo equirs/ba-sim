@@ -8,6 +8,7 @@ import {
   poisonTracker,
   type PoisonTracker,
   soonest,
+  followsMe,
 } from "ba-sim/utils/penance";
 import { rpThenBlock, spamWithRps, type BlockRun } from "ba-sim/presets";
 import { AWAIT_SPAWN, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
@@ -311,8 +312,8 @@ function* spamLateHealers(h: HealerApi): ScriptSteps {
   };
   yield* h.waitUntil(() => isClose() || h.time >= LATE_SPAWN_STEP_CLICK);
   const early = yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS, { deadline: LATE_SPAWN_STEP_CLICK });
-  const target = firstOf()?.target;
-  if (target?.kind !== "player" || !sameTile(target.position, h.me.position)) {
+  const first = firstOf();
+  if (first === undefined || !followsMe(h, first)) {
     yield* h.startWalking(LATE_SPAWN_SPAM_TILE);
   }
   const late = yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS - early, { deadline: LATE_SPAWN_SECOND_CLICK });

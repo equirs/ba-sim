@@ -1,5 +1,6 @@
 import type { HealerView, PlayerApi, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
+import { healerHeading } from "../penance/healer-targets";
 
 // a running player covers 2 tiles a tick
 const RUN_REACH = 2;
@@ -43,10 +44,11 @@ function reachable(p: PlayerApi, others: readonly Tile[]): Tile[] {
 export function pinningTile(p: PlayerApi, healer: HealerView): Tile {
   const me = p.me.position;
   const others = p.game.players("healer").map(({ position }) => position);
-  const next = stepPast(p, healer.position, healer.destination, [...others, me]);
+  const heading = healerHeading(p, healer);
+  const next = stepPast(p, healer.position, heading, [...others, me]);
   // prefer the nearest tile that blocks the step, then the tile beside the healer nearest the player
   const score = (t: Tile) => {
-    const after = stepPast(p, next, healer.destination, [...others, t]);
+    const after = stepPast(p, next, heading, [...others, t]);
     return sameTile(after, next) ? chebyshev(t, me) : 100 + chebyshev(t, next) * 10 + chebyshev(t, me);
   };
   const tiles = reachable(p, others).filter((t) => !sameTile(t, next));
@@ -57,7 +59,7 @@ export function pinningTile(p: PlayerApi, healer: HealerView): Tile {
 const BLOCK_LOOKAHEAD = 3;
 
 /**
- * Returns the first tile on the healer's way to its destination, e.g. a teammate it targets, where the player can
+ * Returns the first tile on the healer's likely way, e.g. to a teammate it targets, where the player can
  * arrive in time to block it. Returns null if there is none. A click moves the player on the next tick, and healers
  * step before players, so the player has to arrive on the tick before the healer would step there. Only straight steps
  * can be blocked, since a blocked diagonal step slides along the other axis. `accept` filters the tiles, e.g. to leave
@@ -73,13 +75,14 @@ export function blockingTile(
     .players("healer")
     .map(({ position }) => position)
     .filter((at) => !sameTile(at, me));
+  const heading = healerHeading(p, healer);
   let at = healer.position;
   for (let k = 1; k <= BLOCK_LOOKAHEAD; k++) {
-    const next = stepPast(p, at, healer.destination, others);
+    const next = stepPast(p, at, heading, others);
     if (sameTile(next, at)) {
       return null;
     }
-    const stops = sameTile(stepPast(p, at, healer.destination, [...others, next]), at);
+    const stops = sameTile(stepPast(p, at, heading, [...others, next]), at);
     const arrival = sameTile(next, me) ? 0 : p.previewLandings(p.clicks.walk(next)).length;
     if (stops && arrival < k && accept(next)) {
       return next;

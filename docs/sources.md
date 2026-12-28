@@ -326,6 +326,11 @@ Times are seconds into the wave unless they say ticks.
 - a 6s healer regenerates at 66.6s (comprehensive defender guide, BaSim)
 - `barHitpoints`: Logs put the bar's 30 steps at 1 + 29 * hitpoints / max.
 
+### src/sim/penance/facing.ts
+
+- `turn`: Healers, fighters and rangers face their target, and players guess the target from that angle (player report).
+  Facing the last step without a target, and south at the spawn, are stand-ins
+
 ### src/sim/penance/npc-death.ts
 
 - `DEATH_ANIMATION_TICKS`: The ticks an NPC's death animation plays before it despawns (logs: 290 of 292 healers, 272 of
@@ -668,6 +673,12 @@ the code doesn't show.
 
 - `guardedRunners`: It still has to die by the end check, but guarding its way kept the player off healers that went to
   heal it by the trap (strat rule, W3 blue).
+
+### src/ba-sim/utils/penance/target-suspects.ts
+
+- `suspect`: The target is ambiguous if several players line up, or if a wandering npc happens to face one. Moving a
+  little settles it, since only an npc on the player turns with them (player report)
+- `FACING_ERROR`: a stand-in for how well a player judges an angle
 
 ### src/ba-sim/utils/wave-end/wave-end.ts
 

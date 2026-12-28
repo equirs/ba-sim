@@ -3,7 +3,7 @@ import { TICK, eachTick } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import { redStep, takeEggs, toEastLauncher, type RedPlan } from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
-import { livingHealer, luredOntoRole } from "ba-sim/utils/penance";
+import { livingHealer, luredOntoRole, luredTo } from "ba-sim/utils/penance";
 import { healerOnMe, nearsEastCannonWall, holdsForRezonedRp, redTargets, type RedTargets } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 import { HOPPER_CAP } from "ba-sim/mechanics";
@@ -137,6 +137,7 @@ const FIFTY_ONE_REDS = 2;
 function fiftyOnePossible(c: CollectorApi): boolean {
   const healer = livingHealer(c, THIRTY_SIX_SECOND);
   const onRole = (role: "healer" | "defender") => healer !== undefined && luredOntoRole(c, healer, role);
-  const offTheHealer = healer?.target?.kind === "player" && !onRole("healer") && !onRole("defender");
+  const lured = healer !== undefined && luredTo(c, healer) !== null;
+  const offTheHealer = lured && !onRole("healer") && !onRole("defender");
   return (healerOnMe(c, THIRTY_SIX_SECOND) || offTheHealer) && c.game.eggsLoaded("red") >= FIFTY_ONE_REDS;
 }

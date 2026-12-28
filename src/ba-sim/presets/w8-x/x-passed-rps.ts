@@ -4,6 +4,7 @@ import { feedUpTo } from "../../utils/healer/healers";
 import { follows } from "../../utils/defender/east-relure";
 import { livingHealer } from "../../utils/penance/last-seen";
 import { deathTickAfter, foodsToDieBy } from "../../utils/penance/reserves";
+import { luredTo } from "../../utils/penance/healer-targets";
 
 // 18s, 24s, 30s and 36s
 const RPS = [3, 4, 5, 6];
@@ -38,7 +39,7 @@ export class PassedRps {
   }
 
   #takes(h: HealerApi, healer: HealerView): boolean {
-    return healer.target?.kind !== "player" || (this.followers.includes(healer.id) && follows(h, healer));
+    return luredTo(h, healer) === null || (this.followers.includes(healer.id) && follows(h, healer));
   }
 
   /** Feed it enough to die by the goal, up to 3, or 5 if it's following you. */

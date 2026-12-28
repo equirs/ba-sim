@@ -11,7 +11,7 @@ import {
   stockFirstCall,
   type RegCode,
 } from "ba-sim/utils/healer";
-import { deathTick, poisonEstimate, poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
+import { deathTick, poisonEstimate, poisonTracker, type PoisonTracker, followsMe, luredTo } from "ba-sim/utils/penance";
 import { fortyEightOnMain } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
@@ -104,15 +104,15 @@ function* feedThirdCall(h: HealerApi): ScriptSteps {
 function holdsTheTile(h: HealerApi): boolean {
   const walking = (healer: HealerView) => !sameTile(healer.position, healer.nextPosition);
   return h.game.healers.some(
-    (healer) => !healer.dying && (besideMe(h, healer) || (comingToTheCannon(healer) && walking(healer))),
+    (healer) => !healer.dying && (besideMe(h, healer) || (comingToTheCannon(h, healer) && walking(healer))),
   );
 }
 
 // this close and following a player means it's on its way, any further and it may be stuck or wandering
 const COMING_RANGE = 10;
 
-function comingToTheCannon({ position, target }: HealerView): boolean {
-  return target?.kind === "player" && chebyshev(position, WEST_LAUNCHER) <= COMING_RANGE;
+function comingToTheCannon(h: HealerApi, healer: HealerView): boolean {
+  return luredTo(h, healer) !== null && chebyshev(healer.position, WEST_LAUNCHER) <= COMING_RANGE;
 }
 
 // how close to feed without chasing
@@ -137,7 +137,7 @@ function nextToFeed(h: HealerApi, feedable: (healer: HealerView) => boolean): He
     chebyshev(healer.position, h.me.position) <= IN_REACH ||
     chebyshev(healer.position, WEST_LAUNCHER) <= BY_THE_LAUNCHER;
   const [last] = lastFirst(living);
-  if (last !== undefined && (inReach(last) || !comingToTheCannon(last))) {
+  if (last !== undefined && (inReach(last) || !comingToTheCannon(h, last))) {
     return last;
   }
   return lastFirst(living.filter(inReach))[0] ?? last;
@@ -168,11 +168,6 @@ function deathTicks(h: HealerApi, living: readonly HealerView[]): Map<HealerView
 // Healers wander off after spraying you, so if one won't die by 78.0, feed it as it comes up to spray.
 function aboutToSpray(h: HealerApi, living: readonly HealerView[], deaths: ReadonlyMap<HealerView, number>) {
   return living
-    .filter(
-      ({ target, position }) =>
-        target?.kind === "player" &&
-        sameTile(target.position, h.me.position) &&
-        chebyshev(position, h.me.position) <= IN_REACH,
-    )
+    .filter((healer) => followsMe(h, healer) && chebyshev(healer.position, h.me.position) <= IN_REACH)
     .find((healer) => deaths.get(healer)! > WAVE_END_GOAL);
 }

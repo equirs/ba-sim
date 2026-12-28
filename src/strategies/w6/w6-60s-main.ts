@@ -20,7 +20,7 @@ import {
 } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, TICK, waveTick, typedTime } from "ba-sim/utils/basics";
 import { pinningTile, runUpWest } from "ba-sim/utils/movement";
-import { luredOntoRole, spawnedAt, ticksToKillHealers } from "ba-sim/utils/penance";
+import { luredOntoRole, spawnedAt, ticksToKillHealers, likelyTarget } from "ba-sim/utils/penance";
 import {
   dyingRunnersDieWithin,
   guaranteedInterface,
@@ -148,7 +148,11 @@ const HEMMING_CLICK = 50.4;
 function* takeBlockSpot(m: AttackerApi): ScriptSteps<Tile> {
   yield* m.walkTo(ROUTE_START);
   yield* m.startWalking(LOOKOUT);
-  yield* m.waitUntil(() => (fortyEight(m)?.target ?? null) !== null || m.time >= HEMMING_CLICK);
+  const picked = () => {
+    const healer = fortyEight(m);
+    return healer !== undefined && likelyTarget(m, healer) !== null;
+  };
+  yield* m.waitUntil(() => picked() || m.time >= HEMMING_CLICK);
   const healer = fortyEight(m);
   const onHealer = healer !== undefined && luredOntoRole(m, healer, "healer");
   if (!onHealer) {

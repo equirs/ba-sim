@@ -78,8 +78,11 @@ export interface CombatNpcView {
   /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
   readonly idCertain: boolean;
   readonly position: Tile;
-  /** The seat of the player it attacks, if any, as its facing shows in game. */
-  readonly target: Slot | null;
+  /**
+   * The way its model faces, in whole degrees clockwise from north, e.g. 90 for east. It turns with its target, or else
+   * the way it last stepped. `likelyTarget` in `ba-sim/utils/penance` guesses the target from this.
+   */
+  readonly facing: number;
   /** Whether it stepped on the latest tick. */
   readonly moving: boolean;
   readonly hitpoints: number;
@@ -94,14 +97,6 @@ export interface CombatNpcView {
   readonly spawnedOn: number;
 }
 
-/**
- * A penance healer's target: a player's tile, or a runner by its spawn order.
- *
- * @category Reading game state
- */
-export type HealerTargetView =
-  { readonly kind: "player"; readonly position: Tile } | { readonly kind: "runner"; readonly id: number };
-
 /** @category Reading game state */
 export interface HealerView {
   /**
@@ -114,10 +109,13 @@ export interface HealerView {
   /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
   readonly idCertain: boolean;
   readonly position: Tile;
-  readonly destination: Tile;
   /** The tile its next step leads to, which walls and players can make its own tile. */
   readonly nextPosition: Tile;
-  readonly target: HealerTargetView | null;
+  /**
+   * The way its model faces, in whole degrees clockwise from north, e.g. 90 for east. It turns with its target, or else
+   * the way it last stepped. `likelyTarget` in `ba-sim/utils/penance` guesses the target from this.
+   */
+  readonly facing: number;
   /** The hitpoints the player can tell from its health bars and the hitsplats seen since. */
   readonly hitpoints: number;
   readonly maxHitpoints: number;

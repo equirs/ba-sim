@@ -1,14 +1,16 @@
 import { penanceStep } from "../../sim/penance/penance-step";
 import type { Game } from "../../sim/game";
 import type { GroundItem } from "../../sim/items/ground-items";
-import type { Healer, HealerTarget } from "../../sim/penance/healers/healer";
+import type { Healer } from "../../sim/penance/healers/healer";
 import { nextDestination } from "../../sim/penance/healers/healer-ai";
 import type { Runner } from "../../sim/penance/runners/runner";
 import { tile, type Tile } from "../../sim/tile";
 import type { CombatNpc } from "../../sim/penance/combat-npcs/combat-npc";
 import type { Player } from "../../sim/player/player";
 import type { Slot } from "../../sim/player/scroll-order";
-import type { CombatNpcView, HealerTargetView, HealerView, ItemView, RunnerView } from "../../ba-sim/core/api";
+import type { CombatNpcView, HealerView, ItemView, RunnerView } from "../../ba-sim/core/api";
+
+const FULL_TURN = 360;
 
 export function viewRunner(game: Game, runner: Runner): RunnerView {
   return {
@@ -39,9 +41,8 @@ export function viewHealer(game: Game, healer: Healer): HealerView {
     sighting: healer.id,
     idCertain: true,
     position: copyTile(healer.position),
-    destination: copyTile(healer.destination),
     nextPosition: penanceStep(game, healer.position, nextDestination(game, healer)),
-    target: healer.target === null ? null : viewHealerTarget(healer.target),
+    facing: Math.round(healer.facing) % FULL_TURN,
     hitpoints: healer.hitpoints,
     maxHitpoints: healer.maxHitpoints,
     poisonDamage: healer.poisonDamage,
@@ -61,12 +62,6 @@ export function viewHealer(game: Game, healer: Healer): HealerView {
   };
 }
 
-function viewHealerTarget(target: HealerTarget): HealerTargetView {
-  return target.kind === "player"
-    ? { kind: "player", position: copyTile(target.player.position) }
-    : { kind: "runner", id: target.runner.id };
-}
-
 export function viewItem(item: GroundItem): ItemView {
   return { kind: item.kind, tile: copyTile(item.tile) };
 }
@@ -81,14 +76,14 @@ export function viewCombatNpc(
   npc: CombatNpc,
   slotOf: (player: Player | null) => Slot | null,
 ): CombatNpcView {
-  const { kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn, target } = npc;
+  const { kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn, facing } = npc;
   return {
     kind,
     id,
     sighting: id,
     idCertain: true,
     position,
-    target: slotOf(target),
+    facing: Math.round(facing) % FULL_TURN,
     moving: steppedOn === game.ticks,
     hitpoints,
     // a player's kill takes effect a tick later, but the empty health bar shows at once

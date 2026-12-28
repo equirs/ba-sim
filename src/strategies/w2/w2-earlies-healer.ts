@@ -3,7 +3,7 @@ import { chebyshev, TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
 import { waitForChattedEgg } from "ba-sim/utils/calls";
 import { callForceOnRunnerHeal, feedAroundRunners, feedUpTo, landAtOrAfter } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type KeepOff, type RunnerGuard } from "ba-sim/utils/movement";
-import { livingHealer, outlivesPoison } from "ba-sim/utils/penance";
+import { livingHealer, outlivesPoison, likelyTarget } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 import { POISON_INTERVAL_TICKS } from "ba-sim/mechanics";
 // which runners (by index) are safe to bump: always, or only while feeding the 18s
@@ -156,7 +156,7 @@ const FAR_FROM_RUNNERS = 8;
 
 function farFromRunners(h: HealerApi, healer: HealerView): boolean {
   return (
-    healer.target?.kind !== "runner" &&
+    likelyTarget(h, healer)?.kind !== "runner" &&
     h.game.runners.every(({ dying, position }) => dying || chebyshev(position, healer.position) > FAR_FROM_RUNNERS)
   );
 }

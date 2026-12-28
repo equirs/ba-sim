@@ -5,7 +5,7 @@
  * @category Utilities
  */
 
-export { sameTile, chebyshev, manhattan } from "../core/tile";
+export { sameTile, chebyshev, manhattan, angleToward } from "../core/tile";
 export { waveTick, waveSeconds, typedTime, TICK } from "../core/time";
 export { eachTick, stopWhen } from "./basics/each-tick";
 export { letLand } from "./movement/landing";

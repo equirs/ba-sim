@@ -1,6 +1,7 @@
 import type { HealerView, PlayerApi, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
+import { luredTo } from "../penance/healer-targets";
 
 /**
  * A tile the healer player waits and feeds from, and the lure tiles beside it where healers get fed.
@@ -24,13 +25,13 @@ const LANDING_LOOKAHEAD = 12;
 export function landingOf(p: PlayerApi, healer: HealerView, catches: readonly Catch[]): Tile | null {
   const lures = catches.flatMap(({ lures }) => lures);
   const lureAt = (at: Tile) => lures.find((lure) => sameTile(lure, at)) ?? null;
-  const { target } = healer;
-  if (lureAt(healer.position) !== null || target?.kind !== "player" || sameTile(target.position, p.me.position)) {
+  const on = luredTo(p, healer);
+  if (lureAt(healer.position) !== null || on === null || sameTile(on, p.me.position)) {
     return lureAt(healer.position);
   }
   let at = healer.position;
   for (let i = 0; i < LANDING_LOOKAHEAD; i++) {
-    const next = penanceStep(p, at, target.position);
+    const next = penanceStep(p, at, on);
     if (sameTile(next, at)) {
       return null;
     }

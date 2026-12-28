@@ -18,6 +18,7 @@ import {
   ownHitsKill,
   spawnedFrom,
   spawnHideDue,
+  targetSlot,
 } from "ba-sim/utils/penance";
 import { redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_LAUNCHER, NORTH_OF_TRAP, SAFE_ZONE } from "ba-sim/tiles";
@@ -155,5 +156,8 @@ function cleanupTarget(a: AttackerApi, spot: Tile, redsLeft: boolean): CombatNpc
   const inSight = (npc: CombatNpcView) =>
     chebyshev(npc.position, spot) <= WEAPON_RANGES["3rd-age-bow"] && a.game.lineOfSight(spot, npc.position);
   const living = a.game.combatNpcs.filter((npc) => left(a, npc));
-  return living.find(inSight) ?? (redsLeft ? undefined : living.find(({ target }) => target !== main?.slot));
+  return (
+    living.find(inSight) ??
+    (redsLeft ? undefined : living.find((npc) => main === undefined || targetSlot(a, npc) !== main.slot))
+  );
 }

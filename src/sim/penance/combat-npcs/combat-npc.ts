@@ -1,5 +1,6 @@
 import { Stun } from "../../cannon/stun";
 import { Burns } from "./burns";
+import { SPAWN_FACING } from "../facing";
 import { DEATH_ANIMATION_TICKS } from "../npc-death";
 import { hitLands, recordHit, type Hit, type HitCause } from "../hits";
 import type { Player } from "../../player/player";
@@ -29,6 +30,8 @@ export class CombatNpc {
   readonly spawnedOn: number;
   readonly defenceLevel: number;
   target: Player | null = null;
+  /** The way its model faces, in degrees clockwise from north. */
+  facing = SPAWN_FACING;
   hitpoints: number;
   /** The tick its hitpoints ran out, after which it stops. */
   diedOn: number | null = null;

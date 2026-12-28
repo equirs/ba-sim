@@ -3,7 +3,7 @@ import { sameTile } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { killLeftoverRunners, stockAtStart, strandedRunners } from "ba-sim/utils/defender";
 import { holdsUpHealer } from "ba-sim/utils/movement";
-import { checkHiddenAtSpawn } from "ba-sim/utils/penance";
+import { checkHiddenAtSpawn, luredTo, followsMe } from "ba-sim/utils/penance";
 import {
   badBlue,
   holdTheStand,
@@ -236,8 +236,8 @@ function waitSpot(d: DefenderApi): Tile {
     d.game.healers.some(
       (healer) =>
         !healer.dying &&
-        healer.target?.kind === "player" &&
-        !sameTile(healer.target.position, d.me.position) &&
+        luredTo(d, healer) !== null &&
+        !followsMe(d, healer) &&
         holdsUpHealer(d, healer, on, HEALER_LOOKAHEAD),
     );
   return inTheWay(RP_WAIT_TILE) && !inTheWay(OUT_OF_THE_WAY) ? OUT_OF_THE_WAY : RP_WAIT_TILE;

@@ -2,6 +2,8 @@ import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { FIGHTER_SPAWN, RANGER_SPAWN } from "../../tiles";
 import { BOW_RANGE, carriesArrows, type FightPlan } from "./fighting";
+import { likelyTarget } from "../penance/target-guesses";
+import { luredOntoRole } from "../penance/healer-targets";
 
 // the ticks a tagged npc gets to take the player as its target before another tag
 const TAG_RETRY = 4;
@@ -10,9 +12,10 @@ const TAG_RETRY = 4;
  * Returns whether the npc roams east of its spawn with no target. From there it can see the players on the east side
  * and chase one out of the attackers' view, so a bow tag pulls it back.
  */
-export function roamingEast({ kind, target, moving, dying, position }: CombatNpcView): boolean {
+export function roamingEast(a: AttackerApi, npc: CombatNpcView): boolean {
+  const { kind, moving, dying, position } = npc;
   const spawn = kind === "fighter" ? FIGHTER_SPAWN : RANGER_SPAWN;
-  return target === null && moving && !dying && position.x > spawn.x;
+  return moving && !dying && position.x > spawn.x && likelyTarget(a, npc) === null;
 }
 
 /** Returns a key for the npc, which stays the same across ticks while its view doesn't. */
@@ -32,13 +35,12 @@ export function freshToTag(
   const { tagWandering, skip, first, chase = true } = plan;
   const tagFresh = plan.tagFresh ?? preferredFresh(a, plan);
   const fresh = (npc: CombatNpcView) => tagFresh(npc) && npc.hitsplats.length === 0 && !tagged.has(npcKey(npc));
-  const onAttacker = ({ target }: CombatNpcView) => target !== null && a.game.player(target).role === "attacker";
   const ownKind = ({ kind }: CombatNpcView) => plan.prefer === undefined || kind === plan.prefer;
   const roaming = (npc: CombatNpcView) =>
-    roamingEast(npc) && carriesArrows(a) && (ownKind(npc) || !tagged.has(npcKey(npc)));
+    roamingEast(a, npc) && carriesArrows(a) && (ownKind(npc) || !tagged.has(npcKey(npc)));
   const wandering = (npc: CombatNpcView) =>
     ((tagWandering?.(npc) ?? false) || roaming(npc)) &&
-    !onAttacker(npc) &&
+    !luredOntoRole(a, npc, "attacker") &&
     a.tick - (tagged.get(npcKey(npc)) ?? -TAG_RETRY) >= TAG_RETRY;
   const up = a.game.combatNpcs.filter((npc) => !npc.dying && !(skip?.(npc) ?? false));
   const firstUp = first !== undefined && up.some(first);

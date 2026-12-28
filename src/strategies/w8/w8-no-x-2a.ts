@@ -9,7 +9,7 @@ import {
   type WestFight,
 } from "ba-sim/utils/attacker";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { combatCleared, ownHitsKill } from "ba-sim/utils/penance";
+import { combatCleared, ownHitsKill, followsMe } from "ba-sim/utils/penance";
 import { EAST_LAUNCHER, SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {
@@ -69,8 +69,7 @@ const TURN_EAST = 33;
 
 // Run to the safe zone. If something is following, wait on the way for dark bow to be ready, keep shooting as you go.
 function* leaveWest(a: AttackerApi): ScriptSteps {
-  const following = () =>
-    a.game.combatNpcs.find((npc) => !npc.dying && npc.target === a.me.slot && !ownHitsKill(a, npc));
+  const following = () => a.game.combatNpcs.find((npc) => !npc.dying && followsMe(a, npc) && !ownHitsKill(a, npc));
   // xp drop comes a tick after the last shot, so start running before you know
   yield* a.startWalking(WAY_OUT);
   if (following() === undefined) {

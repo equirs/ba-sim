@@ -43,7 +43,7 @@ export function calledRps(p: PlayerApi, byTick: number): HealerView[] {
     const near = living
       .filter(({ position }) => chebyshev(position, caller) <= NEAR_CALLER)
       .sort((a, b) => chebyshev(a.position, caller) - chebyshev(b.position, caller));
-    const healer = living.find((each) => luredOnto(each, caller)) ?? near[0];
+    const healer = living.find((each) => luredOnto(p, each, caller)) ?? near[0];
     return healer === undefined ? [] : [healer];
   });
 }
