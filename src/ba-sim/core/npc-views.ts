@@ -13,9 +13,18 @@ export interface RunnerView {
   /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
   readonly idCertain: boolean;
   readonly position: Tile;
-  readonly destination: Tile;
-  /** The food the runner walks to eat, if any. */
+  /**
+   * Where its walk ends, or null while it walks to food the player can't see. `runnerHeading` in
+   * `ba-sim/utils/penance` guesses the rest.
+   */
+  readonly destination: Tile | null;
+  /**
+   * The food the runner walks to eat, if the player sees that food. Only the player who dropped it does, who is usually
+   * the defender. `runnerFood` in `ba-sim/utils/penance` guesses it for teammates.
+   */
   readonly target: ItemView | null;
+  /** The tiles it walked since it set off for food the player can't see, its own last. Otherwise empty. */
+  readonly trail: readonly Tile[];
   /** Goes up by one each tick, from 0 to 4 and then back to 0, which is when `npcInt` changes. Runners spawn on 0. */
   readonly coreTimer: number;
   /**
@@ -23,7 +32,10 @@ export interface RunnerView {
    * when it takes a free movement. Bad food sets it to 4, and it counts down from there to the free movement.
    */
   readonly npcInt: number;
-  /** Whether the runner looks for food. It stops once it targets food or loses it, until `npcInt` is next 0. */
+  /**
+   * Whether the runner looks for food. It stops once it targets food or loses it, until `npcInt` is next 0. If the
+   * player can't see the food, this only shows once the runner moves.
+   */
   readonly hunting: boolean;
   /**
    * Goes up by one each tick while the runner is hunting and a player is in render distance, from 0 to 2 and then back

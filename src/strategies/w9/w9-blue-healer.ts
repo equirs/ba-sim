@@ -27,6 +27,7 @@ import {
   poisonTracker,
   type PoisonTracker,
   likelyTarget,
+  expectFood,
 } from "ba-sim/utils/penance";
 import {
   BAD_BLUE,
@@ -44,6 +45,7 @@ import {
   blueFoodsDue,
   feedBlueRps,
   type BlueCode,
+  W9_BLUE_FOODS,
 } from "ba-sim/presets";
 import { SPAWN_MEET } from "ba-sim/tiles";
 import { NUFF_CALL } from "ba-sim/utils/calls";
@@ -91,6 +93,7 @@ export default healerScript({
   ],
   params: { twoX: { kind: "toggle", label: "2x alch code", default: false } },
   *run(h, { twoX }) {
+    expectFood(h, W9_BLUE_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(

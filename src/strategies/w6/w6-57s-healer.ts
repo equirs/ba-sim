@@ -15,8 +15,10 @@ import {
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   soonest,
+  expectFood,
 } from "ba-sim/utils/penance";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { W6_57S_FOODS } from "ba-sim/presets";
 // 42s walks up the lane to you here, 1s of the 36s's lure tile
 const BLOCK_THE_42S = tile(37, 34);
 // if you leave the dispenser later than this, run straight to the block tile, it's faster than the lure route
@@ -37,6 +39,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W6 3x (36 42)\n6 5 3(21) 4(27)\n4x restock\n0 0 0 0 spam spam", end: 57.0 }],
   *run(h) {
+    expectFood(h, W6_57S_FOODS);
     h.keepCalling();
     const firstCall = yield* stockFirstCall(h, 3);
     if (yield* feedFirstCall(h)) {

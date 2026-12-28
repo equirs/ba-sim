@@ -85,3 +85,25 @@ export { feedHeldByRunners, deadlinePassed } from "./utils/healer/healers";
 export { endsLate, spamEnd } from "./utils/healer/natural-ends";
 export { seenOnTheWay } from "./utils/healer/restocking";
 export { checksOff } from "./utils/penance/reserves";
+export {
+  W1_STANDARD_FOODS,
+  W2_EGGLESS_FOODS,
+  W2_EARLIES_FOODS,
+  W3_EGGLESS_FOODS,
+  W3_EARLIES_FOODS,
+  W4_STANDARD_FOODS,
+  W5_54S_FOODS,
+  W5_YOLO_FOODS,
+  W5_CAPE_FOODS,
+  W6_60S_FOODS,
+  W6_57S_FOODS,
+  W7_REG_FOODS,
+  W7_X_FOODS,
+  W8_NO_X_FOODS,
+  W8_X_FOODS,
+  W9_STANDARD_FOODS,
+  W9_BLUE_FOODS,
+  W10_REG_FOODS,
+  W10_X_69S_FOODS,
+  W10_X_66S_FOODS,
+} from "./presets/food-spots";

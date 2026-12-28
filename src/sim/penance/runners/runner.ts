@@ -49,7 +49,7 @@ export class Runner {
     readonly id: number,
     public position: Tile,
     /** How close food must be for the runner to start targeting, 4 or 5 tiles by defender level. */
-    readonly sniffDistance: number,
+    readonly huntRange: number,
     /** Free movement directions to use before rolling, as "s", "w" and "e" letters. */
     private readonly forcedMovements = "",
   ) {

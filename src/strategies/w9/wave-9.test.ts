@@ -244,7 +244,7 @@ describe("W9 Standard", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 14, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 100, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

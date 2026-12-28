@@ -5,7 +5,7 @@ import { penanceStep } from "../../movement/moving";
 import { firstFoodOrder, searchOrder } from "../../penance/food-search";
 import type { TrapFood } from "./trap-food";
 
-// how far from a stray runner to drop the lure food, which is in sniff distance even if the runner steps away
+// how far from a stray runner to drop the lure food, which is in hunt range even if the runner steps away
 const LURE_STEP = 3;
 // a runner searches on 2 of every 10 ticks, so this gives it a few chances to find the lure
 const LURE_TICKS = 20;

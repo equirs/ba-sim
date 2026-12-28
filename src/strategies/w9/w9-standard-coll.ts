@@ -10,6 +10,8 @@ import {
   fetchEggsForLeftovers,
 } from "ba-sim/utils/cannon";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_SIDE } from "ba-sim/tiles";
+import { expectFood } from "ba-sim/utils/penance";
+import { W9_STANDARD_FOODS } from "ba-sim/presets";
 
 // first call eggs stop dropping at 30.0, and converting takes time
 const LEAVE_BY = 27.6;
@@ -31,6 +33,7 @@ export default collectorScript({
   waves: [9],
   formats: ["DuoAtt"],
   *run(c) {
+    expectFood(c, W9_STANDARD_FOODS);
     c.keepCalling();
     // don't hold on to rps, bring any that's on you to the cannon
     yield* dodgeRpHealers(c, GOAL_END, westEggsToEastHopper(c, { leaveBy: LEAVE_BY, westSide: [WEST_SIDE] }));

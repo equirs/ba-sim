@@ -9,8 +9,8 @@ import {
 } from "ba-sim/utils/attacker";
 import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { rpCalledBy } from "ba-sim/utils/calls";
-import { combatCleared } from "ba-sim/utils/penance";
-import { holdTheStand, toTheLauncherStand } from "ba-sim/presets";
+import { combatCleared, expectFood } from "ba-sim/utils/penance";
+import { holdTheStand, toTheLauncherStand, W9_STANDARD_FOODS } from "ba-sim/presets";
 import { SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestStart = {
@@ -40,6 +40,7 @@ export default attackerScript({
   waves: [9],
   formats: ["DuoAtt"],
   *run(a) {
+    expectFood(a, W9_STANDARD_FOODS);
     a.keepCalling();
     // dark bow is only for finishing the last one
     const loadout = (npc: CombatNpcView) => finishingBow(a, npc);

@@ -1,7 +1,7 @@
 import { at, record } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { chebyshev } from "../../tile";
-import { TRAP_CHARGES } from "../../../ba-sim/mechanics";
+import { TRAP_CHARGES, LEVEL_1_HUNT_RANGE, RUNNER_HUNT_RANGE } from "../../../ba-sim/mechanics";
 import type { Trap } from "../../wave/trap";
 import type { PenanceCounts } from "../../waves";
 import { PenanceGroup } from "../penance-group";
@@ -29,10 +29,10 @@ export class Runners extends PenanceGroup<Runner, PenanceCounts> {
     if (!this.hasRoom()) {
       return;
     }
-    const sniffDistance = game.options.defenderLevel >= 2 ? 5 : 4;
+    const huntRange = game.options.defenderLevel >= 2 ? RUNNER_HUNT_RANGE : LEVEL_1_HUNT_RANGE;
     const forced = game.options.runnerMovements[this.spawned] ?? "";
     this.spawned++;
-    const runner = new Runner(this.spawned, game.layout.runnerSpawn, sniffDistance, forced);
+    const runner = new Runner(this.spawned, game.layout.runnerSpawn, huntRange, forced);
     runner.spawnedOn = game.ticks;
     record(game, runner, `spawns at ${at(runner.position)}`, "life");
     this.add(runner);

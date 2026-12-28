@@ -28,6 +28,7 @@ export {
   soonest,
 } from "./penance/spawn-timing";
 export { seenMoves, wentWestTwice, wentWestAndSouth } from "./penance/runner-moves";
+export { expectFood, goesForFood, runnerFood, runnerHeading } from "./penance/runner-food";
 export { targetsTile } from "./defender/tordont";
 export { followsMe, luredTo, luredOntoRole, targetSlot, isWandering, healerHeading } from "./penance/healer-targets";
 export { likelyTarget, possibleTargets, isTargetSure } from "./penance/target-guesses";

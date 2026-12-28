@@ -12,8 +12,8 @@ import {
   restockCalledFood,
   stockFirstCall,
 } from "ba-sim/utils/healer";
-import { deathTick, luredOntoRole, outlivesPoison, poisonEstimate } from "ba-sim/utils/penance";
-import { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam } from "ba-sim/presets";
+import { deathTick, luredOntoRole, outlivesPoison, poisonEstimate, expectFood } from "ba-sim/utils/penance";
+import { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam, W10_X_66S_FOODS } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 import { BESIDE_HEALER_SPAWN, BETWEEN_SPAWNS } from "ba-sim/tiles/w10";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
@@ -32,6 +32,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W10 alch 3x (36 42 48)\n1 5(27) 9 4(27)\n5x restock\n3 0 0 0 9 10 6", end: 66.0 }],
   *run(h) {
+    expectFood(h, W10_X_66S_FOODS);
     h.keepCalling();
     const firstCall = yield* stockFirstCall(h, FIRST_TAKES, { alch: true });
     yield* feedFirstCall(h);

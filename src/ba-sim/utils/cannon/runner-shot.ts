@@ -3,7 +3,8 @@ import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
-import { CANNON_RANGE } from "../../mechanics";
+import { CANNON_RANGE, RUNNER_HUNT_RANGE } from "../../mechanics";
+import { runnerFood } from "../penance/runner-food";
 import { ticksUntilStep } from "../penance/runner-timers";
 
 // how close to the launcher a teammate must be to count as at the cannon
@@ -39,9 +40,6 @@ export function runnerTarget(p: PlayerApi, launcher: Tile): RunnerView | null {
   return targets.sort((a, b) => reach(a) - reach(b))[0] ?? null;
 }
 
-// at defender level 2 and up
-const SNIFF_DISTANCE = 5;
-
 // longer than any wait for a search, even after bad food
 const SEARCH_WITHIN = 40;
 
@@ -52,16 +50,16 @@ export function ticksToSearch(runner: RunnerView): number {
 
 /**
  * Returns the time the runner reaches the trap's stack, or null if it's out of reach. A runner heading for food beside
- * the trap only needs to walk there. Any other has to search first, with the trap in its sniff distance, though it may
+ * the trap only needs to walk there. Any other has to search first, with the trap in its hunt range, though it may
  * move out of range before then.
  */
 export function stackArrival(p: PlayerApi, runner: RunnerView, trap: Tile): number | null {
-  const { target } = runner;
-  if (target !== null && chebyshev(target.tile, trap) <= 1) {
-    return p.time + chebyshev(runner.position, target.tile) * TICK;
+  const food = runnerFood(p, runner);
+  if (food !== null && chebyshev(food, trap) <= 1) {
+    return p.time + chebyshev(runner.position, food) * TICK;
   }
   const distance = chebyshev(runner.position, trap);
-  return distance <= SNIFF_DISTANCE ? p.time + (ticksToSearch(runner) + distance - 1) * TICK : null;
+  return distance <= RUNNER_HUNT_RANGE ? p.time + (ticksToSearch(runner) + distance - 1) * TICK : null;
 }
 
 /**

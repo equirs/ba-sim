@@ -2,8 +2,9 @@ import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps }
 import { chebyshev, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
 import { feedAroundRunners, stockFirstCall, type Deadline } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
-import { deathTickAfter, livingHealer } from "ba-sim/utils/penance";
+import { deathTickAfter, livingHealer, expectFood } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
+import { W4_STANDARD_FOODS } from "ba-sim/presets";
 
 const BY_TRAP = tile(46, 38);
 const FEED_SIXES = 9.0;
@@ -34,6 +35,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W4 1x (30)\n2 5 4 0/1\n0 0 0 7/6", end: 42.0 }],
   *run(h) {
+    expectFood(h, W4_STANDARD_FOODS);
     h.keepCalling();
     const firstCall = yield* stockFirstCall(h, 1);
     yield* h.startWalking(BY_TRAP);

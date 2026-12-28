@@ -3,9 +3,10 @@ import { chebyshev, TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
 import { waitForChattedEgg } from "ba-sim/utils/calls";
 import { callForceOnRunnerHeal, feedAroundRunners, feedUpTo, landAtOrAfter } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type KeepOff, type RunnerGuard } from "ba-sim/utils/movement";
-import { livingHealer, outlivesPoison, likelyTarget } from "ba-sim/utils/penance";
+import { livingHealer, outlivesPoison, likelyTarget, expectFood } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 import { POISON_INTERVAL_TICKS } from "ba-sim/mechanics";
+import { W2_EARLIES_FOODS } from "ba-sim/presets";
 // which runners (by index) are safe to bump: always, or only while feeding the 18s
 type Bump = "always" | "feeding the 18s";
 
@@ -18,6 +19,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W2\n2 2 4", end: 36.0, swaps: [{ text: "W2\n2(14) 2(15) 4", firstEgg: "green-egg" }] }],
   *run(h) {
+    expectFood(h, W2_EARLIES_FOODS);
     h.keepCalling();
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(2.4);
@@ -90,7 +92,12 @@ function* greenCode(h: HealerApi): ScriptSteps {
   const blocked = h.game.runners.at(-1)?.id;
   const headingEast = () => {
     const runner = blocked === undefined ? undefined : h.game.runner(blocked);
-    return runner !== undefined && !runner.dying && runner.destination.x > EAST_OF_RUNNER_SPAWN.x;
+    return (
+      runner !== undefined &&
+      !runner.dying &&
+      runner.destination !== null &&
+      runner.destination.x > EAST_OF_RUNNER_SPAWN.x
+    );
   };
   yield* h.waitUntil(() => !headingEast());
   // the rest of the 18s's 4 and the 6s's 2, only while they still need them

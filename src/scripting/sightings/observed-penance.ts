@@ -14,6 +14,7 @@ import type { Command } from "../../ba-sim/core/commands";
 import { viewCombatNpc, viewRunner } from "../views/penance-view-builders";
 import { HealerSightings } from "./healer-sightings";
 import { NpcSightings } from "./npc-sightings";
+import { RunnerTrails } from "./runner-trails";
 import { trueNpc, withTrueIds, type TrueIds } from "./npc-ids";
 
 /** One player's view of the penance, as they could tell them apart. */
@@ -24,8 +25,10 @@ export interface ObservedTeam {
 }
 
 export class ObservedPenance {
+  readonly #runnersInView: () => readonly Runner[];
   readonly #healers: HealerSightings;
   readonly #runnerSpawns: RunnerSpawns;
+  readonly #trails: RunnerTrails;
   readonly #runners: NpcSightings<Runner, RunnerView>;
   readonly #fighters: NpcSightings<CombatNpc, CombatNpcView>;
   readonly #rangers: NpcSightings<CombatNpc, CombatNpcView>;
@@ -39,14 +42,18 @@ export class ObservedPenance {
     const runnerSpawns = new RunnerSpawns(game, viewer);
     this.#runnerSpawns = runnerSpawns;
     this.#healers = new HealerSightings(game, viewer, plan);
+    const trails = new RunnerTrails(game, viewer);
+    this.#trails = trails;
+    // the client's list, in the order the player sees them
+    const inView = (alive: readonly Runner[]) =>
+      game.npcOrder(viewer).filter((npc): npc is Runner => alive.includes(npc as Runner));
+    this.#runnersInView = () => inView(game.runners.list);
     const runners = {
       alive: () => game.runners.list,
-      // the client's list, in the order the player sees them
-      inView: (alive: readonly Runner[]) =>
-        game.npcOrder(viewer).filter((npc): npc is Runner => alive.includes(npc as Runner)),
+      inView,
       spawnTile: game.layout.runnerSpawn,
       killed: () => game.runners.killed,
-      view: (runner: Runner) => viewRunner(game, runner),
+      view: (runner: Runner) => ({ ...viewRunner(game, runner), ...trails.walkOf(runner) }),
       spawns: runnerSpawns,
     };
     this.#runners = new NpcSightings(runners, tick);
@@ -65,6 +72,7 @@ export class ObservedPenance {
   /** Takes in what the player sees this tick. The game calls it once a tick, before the scripts read. */
   observe(): void {
     this.#runners.observe();
+    this.#trails.observe(this.#runnersInView());
     this.#fighters.observe();
     this.#rangers.observe();
     this.#healers.observe();

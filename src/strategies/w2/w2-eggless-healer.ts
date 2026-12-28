@@ -1,5 +1,7 @@
 import { healerScript, tile } from "ba-sim";
 import { feedUpTo } from "ba-sim/utils/healer";
+import { expectFood } from "ba-sim/utils/penance";
+import { W2_EGGLESS_FOODS } from "ba-sim/presets";
 
 /** Simple 2-2-4 code, kills healers by 36 */
 export default healerScript({
@@ -10,6 +12,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W2\n2 2 4", end: 36.0 }],
   *run(h) {
+    expectFood(h, W2_EGGLESS_FOODS);
     h.keepCalling();
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(2.4);

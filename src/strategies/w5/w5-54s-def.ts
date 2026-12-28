@@ -116,6 +116,7 @@ function* blockWestRunner(d: DefenderApi): ScriptSteps {
     runner !== undefined &&
     runner.target === null &&
     sameTile(runner.position, tile(position.x + 2, position.y)) &&
+    runner.destination !== null &&
     runner.destination.x < runner.position.x;
   if (headingAtDefender) {
     yield* d.startWalking(position);

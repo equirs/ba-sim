@@ -1,13 +1,15 @@
 import type { Direction, PlayerApi, RunnerView } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
+import { runnerFood } from "./runner-food";
 
 // how far from the trap teams drop food for a multikill, e.g. 2 tiles east of it on W5 Yolo
 const TRAP_FOOD_REACH = 2;
 
-/** Returns whether the runner is walking to food by the east trap. */
-export function headsForTrapFood({ target }: RunnerView): boolean {
-  return target !== null && chebyshev(target.tile, EAST_TRAP) <= TRAP_FOOD_REACH;
+/** Returns whether the runner seems to be walking to food by the east trap. */
+export function headsForTrapFood(p: PlayerApi, runner: RunnerView): boolean {
+  const food = runnerFood(p, runner);
+  return food !== null && chebyshev(food, EAST_TRAP) <= TRAP_FOOD_REACH;
 }
 
 /**

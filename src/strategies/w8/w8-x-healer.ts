@@ -26,8 +26,9 @@ import {
   poisonTracker,
   type PoisonTracker,
   likelyTarget,
+  expectFood,
 } from "ba-sim/utils/penance";
-import { calledRp, foodsSparingOne, playXEightLastFoods, restockXEight } from "ba-sim/presets";
+import { calledRp, foodsSparingOne, playXEightLastFoods, restockXEight, W8_X_FOODS } from "ba-sim/presets";
 import { AWAIT_SPAWN, SPAWN_MEET, THIRTY_WAIT } from "ba-sim/tiles";
 
 /** Differences between the 2x and 3x codes. */
@@ -113,6 +114,7 @@ export default healerScript({
   ],
   params: { threeX: { kind: "toggle", label: "3x code", default: false } },
   *run(h, { threeX }) {
+    expectFood(h, W8_X_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker, threeX ? THREE_X : TWO_X));

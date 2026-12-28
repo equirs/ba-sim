@@ -36,9 +36,10 @@ import {
   poisonTracker,
   type PoisonTracker,
   likelyTarget,
+  expectFood,
 } from "ba-sim/utils/penance";
 import { callMoreTime } from "ba-sim/utils/wave-end";
-import { checksOff, stallReds } from "ba-sim/presets";
+import { checksOff, stallReds, W9_STANDARD_FOODS } from "ba-sim/presets";
 import { AWAIT_SPAWN, SPAWN_MEET, THIRTY_WAIT } from "ba-sim/tiles";
 
 /**
@@ -60,6 +61,7 @@ export default healerScript({
     },
   ],
   *run(h) {
+    expectFood(h, W9_STANDARD_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker));

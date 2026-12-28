@@ -73,6 +73,7 @@ export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): Sc
       runner.target === null &&
       runner.position.x > at.x &&
       Math.abs(runner.position.y - at.y) <= 1 &&
+      runner.destination !== null &&
       runner.destination.x < runner.position.x
     );
   };

@@ -1,5 +1,7 @@
 import { healerScript, tile } from "ba-sim";
 import { feedUpTo } from "ba-sim/utils/healer";
+import { expectFood } from "ba-sim/utils/penance";
+import { W1_STANDARD_FOODS } from "ba-sim/presets";
 
 /** 1 food on each healer, ezpz */
 export default healerScript({
@@ -9,6 +11,7 @@ export default healerScript({
   waves: [1],
   formats: ["DuoAtt"],
   *run(h) {
+    expectFood(h, W1_STANDARD_FOODS);
     h.keepCalling();
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(2.4);

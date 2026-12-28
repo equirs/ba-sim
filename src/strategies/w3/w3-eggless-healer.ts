@@ -4,8 +4,8 @@ import { guessPoison } from "ba-sim/utils/calls";
 import { collectorBlocksWest } from "ba-sim/utils/defender";
 import { feedAroundRunners, followHealer } from "ba-sim/utils/healer";
 import { stepAsideFromRunners, stepOffRunnerPaths, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
-import { deathTickAfter, livingHealer, luredOntoRole } from "ba-sim/utils/penance";
-import { feedHeldByRunners } from "ba-sim/presets";
+import { deathTickAfter, livingHealer, luredOntoRole, expectFood } from "ba-sim/utils/penance";
+import { feedHeldByRunners, W3_EGGLESS_FOODS } from "ba-sim/presets";
 import { AWAIT_SPAWN } from "ba-sim/tiles";
 
 // by the trap, then on the 6s's path, same as W2 eggless
@@ -39,6 +39,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W3 (24)\n1 6 1\n0 0 3", end: 43.8 }],
   *run(h) {
+    expectFood(h, W3_EGGLESS_FOODS);
     h.keepCalling();
     yield* h.stockPoison();
     // leave as soon as you stock, call on the way. no runners until 6.0

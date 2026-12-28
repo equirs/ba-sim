@@ -33,8 +33,8 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
   an entry with your evidence.
 - **A strat:** `src/strategies/w<wave>`. Code shared by a preset's scripts goes in `src/ba-sim/presets`.
 - **A helper for any strat:** `src/ba-sim/utils`, exported from its package file (e.g. `utils/healer.ts`).
-- **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. If the change can break
-  scripts, add it to [docs/breaking-changes.md](docs/breaking-changes.md).
+- **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. Once the site is deployed, add
+  changes that can break scripts to [docs/breaking-changes.md](docs/breaking-changes.md).
 - **A plugin's settings:** one partial for each in `src/ui/plugins/panels`.
 - **A BA term:** `src/ui/tutorials/glossary.html` for terms a player might look up, or "BA terms" below for basics that
   every player knows.
@@ -48,6 +48,9 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
   chat. Don't pass them the sim's own state.
 - An npc's target is a guess from the way it faces (`likelyTarget` in `src/ba-sim/utils/penance`). It's usually right,
   but use `watchTargets` or `checkFollowsMe` where a wrong one would cost a lot.
+- Dropped food only shows to the player who dropped it, so `runner.target` is null for the defender's teammates. They
+  guess with `runnerFood`, from the tiles the script passes to `expectFood`. A new preset needs its list in
+  `src/ba-sim/presets/food-spots.ts`.
 - Times are in seconds unless the name ends in `Tick`, `Ticks` or `On`. A strat's time is when the player clicks, and
   the click takes effect a tick later.
 - Tiles use the game's coordinates within its map region, with y pointing north. BaSim's y is 8 lower.

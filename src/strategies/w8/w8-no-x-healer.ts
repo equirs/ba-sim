@@ -31,8 +31,10 @@ import {
   poisonTracker,
   spawnCheckAfter,
   type PoisonTracker,
+  expectFood,
 } from "ba-sim/utils/penance";
 import { AWAIT_SPAWN, CANNON_CUBBY, SPAWN_MEET, THIRTY_WAIT } from "ba-sim/tiles";
+import { W8_NO_X_FOODS } from "ba-sim/presets";
 
 /**
  * 1 - 9 - 1 - 1 // 2 - 0 - 1 - 1(36) - 2(48) - 1 // 0 - 0 - 0 - 0 - 0 - 1-3 - spam.
@@ -52,6 +54,7 @@ export default healerScript({
     },
   ],
   *run(h) {
+    expectFood(h, W8_NO_X_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker));

@@ -2,9 +2,10 @@ import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim
 import { cleanUpWhileWaiting, fightWestThenDarkBow, inSpawnSight, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { fightOrBringRps, holdRpLures, rpFollower, type RpLures } from "ba-sim/utils/calls";
-import { lastHealerOut, nextHealerSpawnTick, spawnedFrom, luredTo } from "ba-sim/utils/penance";
+import { lastHealerOut, nextHealerSpawnTick, spawnedFrom, luredTo, expectFood } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave-end";
 import { RESERVE_WAIT } from "ba-sim/tiles";
+import { W9_STANDARD_FOODS } from "ba-sim/presets";
 // If an rp follows you out west from here, bring it to the cannon platform. This tile pins it at (37,35) where healer
 // can reach it.
 const RP_PIN = tile(39, 35);
@@ -37,6 +38,7 @@ export default attackerScript({
   waves: [9],
   formats: ["DuoAtt"],
   *run(m) {
+    expectFood(m, W9_STANDARD_FOODS);
     m.keepCalling();
     if (yield* fightOrBringRps(m, RP_LURES, (resumed) => westThenBack(m, resumed))) {
       yield* backToTheCannon(m);

@@ -3,6 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
 import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
+import { runnerFood, runnerHeading } from "../penance/runner-food";
 import { ticksUntilStep } from "../penance/runner-timers";
 import { luredTo } from "../penance/healer-targets";
 
@@ -96,9 +97,9 @@ function tilesAround({ x, y }: Tile): Tile[] {
   return [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => tile(x + dx, y + dy)));
 }
 
-// a runner with no destination, or whose path there is blocked, e.g. one moving east into the cave wall
-function standsStill(p: PlayerApi, { position, destination }: RunnerView): boolean {
-  return sameTile(position, destination) || sameTile(penanceStep(p, position, destination), position);
+// whether a runner is where it's heading, or its path there is blocked, e.g. one moving east into the cave wall
+function standsStill(p: PlayerApi, position: Tile, heading: Tile): boolean {
+  return sameTile(position, heading) || sameTile(penanceStep(p, position, heading), position);
 }
 
 /**
@@ -114,8 +115,9 @@ function setsOffIn(runner: RunnerView, within: number): number | null {
  * If the runner stops within those steps, its next direction is unknown, so the tiles around the stop count too.
  */
 function runnerStepTiles(p: PlayerApi, runner: RunnerView, steps: number, guard: RunnerGuard): Tile[] {
-  const { position, destination } = runner;
-  const standing = standsStill(p, runner);
+  const { position } = runner;
+  const destination = runnerHeading(p, runner);
+  const standing = standsStill(p, position, destination);
   // a standing runner only matters once it can move; a wary player also counts its steps toward the trap food
   if (standing && setsOffIn(runner, steps) === null) {
     return [];
@@ -186,8 +188,9 @@ function onRunnerPath(p: PlayerApi, spot: Tile, steps: number, guard: RunnerGuar
 // The tiles a runner crosses on its nth step from now. For a standing runner, steps count from the tick it could move,
 // and go toward the trap food, which it targets once it sees food there.
 function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number, guard: RunnerGuard): Tile[] {
-  const { position, destination } = runner;
-  const standing = standsStill(p, runner);
+  const { position } = runner;
+  const destination = runnerHeading(p, runner);
+  const standing = standsStill(p, position, destination);
   const setsOff = standing ? setsOffIn(runner, n) : 1;
   if (setsOff === null) {
     return [];
@@ -250,9 +253,9 @@ export function blockedAtLanding(p: PlayerApi, landing: number, guard: RunnerGua
 // The runner's step that the landing can block. Also the one before it if another runner is standing on its target
 // food, since that runner eats it, and this one loses its target and stands still for a tick.
 function stepsAfterLanding(p: PlayerApi, runner: RunnerView, landing: number): number[] {
-  const food = runner.target?.tile;
+  const food = runnerFood(p, runner);
   const eaten =
-    food !== undefined && p.game.runners.some((other) => other.id !== runner.id && sameTile(other.position, food));
+    food !== null && p.game.runners.some((other) => other.id !== runner.id && sameTile(other.position, food));
   return eaten ? [landing + 1, landing + 2] : [landing + 2];
 }
 

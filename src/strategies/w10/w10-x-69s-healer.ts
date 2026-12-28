@@ -17,8 +17,8 @@ import {
   type ReserveGoal,
 } from "ba-sim/utils/healer";
 import { stepAsideFromRunners, type RunnerGuard } from "ba-sim/utils/movement";
-import { poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
-import { SIXTY_NINE_SPAM, spamTenReserves } from "ba-sim/presets";
+import { poisonTracker, type PoisonTracker, expectFood, goesForFood } from "ba-sim/utils/penance";
+import { SIXTY_NINE_SPAM, spamTenReserves, W10_X_69S_FOODS } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 import { BESIDE_HEALER_SPAWN } from "ba-sim/tiles/w10";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
@@ -36,6 +36,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W10 2x (42 48 54)\n3(24.6) 5(27) 6 1/2\n0 0 0 2/1\nfull restock (27)\n0 0 0 0 8 8 10", end: 69.0 }],
   *run(h) {
+    expectFood(h, W10_X_69S_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker));
@@ -101,7 +102,7 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
 
 // Don't block the second runner's free movements south, otherwise it crashes on (40,45) and breaks the auto multi for
 // the rest of the wave. Bumping it on its way to the food is fine.
-const SECOND_RUNNER: RunnerGuard = { ignore: (runner) => runner.id !== 2 || runner.target !== null, timed: true };
+const SECOND_RUNNER: RunnerGuard = { ignore: (runner) => runner.id !== 2 || goesForFood(runner), timed: true };
 
 // wait for the healer to spawn, then feed it, staying out of the second runner's way
 function* feedSparingRunnerTwo(h: HealerApi, id: number, foods: number, deadline: number): ScriptSteps {

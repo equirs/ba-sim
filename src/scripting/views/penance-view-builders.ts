@@ -20,6 +20,7 @@ export function viewRunner(game: Game, runner: Runner): RunnerView {
     position: copyTile(runner.position),
     destination: copyTile(runner.destination),
     target: runner.target === null ? null : viewItem(runner.target),
+    trail: [],
     coreTimer: runner.timers.coreTimer,
     npcInt: runner.timers.npcInt,
     hunting: runner.timers.hunting,

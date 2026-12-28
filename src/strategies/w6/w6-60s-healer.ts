@@ -9,8 +9,9 @@ import {
   type PoisonTracker,
   soonest,
   followsMe,
+  expectFood,
 } from "ba-sim/utils/penance";
-import { rpThenBlock, spamWithRps, type BlockRun } from "ba-sim/presets";
+import { rpThenBlock, spamWithRps, type BlockRun, W6_60S_FOODS } from "ba-sim/presets";
 import { AWAIT_SPAWN, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 // block the 42s here once def steps out to repair
 const BLOCK_TILE = tile(46, 39);
@@ -96,6 +97,7 @@ export default healerScript({
   ],
   params: { twoX: { kind: "toggle", label: "2x code", default: false } },
   *run(h, { twoX }) {
+    expectFood(h, W6_60S_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker, twoX ? TWO_X : ONE_X));

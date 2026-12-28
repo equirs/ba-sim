@@ -6,9 +6,10 @@ import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "../../tiles";
 import { lastHealerOut } from "../penance/spawn-timing";
 import { launcherTarget } from "./launcher-target";
 import { loadReds } from "./collecting";
+import { goesForFood, runnerFood } from "../penance/runner-food";
 import { headsForTrapFood } from "../penance/runner-moves";
 import { keepsLastEgg } from "./shooting";
-import { CANNON_RANGE } from "../../mechanics";
+import { CANNON_RANGE, RUNNER_HUNT_RANGE } from "../../mechanics";
 import { luredTo } from "../penance/healer-targets";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
@@ -19,8 +20,7 @@ const CRASHED_WITHIN = 8;
 // an unlured healer this close to a runner can retarget it
 const HEALER_NEAR = 7;
 
-// from this close, a runner's next search finds the trap food, and it dies roughly this much later
-const SNIFF_DISTANCE = 5;
+// roughly how long a runner in hunt range of the trap food takes to die there
 const BACK_FROM_NEAR = 6.0;
 // a runner with no food north of this row still comes past the trap food, while one south of it has missed it
 const MISSED_TRAP_SOUTH_OF = 40;
@@ -31,12 +31,14 @@ const TRAP_KILLS_BY = 87.0;
 
 // whether the runner should die at the trap in time without a red, e.g. one that ate bad food and walks a few tiles
 // away before coming back
-function diesAtTrap(p: PlayerApi, { position, target }: RunnerView): boolean {
-  if (chebyshev(position, EAST_TRAP) <= SNIFF_DISTANCE) {
+function diesAtTrap(p: PlayerApi, runner: RunnerView): boolean {
+  const { position } = runner;
+  if (chebyshev(position, EAST_TRAP) <= RUNNER_HUNT_RANGE) {
     return p.time + BACK_FROM_NEAR <= TRAP_KILLS_BY;
   }
-  const eats = target === null ? 0 : chebyshev(position, target.tile) * TICK;
-  const missed = target === null && position.y < MISSED_TRAP_SOUTH_OF;
+  const food = runnerFood(p, runner);
+  const eats = food === null ? 0 : chebyshev(position, food) * TICK;
+  const missed = !goesForFood(runner) && position.y < MISSED_TRAP_SOUTH_OF;
   return !missed && p.time + eats + BACK_TO_TRAP <= TRAP_KILLS_BY;
 }
 
@@ -48,7 +50,7 @@ export function strayRunner(p: PlayerApi): RunnerView | undefined {
   const stray = (runner: RunnerView) =>
     !runner.dying &&
     !diesAtTrap(p, runner) &&
-    (runner.target === null ? chebyshev(runner.position, NORTH_OF_TRAP) <= CRASHED_WITHIN : !headsForTrapFood(runner));
+    (goesForFood(runner) ? !headsForTrapFood(p, runner) : chebyshev(runner.position, NORTH_OF_TRAP) <= CRASHED_WITHIN);
   return p.game.runners.find(stray);
 }
 

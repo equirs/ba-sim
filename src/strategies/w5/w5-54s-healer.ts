@@ -14,8 +14,10 @@ import {
   poisonEstimate,
   poisonHit,
   soonest,
+  expectFood,
 } from "ba-sim/utils/penance";
 import { SPAWN_MEET } from "ba-sim/tiles";
+import { W5_54S_FOODS } from "ba-sim/presets";
 
 // 36s steps diagonal after a 36.6 food, step east to trap it against the wall
 const NEXT_TO_SPAWN = tile(43, 44);
@@ -62,6 +64,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W5 1x (36)\n2 5 2(21) 3(30)\n0 0 0 0 7", end: 54.0 }],
   *run(h) {
+    expectFood(h, W5_54S_FOODS);
     h.keepCalling();
     yield* stockFirstCall(h, 1);
     yield* meetSix(h, SIX_SECOND_DEADLINE);

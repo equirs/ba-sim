@@ -22,7 +22,14 @@ import {
   stockFirstCall,
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
-import { hideForSpawn, livingHealer, luredOntoRole, poisonTracker, spawnHideDue } from "ba-sim/utils/penance";
+import {
+  hideForSpawn,
+  livingHealer,
+  luredOntoRole,
+  poisonTracker,
+  spawnHideDue,
+  expectFood,
+} from "ba-sim/utils/penance";
 import {
   xSevenEndCall,
   X_SEVEN_THREE_X,
@@ -39,6 +46,7 @@ import {
   type FoodTicks,
   type XSevenReservePlan,
   type XSevenCode,
+  W7_X_FOODS,
 } from "ba-sim/presets";
 import { AWAIT_SPAWN, CANNON_CUBBY, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
@@ -63,6 +71,7 @@ export default healerScript({
   ],
   params: { threeX: { kind: "toggle", label: "3x code", default: false } },
   *run(h, { threeX }) {
+    expectFood(h, W7_X_FOODS);
     h.keepCalling();
     const code = threeX ? X_SEVEN_THREE_X : X_SEVEN_TWO_X;
     yield* stockFirstCall(h, code.takes);

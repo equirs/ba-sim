@@ -177,7 +177,7 @@ export function* fetchAhead(d: DefenderApi, { logs, trapFood }: LeftoverTiles): 
   }
 }
 
-/** Returns whether the runner is within the sniff distance of the tile. */
-export function within(runner: RunnerView, at: Tile, sniff: number): boolean {
-  return chebyshev(runner.position, at) <= sniff;
+/** Returns whether the runner is within that range of the tile. */
+export function within(runner: RunnerView, at: Tile, range: number): boolean {
+  return chebyshev(runner.position, at) <= range;
 }

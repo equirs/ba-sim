@@ -1,6 +1,6 @@
 import type { Command, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
-import { DISTRACTION_FOOD, EAST_TRAP, NORTH_OF_TRAP, SOUTH_WEST_OF_TRAP } from "../../tiles";
+import { DISTRACTION_FOOD, EAST_TRAP, NORTH_EAST_OF_TRAP, NORTH_OF_TRAP, SOUTH_WEST_OF_TRAP } from "../../tiles";
 
 const ROLES: readonly Role[] = ["attacker", "collector", "healer", "defender"];
 
@@ -71,12 +71,12 @@ export function* holdTile(p: PlayerApi, at: Tile, aside: Tile, done: () => boole
 }
 
 // the tiles a defender blocks runners from, where a teammate running through would phase them
-const HELD_TILES = [NORTH_OF_TRAP, DISTRACTION_FOOD, SOUTH_WEST_OF_TRAP];
+const HELD_TILES = [NORTH_OF_TRAP, NORTH_EAST_OF_TRAP, DISTRACTION_FOOD, SOUTH_WEST_OF_TRAP];
 
 /**
  * Returns the tiles where a teammate running through would phase the defender. The trap food tile counts while the
- * defender stands on it or walks to it. The distraction and south-west food tiles only count while the defender stands
- * on them, since the Hendi triangle also ends on the distraction tile.
+ * defender stands on it or walks to it. The others only count while the defender stands on them, since the Hendi triangle also
+ * ends on the distraction tile.
  */
 function defendersHeldTiles(p: PlayerApi): Tile[] {
   const [defender] = p.game.players("defender");
@@ -93,7 +93,7 @@ function defendersHeldTiles(p: PlayerApi): Tile[] {
   if (sameTile(position, DISTRACTION_FOOD)) {
     return [DISTRACTION_FOOD, NORTH_OF_TRAP];
   }
-  return sameTile(position, SOUTH_WEST_OF_TRAP) ? [SOUTH_WEST_OF_TRAP] : [];
+  return HELD_TILES.some((held) => sameTile(held, position)) ? [position] : [];
 }
 
 /**

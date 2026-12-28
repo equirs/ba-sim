@@ -12,8 +12,9 @@ import {
   standBy,
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
-import { followsMe, poisonTracker } from "ba-sim/utils/penance";
+import { followsMe, poisonTracker, expectFood } from "ba-sim/utils/penance";
 import { SPAWN_MEET } from "ba-sim/tiles";
+import { W5_CAPE_FOODS } from "ba-sim/presets";
 const TWELVE_SECOND = 2;
 const FORTY_FIVE_END = 45.0;
 const EASY_END = 48.0;
@@ -44,6 +45,7 @@ export default healerScript({
   ],
   params: { fortyFive: { kind: "toggle", label: "45 code", default: false } },
   *run(h, { fortyFive }) {
+    expectFood(h, W5_CAPE_FOODS);
     h.keepCalling();
     // 45 code fills your inventory with 28 of the call
     yield* fortyFive ? stockFirstCall(h, 6, { stock: false, alch: true }) : stockFirstCall(h, 4);

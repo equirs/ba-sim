@@ -231,3 +231,15 @@ export const RUNNER_CORE_TICKS = 5;
  * @category Penance
  */
 export const RUNNER_HUNT_TICKS = 3;
+/**
+ * How close food has to be for a runner's search to find any, at defender level 2 and up.
+ *
+ * @category Penance
+ */
+export const RUNNER_HUNT_RANGE = 5;
+/**
+ * The `RUNNER_HUNT_RANGE` at defender level 1.
+ *
+ * @category Penance
+ */
+export const LEVEL_1_HUNT_RANGE = 4;

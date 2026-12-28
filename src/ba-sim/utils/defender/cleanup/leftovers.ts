@@ -16,12 +16,13 @@ import { foodsAt } from "./foods";
 import { grabLogs } from "./logs";
 import { lureBack } from "./relure";
 import { TrapFood } from "./trap-food";
+import { LEVEL_1_HUNT_RANGE } from "../../../mechanics";
 
 export { grabLogs } from "./logs";
 export { type LeftoverTiles } from "./leftover-prep";
 
-// how close food must be for runners to go for it, at the defender's level (4 or 5)
-const SNIFF = 4;
+// runners go for food this close at any defender level
+const HUNT_RANGE = LEVEL_1_HUNT_RANGE;
 const DEFAULT_TILES: LeftoverTiles = { logs: EAST_LOGS, mainstack: SHIR_MAINSTACK, trapFood: NORTH_OF_TRAP };
 const MAINSTACK_FOOD = 2;
 // how long the defender waits beside the trap before checking on the runners again
@@ -138,9 +139,9 @@ function* waitForTheTrap(d: DefenderApi, c: Cleanup): ScriptSteps {
 function nearestStray(d: DefenderApi, { tiles: { mainstack, trapFood }, watch }: Cleanup): RunnerView | undefined {
   const call = d.heard;
   const stocked = call !== null && foodsAt(d, mainstack, call) > 0;
-  const seesTrapFood = (r: RunnerView) => within(r, trapFood, SNIFF) && d.game.lineOfSight(r.position, trapFood);
+  const seesTrapFood = (r: RunnerView) => within(r, trapFood, HUNT_RANGE) && d.game.lineOfSight(r.position, trapFood);
   const drawn = (r: RunnerView) =>
-    (r.target !== null && !isStuck(r)) || seesTrapFood(r) || (stocked && within(r, mainstack, SNIFF));
+    (r.target !== null && !isStuck(r)) || seesTrapFood(r) || (stocked && within(r, mainstack, HUNT_RANGE));
   return d.game.runners
     .filter((r) => !r.dying && !drawn(r) && !watch.escapes(r))
     .sort((a, b) => chebyshev(a.position, d.me.position) - chebyshev(b.position, d.me.position))[0];

@@ -33,7 +33,7 @@ export function healersOrRunnersLeft({ game }: PlayerApi): boolean {
  */
 export function leftoversOutlive(p: PlayerApi, ticks: number): boolean {
   const lives = (healer: HealerView) => !healer.dying && expectedDeath(p, healer) > p.game.tick + ticks;
-  return p.game.healers.some(lives) || calledRunnerUnseen(p) || p.game.runners.some(strays);
+  return p.game.healers.some(lives) || calledRunnerUnseen(p) || p.game.runners.some((runner) => strays(p, runner));
 }
 
 /**
@@ -65,15 +65,16 @@ export function leftoverHitpoints({ game }: PlayerApi): number {
 }
 
 /** Returns the living healers and stray runners in the launcher's range. */
-export function leftoversInRange({ game }: PlayerApi, launcher: Tile): readonly (HealerView | RunnerView)[] {
+export function leftoversInRange(p: PlayerApi, launcher: Tile): readonly (HealerView | RunnerView)[] {
+  const { game } = p;
   const healers = game.healers.filter(({ dying }) => !dying);
   const near = ({ position }: HealerView | RunnerView) => chebyshev(position, launcher) <= CANNON_RANGE;
-  return [...healers, ...game.runners.filter(strays)].filter(near);
+  return [...healers, ...game.runners.filter((runner) => strays(p, runner))].filter(near);
 }
 
 // a living runner that isn't on its way to the trap food
-function strays(runner: RunnerView): boolean {
-  return !runner.dying && !headsForTrapFood(runner);
+function strays(p: PlayerApi, runner: RunnerView): boolean {
+  return !runner.dying && !headsForTrapFood(p, runner);
 }
 
 /**
@@ -90,6 +91,6 @@ export function leftoverAim(p: PlayerApi, launcher: Tile): EggAim | null {
   }
   const runner = runnerTarget(p, launcher);
   const shoots =
-    runner !== null && strays(runner) && flyingDamage(runner) < runner.hitpoints && !healerCouldHeal(p, runner);
+    runner !== null && strays(p, runner) && flyingDamage(runner) < runner.hitpoints && !healerCouldHeal(p, runner);
   return shoots ? "runner" : null;
 }

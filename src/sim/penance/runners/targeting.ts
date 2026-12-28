@@ -33,7 +33,7 @@ export function tryTarget(game: Game, runner: Runner): void {
     return;
   }
   runner.searchedOn = game.ticks;
-  const target = chooseTarget(game.map, game.ground, runner.position, runner.sniffDistance);
+  const target = chooseTarget(game.map, game.ground, runner.position, runner.huntRange);
   if (target !== null) {
     runner.target = target;
     runner.destination = target.tile;
@@ -43,19 +43,14 @@ export function tryTarget(game: Game, runner: Runner): void {
 }
 
 /**
- * Returns the food a runner at the position targets, if any food it can see is within its sniff distance. The target
+ * Returns the food a runner at the position targets, if any food it can see is within its hunt range. The target
  * is the first visible food in zone order, newest first within a zone, which can be farther away than the food that
  * triggered the search.
  */
-export function chooseTarget(
-  map: CollisionMap,
-  ground: GroundItems,
-  from: Tile,
-  sniffDistance: number,
-): GroundItem | null {
+export function chooseTarget(map: CollisionMap, ground: GroundItems, from: Tile, huntRange: number): GroundItem | null {
   const visible = visibleFood(map, ground, from);
   const first = visible[0];
-  if (first === undefined || !visible.some((food) => chebyshev(food.tile, from) <= sniffDistance)) {
+  if (first === undefined || !visible.some((food) => chebyshev(food.tile, from) <= huntRange)) {
     return null;
   }
   return first;

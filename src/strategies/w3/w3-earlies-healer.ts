@@ -11,9 +11,10 @@ import { sameTile, waveTick } from "ba-sim/utils/basics";
 import { guessPoison, waitForChattedEgg } from "ba-sim/utils/calls";
 import { feedAroundRunners, feedBlocking, followHealer } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
-import { deathTickAfter, livingHealer, seenMoves } from "ba-sim/utils/penance";
+import { deathTickAfter, livingHealer, seenMoves, expectFood } from "ba-sim/utils/penance";
 import { EAST_TRAP, HEALER_SPAWN } from "ba-sim/tiles";
 import { POISON_INTERVAL_TICKS } from "ba-sim/mechanics";
+import { W3_EARLIES_FOODS } from "ba-sim/presets";
 
 // where to stand
 const BY_TRAP = tile(46, 37);
@@ -41,6 +42,7 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [{ text: "W3 (24)\n1 6 1", end: 42.0 }],
   *run(h) {
+    expectFood(h, W3_EARLIES_FOODS);
     h.keepCalling();
     yield* h.stockPoison();
     // leave as soon as you stock, call on the way. no runners until 6.0

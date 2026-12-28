@@ -11,8 +11,16 @@ import {
   stockFirstCall,
   type RegCode,
 } from "ba-sim/utils/healer";
-import { deathTick, poisonEstimate, poisonTracker, type PoisonTracker, followsMe, luredTo } from "ba-sim/utils/penance";
-import { fortyEightOnMain } from "ba-sim/presets";
+import {
+  deathTick,
+  poisonEstimate,
+  poisonTracker,
+  type PoisonTracker,
+  followsMe,
+  luredTo,
+  expectFood,
+} from "ba-sim/utils/penance";
+import { fortyEightOnMain, W10_REG_FOODS } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
 /**
@@ -32,6 +40,7 @@ export default healerScript({
     },
   ],
   *run(h) {
+    expectFood(h, W10_REG_FOODS);
     h.keepCalling();
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker));

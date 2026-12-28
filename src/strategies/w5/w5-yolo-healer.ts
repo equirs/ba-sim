@@ -13,8 +13,8 @@ import {
   type CodeStep,
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
-import { poisonTracker } from "ba-sim/utils/penance";
-import { BAD_YOLO_END, callBadYolo, GOOD_YOLO_END } from "ba-sim/presets";
+import { poisonTracker, expectFood } from "ba-sim/utils/penance";
+import { BAD_YOLO_END, callBadYolo, GOOD_YOLO_END, W5_YOLO_FOODS } from "ba-sim/presets";
 import { EAST_OF_CANNON, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 // latest click for the 6s's first food, after this the 12s comes first
 const FIRST_SIX_FOOD_BY = 13.2;
@@ -66,6 +66,7 @@ export default healerScript({
     },
   ],
   *run(h) {
+    expectFood(h, W5_YOLO_FOODS);
     h.keepCalling();
     const firstCall = yield* stockTwoFoods(h);
     let hold = SPAWN_MEET;
