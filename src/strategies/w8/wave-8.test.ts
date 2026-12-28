@@ -87,6 +87,12 @@ describe("W8 X", () => {
     expect(deathTicks.every((tick) => tick !== null && tick <= waveTick(67.8))).toBe(true);
   });
 
+  it.each([1, 2, 3, 4, 5])("has the main's cape end on 68.4 or later on seed %i", (seed) => {
+    let endsOn = 0;
+    play({ ...xOptions, seed, maxTicks: waveTick(60.6) }, [], (game) => (endsOn = game.schedule.stallEndsOn));
+    expect(endsOn).toBeGreaterThanOrEqual(waveTick(68.4));
+  });
+
   it("has the defender hold the 30s and 36s apart east of the cannon until both eat", () => {
     const apart: boolean[] = [];
     let ate = 0;
@@ -167,19 +173,20 @@ describe("W8 X", () => {
   it("has the main cape once a red loaded after the 54s spawn can be fired", () => {
     let readyAtCape: number | null = null;
     const { waveEndTick } = play({ ...xOptions, seed: 1798317867954 }, [], (game) => {
-      if (game.scrollerStall === "woodcutting-cape") {
+      if (game.scrollerStall?.endsWith("-cape")) {
         readyAtCape ??= game.cannon.ready("red");
       }
     });
     expect(readyAtCape).toBe(1);
-    expect(waveEndTick).toBe(waveTick(73.8));
+    // ended on 78.0 with the eggs stuck during the stall
+    expect(waveEndTick).toBeLessThan(waveTick(78.0));
   });
 
   it("has the main cape on the last click before the call change without eggs", () => {
     let stalledFrom: number | null = null;
     const scripts = { ...xOptions.scripts, collector: undefined };
     play({ ...xOptions, scripts, seed: 1, maxTicks: waveTick(63.0) }, [], (game) => {
-      stalledFrom ??= game.scrollerStall === "woodcutting-cape" ? game.ticks : null;
+      stalledFrom ??= game.scrollerStall?.endsWith("-cape") ? game.ticks : null;
     });
     expect(stalledFrom).toBe(waveTick(60.6));
   });

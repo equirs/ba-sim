@@ -2,7 +2,7 @@ import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
 import { chatCalls, heardChat, lateRunnerLeft, rpCalledBy, NUFF_CALL } from "ba-sim/utils/calls";
-import { spawnedFrom } from "ba-sim/utils/penance";
+import { deathTickAfter, livingHealer, spawnedFrom } from "ba-sim/utils/penance";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 
@@ -25,11 +25,13 @@ const FIGHT: WestFight = {
 const WEST_SIDE = tile(20, 29);
 // out of the 54s's los, next to its wait tile
 const OUT_OF_SIGHT = tile(41, 30);
+// click here right before you cape to be moving
+const SOUTH_OF_STALL = tile(42, 28);
 const FIFTY_FOUR_ON = 54.0;
 const FIFTY_FOUR = 7;
 // cape as the 54s spawns if the hopper has eggs, so they last from then and the call holds past 60.0
 const CAPE = "woodcutting-cape";
-// healer calls "72+" for a late end, cooking stalls longer and dupes more reds
+// for a wave that looks late, most of them. cooking stalls longer and dupes more reds
 const LATE_CAPE = "cooking-cape";
 // last click that still holds the 60.6 call change, a later 54s would miss it
 const LATEST_CAPE = 60.0;
@@ -39,8 +41,8 @@ const LATEST_STEP = LATEST_CAPE - TICK;
 /**
  * Grab arrows, run up west side, kill fighters. Claw spec the 30s fighter, msb spec the 42s, then around the west
  * cannon and along the south to meet the 54s.
- * Once it's out and the hopper has eggs, woodcutting cape (cooking if healer calls late) and the guaranteed interface,
- * 60.0 at the latest. Force the wave end.
+ * Once it's out and the hopper has eggs, cooking cape if the wave looks late, otherwise woodcutting, and the guaranteed
+ * interface, 60.0 at the latest. Force the wave end.
  */
 export default attackerScript({
   id: "w8-x-main",
@@ -80,17 +82,29 @@ export default attackerScript({
       yield* m.send(...m.clicks.wield(LATE_CAPE));
       yield* m.waitUntil(spawned, Infinity);
     }
-    // if it looks late as the 54s spawns, equip the cape with the step
-    const eggsReady = eggsLoaded(m);
-    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(RESERVE_STALL));
-    if (!eggsReady) {
-      yield* waitForEggs(m);
-    }
+    yield* stepOutWithCape(m);
     // healer needs the stall, but an interface after it would delay a late runner's spawn
     yield* capeToEnd(m, ...(lateRunnerLeft(m) ? [] : guaranteedInterface(m)));
     yield* holdWaveEndCheck(m);
   },
 });
+
+// Step out of los once the 54s is out, wearing the cape for how the wave looks, and wait for eggs.
+function* stepOutWithCape(m: AttackerApi): ScriptSteps {
+  const eggsReady = eggsLoaded(m);
+  const late = m.me.wears(LATE_CAPE) || lateEnd(m) || healersLookLate(m);
+  // equip it with the step
+  const wield = late && !m.me.wears(LATE_CAPE) ? m.clicks.wield(LATE_CAPE) : [];
+  yield* m.send(...wield, m.clicks.walk(RESERVE_STALL));
+  const lastClick = () => m.time >= LATEST_CAPE - TICK / 2;
+  // eggs loaded during the stall don't come out until it ends, so wait for coll to load
+  yield* m.waitUntil(() => eggsReady || eggsLoaded(m) || lastClick(), Infinity);
+  if ((!late || !eggsReady) && !lastClick()) {
+    // Cape a tick later and still moving, so woodcutting ends on 68.4. The interface holds the check to 69.0. Eggs can
+    // also be shot a tick after loading, a stall before then holds them too.
+    yield* m.send(m.clicks.walk(SOUTH_OF_STALL));
+  }
+}
 
 const LATE_END = 72;
 
@@ -102,19 +116,23 @@ function lateEnd(m: AttackerApi): boolean {
   return called || rpCalledBy(m, "attacker");
 }
 
-function eggsLoaded(m: AttackerApi): boolean {
-  return m.game.eggsLoaded("red") + m.game.eggsLoaded("green") > 0;
+const GOAL_END = waveTick(69.0);
+const EARLIER = [1, 2, 3, 4];
+const [THIRTY, THIRTY_SIX] = [5, 6];
+// 30s's and 36s's health together as the 54s spawns, usually less if they're on pace
+const BEHIND_HITPOINTS = 72;
+
+// Whether healers look too healthy for 69.0 as the 54s spawns: poison won't kill an earlier one in time, or the 30s and
+// 36s are behind on food.
+function healersLookLate(m: AttackerApi): boolean {
+  const outlives = (id: number) => {
+    const healer = livingHealer(m, id);
+    return healer !== undefined && deathTickAfter(healer, 0, m.tick) > GOAL_END;
+  };
+  const left = [THIRTY, THIRTY_SIX].reduce((sum, id) => sum + (livingHealer(m, id)?.hitpoints ?? 0), 0);
+  return left >= BEHIND_HITPOINTS || EARLIER.some(outlives);
 }
 
-/**
- * Wait for coll to load, eggs loaded during the stall don't come out until it ends. If there are none, wait until the
- * last click that holds the call change.
- */
-function* waitForEggs(m: AttackerApi): ScriptSteps {
-  const lastClick = () => m.time >= LATEST_CAPE - TICK / 2;
-  yield* m.waitUntil(() => eggsLoaded(m) || lastClick(), Infinity);
-  // eggs can be shot a tick after loading, a stall before then holds them too
-  if (!lastClick()) {
-    yield* m.wait();
-  }
+function eggsLoaded(m: AttackerApi): boolean {
+  return m.game.eggsLoaded("red") + m.game.eggsLoaded("green") > 0;
 }

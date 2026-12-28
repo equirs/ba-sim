@@ -34,6 +34,21 @@ describe("W10 Reg", () => {
   });
 });
 
+describe("W10 Reg preset", () => {
+  it.each([1, 2, 3, 4, 5, 6])("has the main call its stall's end, or a tick later, on seed %i", (seed) => {
+    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed };
+    let late: number | null = null;
+    play({ ...team, maxTicks: waveTick(84.0) }, [], ({ messages, participants, schedule, ticks }) => {
+      const main = participants.find(({ scroller }) => scroller)!.player;
+      const call = messages.find(({ from, text }) => from === main && /^\d+(\.\d)?$/.test(text));
+      if (call !== undefined && schedule.isStalled(ticks)) {
+        late ??= waveTick(Number(call.text)) - schedule.stallEndsOn;
+      }
+    });
+    expect([0, 1]).toContain(late);
+  });
+});
+
 describe("W10 X", () => {
   const dblOptions = { wave: 10, scripts: { defender: scriptOf(tordontDoubleTen) }, depth: 1 };
   const results = sweep(dblOptions);

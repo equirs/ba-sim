@@ -116,23 +116,22 @@ function luredOnMe(m: AttackerApi, id: number): boolean {
 
 function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   const lastSpawn = m.game.lastSeenHealer(SIXTY_SECOND)?.healer.spawnedOn ?? m.game.tick;
-  const chosen = chooseStall(m, lastSpawn);
-  if (chosen === null) {
+  const stall = chooseStall(m, lastSpawn);
+  if (stall === null) {
     m.note("no stall item to force the wave end with");
     yield* holdWaveEndCheck(m);
     return;
   }
-  const { stall, end } = chosen;
   const ticks = STALL_TICKS[stall];
   m.note(`stalled ${ticks} ticks`);
   // equip the cape at least a tick before emoting, which delays the stall by a tick
-  const chosenOn = m.game.tick;
   yield* m.wearForStall(stall);
-  // always call the end, it varies a lot on wave 10
-  m.chat(typedTime(end + m.game.tick - chosenOn));
   // use the guaranteed interface with the stall if the last healer looks like it'll outlive it
   const start = m.game.tick + 1;
   const outlasts = lastDeath(m, start, ticks) > start + ticks;
+  // Always call the end, it varies a lot on wave 10. That's the stall's end, or a tick later with the interface. If you
+  // have to force longer, just do it.
+  m.chat(typedTime(start + ticks + (outlasts ? 1 : 0)));
   yield* m.stall(stall, ...(outlasts ? guaranteedInterface(m) : []));
   yield* holdWaveEndCheck(m);
 }
@@ -144,10 +143,10 @@ const ROCK_PETS: readonly StallName[] = ["stay-rock", "fetch-rock"];
 /**
  * Pick the stall that ends the wave soonest, and the longest if there's a tie since it dupes more eggs. Only use a rock
  * pet if it ends sooner than every cape.
- * A check during a stall is pushed to when it ends, then stacked interfaces hold it for the last death. Returns the
- * stall and the wave end tick, or null if you don't have any.
+ * A check during a stall is pushed to when it ends, then stacked interfaces hold it for the last death. Returns null if
+ * you don't have any stall.
  */
-function chooseStall(m: AttackerApi, lastSpawn: number): { readonly stall: StallName; readonly end: number } | null {
+function chooseStall(m: AttackerApi, lastSpawn: number): StallName | null {
   const start = m.game.tick + 1;
   const end = (stall: StallName) => {
     const ticks = STALL_TICKS[stall];
@@ -158,8 +157,7 @@ function chooseStall(m: AttackerApi, lastSpawn: number): { readonly stall: Stall
     [...stalls].sort((a, b) => end(a) - end(b) || STALL_TICKS[b] - STALL_TICKS[a])[0];
   const cape = best(heldCapes(m));
   const rock = best(ROCK_PETS.filter((name) => m.me.canStall(name)));
-  const stall = cape === undefined || (rock !== undefined && end(rock) < end(cape)) ? rock : cape;
-  return stall === undefined ? null : { stall, end: end(stall) };
+  return (cape === undefined || (rock !== undefined && end(rock) < end(cape)) ? rock : cape) ?? null;
 }
 
 // first check at or after this tick, counting from the last healer's spawn
