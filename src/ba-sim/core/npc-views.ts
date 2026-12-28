@@ -109,7 +109,10 @@ export interface HealerView {
   /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
   readonly idCertain: boolean;
   readonly position: Tile;
-  /** The tile its next step leads to, which walls and players can make its own tile. */
+  /**
+   * The tile its next step likely leads to, which walls and players can make its own tile. It goes toward the target it
+   * seems to have from the way it faces, or else on the way it last stepped.
+   */
   readonly nextPosition: Tile;
   /**
    * The way its model faces, in whole degrees clockwise from north, e.g. 90 for east. It turns with its target, or else

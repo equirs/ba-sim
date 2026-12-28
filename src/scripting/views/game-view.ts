@@ -15,6 +15,7 @@ import { copyTile, viewCombatNpc, viewHealer, viewItem, viewRunner } from "./pen
 import { slotFinder, viewTeammate, viewTrap } from "./team-views";
 import type { HealerView, ItemView, RunnerView, TeammateView, TrapView } from "../../ba-sim/core/api";
 import type { Command } from "../../ba-sim/core/commands";
+import { HealerSteps } from "../sightings/healer-steps";
 import { ObservedPenance } from "../sightings/observed-penance";
 import { TeammateHealth } from "./teammate-health";
 import { StallKnowledge } from "./stall-knowledge";
@@ -46,6 +47,7 @@ export class GameView implements BaSim.GameView {
   readonly #penance: PenanceViews | null;
   // the penance as the viewer can tell them apart, or none for a view without a viewer, which sees them exactly
   readonly #sightings: ObservedPenance | null;
+  readonly #healerSteps: HealerSteps | null;
 
   /**
    * Takes the team in slot order, the player whose eyes the view sees through, if any, and what the seats share, if
@@ -71,6 +73,8 @@ export class GameView implements BaSim.GameView {
             slotOf: slotFinder(team),
             plan: shared?.plans.healerPlan ?? null,
           });
+    const me = team.find(({ player }) => player === viewer);
+    this.#healerSteps = me === undefined ? null : new HealerSteps(game, me.slot, this);
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
@@ -170,7 +174,8 @@ export class GameView implements BaSim.GameView {
 
   get healers(): readonly HealerView[] {
     if (this.#sightings !== null) {
-      return this.#sightings.healers;
+      const { healers } = this.#sightings;
+      return this.#healerSteps?.expected(healers) ?? healers;
     }
     return this.#inView("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
   }

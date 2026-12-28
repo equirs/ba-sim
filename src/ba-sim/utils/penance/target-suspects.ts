@@ -1,4 +1,4 @@
-import type { CombatNpcView, HealerView, PlayerApi, Role, Slot, Tile } from "../../core/api";
+import type { CombatNpcView, GameView, HealerView, Role, Slot, Tile } from "../../core/api";
 import { angleToward, chebyshev, sameTile } from "../../core/tile";
 import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 import { nextSearchOn } from "./search-timing";
@@ -62,21 +62,24 @@ export function facesTile({ position, facing }: TargetingNpc, at: Tile): boolean
   return sameTile(position, at) || angleApart(facing, angleToward(position, at)) <= FACING_ERROR;
 }
 
+/** The parts of the game that a guess reads besides the npc. */
+type Sight = Pick<GameView, "tick" | "npcCanSee">;
+
 /** Returns what the player makes of the npc's target this tick, given what they made of it before. */
 export function suspect(
-  p: PlayerApi,
+  game: Sight,
   npc: TargetingNpc,
   { known, hidden }: Pool,
   before: Suspicion | undefined,
 ): Suspicion {
-  const { tick } = p.game;
+  const { tick } = game;
   const { position, facing } = npc;
   const sprayedOn = "sprayed" in npc ? (npc.sprayed?.tick ?? null) : null;
   const last = before?.sprayedOn === sprayedOn ? before : undefined;
   const picks = hasPicked(npc, tick);
   const faced = picks ? known.filter((each) => facesTile(npc, each.position)) : [];
   const kept = faced.filter((each) => last?.suspects.some((other) => sameTarget(each, other)));
-  const picked = kept.length > 0 ? kept : faced.filter((each) => couldPick(p, each, npc, last));
+  const picked = kept.length > 0 ? kept : faced.filter((each) => couldPick(game, each, npc, last));
   const distance = (each: TargetGuess) => chebyshev(each.position, position);
   const nearest = [...picked].sort((a, b) => distance(a) - distance(b));
   return {
@@ -130,13 +133,13 @@ function turnedToTarget({ position, facing }: Pick<TargetingNpc, "position" | "f
 
 // Whether an npc that had no target on the last tick could have picked this one since, which takes sight of it, before
 // or after they moved. One the player wasn't watching could have picked it any time.
-function couldPick(p: PlayerApi, target: TargetGuess, npc: TargetingNpc, last: Suspicion | undefined): boolean {
-  if (last === undefined || last.tick < p.game.tick - 1 || turnedToTarget(npc, last)) {
+function couldPick(game: Sight, target: TargetGuess, npc: TargetingNpc, last: Suspicion | undefined): boolean {
+  if (last === undefined || last.tick < game.tick - 1 || turnedToTarget(npc, last)) {
     return true;
   }
   const earlier = last.known.find((each) => sameTarget(each, target))?.position ?? target.position;
   return [last.position, npc.position].some((from) =>
-    [earlier, target.position].some((to) => p.game.npcCanSee(from, to)),
+    [earlier, target.position].some((to) => game.npcCanSee(from, to)),
   );
 }
 

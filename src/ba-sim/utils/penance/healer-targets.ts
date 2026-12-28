@@ -82,8 +82,8 @@ export function healerHeading(p: PlayerApi, healer: HealerView): Tile {
   return sameTile(target.position, position) ? position : nearestSide(position, target.position);
 }
 
-// the side of the target closest to the healer, where it can spray from
-function nearestSide(from: Tile, { x, y }: Tile): Tile {
+/** Returns the side of the target closest to the healer, where it can spray from. */
+export function nearestSide(from: Tile, { x, y }: Tile): Tile {
   const distance = (at: Tile) => (at.x - from.x) ** 2 + (at.y - from.y) ** 2;
   const sides = [tile(x, y + 1), tile(x, y - 1), tile(x + 1, y), tile(x - 1, y)];
   return sides.reduce((best, side) => (distance(side) < distance(best) ? side : best));

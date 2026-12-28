@@ -1,7 +1,9 @@
 import type { HealerNews } from "../calls/needed-calls";
 import type { Game } from "../../sim/game";
 import type { Healer } from "../../sim/penance/healers/healer";
+import { penanceStep } from "../../sim/penance/penance-step";
 import type { Player } from "../../sim/player/player";
+import { tile, type Tile } from "../../sim/tile";
 import type { HealerView } from "../../ba-sim/core/api";
 import { viewHealer } from "../views/penance-view-builders";
 import { newSighting, type Sighting } from "./sighting";
@@ -308,6 +310,15 @@ export class HealerSightings {
     return Array.from({ length: this.#spawns.out }, (_, i) => i + 1).filter((id) => !held.has(id));
   }
 
+  // a step the same way as its last, or none if it stood still or just reached its target and sprayed it
+  #stepOnward({ position, previousPosition, sprayedOn }: Healer): Tile {
+    if (sprayedOn === this.#game.ticks) {
+      return position;
+    }
+    const { x, y } = position;
+    return penanceStep(this.#game, position, tile(2 * x - previousPosition.x, 2 * y - previousPosition.y));
+  }
+
   #view(healer: Healer, sighting: Sighting, tick: number): HealerView {
     const remembered = this.#remembered(sighting.guess);
     const max = healer.maxHitpoints;
@@ -327,6 +338,7 @@ export class HealerSightings {
     const nextHit = unseenPoison ? tick + POISON_INTERVAL : nextPoisonTick(poison, spawnedOn, tick);
     return {
       ...viewHealer(this.#game, healer),
+      nextPosition: this.#stepOnward(healer),
       id: sighting.guess,
       sighting: sighting.handle,
       idCertain: sighting.certain,

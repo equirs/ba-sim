@@ -1,4 +1,4 @@
-import type { PlayerApi, TeammateView } from "../../core/api";
+import type { GameView, PlayerApi, Slot, TeammateView } from "../../core/api";
 import { sameTile } from "../../core/tile";
 import { searchesFor } from "./search-timing";
 import {
@@ -11,14 +11,21 @@ import {
   type TargetingNpc,
 } from "./target-suspects";
 
+/** The parts of the player API that show who penance could be facing. */
+export interface FacingWatcher {
+  readonly me: { readonly slot: Slot };
+  readonly game: Pick<GameView, "tick" | "healers" | "combatNpcs" | "runners" | "players" | "npcCanSee">;
+}
+
 interface Memory {
   tick: number;
   readonly suspicions: Map<string, Suspicion>;
 }
 
-const memories = new WeakMap<PlayerApi, Memory>();
+const memories = new WeakMap<FacingWatcher, Memory>();
 
 const ROLES = ["defender", "attacker", "healer", "collector"] as const;
+
 /**
  * Returns everyone the npc may be targeting, nearest first. That's whoever it faces, less those it stopped facing while
  * the player watched. If it seems to have a target but faces no one the player can see, that's the teammates out of
@@ -77,7 +84,7 @@ export function isTargetSure(p: PlayerApi, npc: TargetingNpc): boolean {
 }
 
 /** Takes in the way every npc in view faces this tick. */
-export function watchFacings(p: PlayerApi): Memory {
+export function watchFacings(p: FacingWatcher): Memory {
   let memory = memories.get(p);
   if (memory === undefined) {
     memory = { tick: -1, suspicions: new Map() };
@@ -95,14 +102,14 @@ export function watchFacings(p: PlayerApi): Memory {
     for (const npc of [...p.game.healers, ...p.game.combatNpcs]) {
       const key = keyOf(npc);
       const pool = "sprayed" in npc && searchesFor(npc) === "runner" ? runners : players;
-      memory.suspicions.set(key, suspect(p, npc, pool, memory.suspicions.get(key)));
+      memory.suspicions.set(key, suspect(p.game, npc, pool, memory.suspicions.get(key)));
     }
   }
   return memory;
 }
 
-// one out of view keeps what the player last made of it
-function suspicionOf(p: PlayerApi, npc: TargetingNpc): Suspicion | undefined {
+/** Returns what the player makes of the npc's target. One out of view keeps what they last made of it. */
+export function suspicionOf(p: FacingWatcher, npc: TargetingNpc): Suspicion | undefined {
   return watchFacings(p).suspicions.get(keyOf(npc));
 }
 
@@ -110,6 +117,6 @@ function keyOf(npc: TargetingNpc): string {
   return `${"kind" in npc ? npc.kind : "healer"} ${npc.sighting}`;
 }
 
-function isHidden(p: PlayerApi, { slot, seenOn }: TeammateView): boolean {
+function isHidden(p: FacingWatcher, { slot, seenOn }: TeammateView): boolean {
   return slot !== p.me.slot && seenOn < p.game.tick;
 }
