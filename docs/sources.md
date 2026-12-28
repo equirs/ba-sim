@@ -402,6 +402,12 @@ Times are seconds into the wave unless they say ticks.
 - `REPAIR_TICKS`: some are still unconfirmed guesses, pending in-game logs
 - `REPAIR_TICKS`: while a trap is being repaired, clicks are dropped, as seen in game
 
+### src/sim/wave/chat.ts
+
+- `chat`: One message a tick is the sim's own limit, to keep players realistic. The game lets several
+  through on the same tick. It allows a burst of about 4, then blocks all but one every 5 ticks (RuneLite logs of
+  friends chat, 2026-12-28). No built-in script types that fast, so the sim leaves that limit out.
+
 ### src/sim/wave/horn-calls.ts
 
 - `HornCalls`: A change blanks them all (logs show "- - -" until the partner calls).

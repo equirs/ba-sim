@@ -3,27 +3,21 @@ import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
+import { EAST_TRAP } from "../../tiles";
 import { CANNON_RANGE, RUNNER_HUNT_RANGE } from "../../mechanics";
 import { runnerFood } from "../penance/runner-food";
 import { ticksUntilStep } from "../penance/runner-timers";
 
 // how close to the launcher a teammate must be to count as at the cannon
 const AT_THE_CANNON = 2;
-// e.g. "shoot runner at 55.8", which gives the shooters' first click
-const RUNNER_CALL = /^shoot runner at (\d+(?:\.\d)?)$/i;
+const RUNNER_CALL = /^shoot runner$/i;
 
 /**
- * Returns the click time from the defender's "shoot runner" call, or null without one. The defender calls it for a
- * stray runner that the trap won't kill in time. It goes in public chat, which shooters can still see overhead with the
- * launcher open.
+ * Returns whether the defender called "shoot runner", for a stray runner that the trap won't kill in time. The call
+ * goes in public chat, which shooters can still see overhead with the launcher open.
  */
-export function runnerShotTime(p: PlayerApi): number | null {
-  const [call] = chatCalls(p, RUNNER_CALL, { role: "defender" });
-  return call === undefined ? null : Number(RUNNER_CALL.exec(call.text)![1]);
-}
-
 export function runnerShotCalled(p: PlayerApi): boolean {
-  return runnerShotTime(p) !== null;
+  return chatCalls(p, RUNNER_CALL, { role: "defender" }).length > 0;
 }
 
 /**
@@ -97,8 +91,17 @@ export function cannonReady(p: PlayerApi, launcher: Tile): boolean {
   return shootersAt(p, launcher) >= 2 && p.game.eggsLoaded("red") > 0;
 }
 
-/** Returns the id of the living runner farthest from the stack, which may still walk onto it after the call. */
-export function strayId(p: PlayerApi, stack: Tile): number | null {
-  const living = p.game.runners.filter(({ dying }) => !dying);
-  return living.sort((a, b) => stepsFrom(stack, b) - stepsFrom(stack, a))[0]?.id ?? null;
+/**
+ * Returns whether the runner needs a shot, since the trap won't kill it in time. With charges left, that's only the last
+ * living runner, or the one farthest from the stack.
+ */
+export function outlivesTrap(p: PlayerApi, runner: RunnerView, stack: Tile): boolean {
+  const { east, west } = p.game.traps;
+  const trap = chebyshev(stack, EAST_TRAP) <= 1 ? east : west;
+  const others = p.game.runners.filter(({ dying, sighting }) => !dying && sighting !== runner.sighting);
+  if (trap.charges === 0 || others.length === 0) {
+    return true;
+  }
+  const steps = stepsFrom(stack, runner);
+  return steps > 1 && others.every((other) => stepsFrom(stack, other) <= steps);
 }

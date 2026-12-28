@@ -66,8 +66,8 @@ function unseen(c: CollectorApi, spot: Tile): boolean {
   return c.game.healers.every(({ dying, position }) => dying || !c.game.npcCanSee(position, spot));
 }
 
-// def calls "shoot runner" by the 54.0 multi, a tick before this
-const RUNNER_CALL_BY = 54.6;
+// runners from the 54.0 multi are dying, so the cannon targets a stray from here
+const STACK_DIES = 55.8;
 const RESERVED_REDS = 2;
 
 // shoot healers, save 2 reds for a stray runner in case def calls "shoot runner"
@@ -75,7 +75,7 @@ function* shootReds(c: CollectorApi): ScriptSteps {
   const plan = {
     healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
     holdFire: () => redCouldKillEarly(c) || savedForRps(c),
-    runnerCallBy: RUNNER_CALL_BY,
+    stackDies: STACK_DIES,
     stack: EAST_OF_TRAP,
   };
   yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);

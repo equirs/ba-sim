@@ -4,7 +4,7 @@ import { outlivesPoison } from "../penance/poison";
 import { EAST_LAUNCHER, WEST_CANNON, WEST_LAUNCHER } from "../../tiles";
 import { leftoversOutlive, LONGEST_FLIGHT_TICKS, WORTH_EGGS_TICKS } from "./leftover-penance";
 import { launcherTarget } from "./launcher-target";
-import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
+import { runnerShotCalled, runnerShotsEach, runnerTarget, outlivesTrap } from "./runner-shot";
 import { TICK } from "../../core/time";
 
 /**
@@ -156,11 +156,12 @@ export interface CannonPlan {
   readonly healerShots: number;
   /** Returns whether to hold healer shots before the stall, e.g. while a shot could kill a healer too early. */
   readonly holdFire?: () => boolean;
-  /** How long to stay at the cannon for a "shoot runner" call. The shooter stays longer while runners are alive. */
-  readonly runnerCallBy: number;
   /**
-   * The tile beside the trap that the runners stack on. A "shoot runner" call is for the one runner that isn't on it.
+   * When the stack from a multikill at the usual time is dying, so the launcher targets a stray runner instead. The
+   * shooter stays until then for a "shoot runner" call, and longer while runners are alive.
    */
+  readonly stackDies: number;
+  /** The tile beside the trap that the runners stack on, where they die without a shot. */
   readonly stack: Tile;
   /**
    * Returns when the scroller is known to click its stall, e.g. from a called cape, or null. A click on the same tick
@@ -190,7 +191,7 @@ export function shotsAtHealer(p: PlayerApi, launcher: Tile, healer: number): Can
   return {
     healerShots: Infinity,
     holdFire: () => launcherTarget(p, launcher)?.id !== healer || p.game.eggsLoaded("red") <= 1,
-    runnerCallBy: 0,
+    stackDies: 0,
     stack: launcher,
   };
 }
@@ -200,19 +201,29 @@ interface CannonState {
   runnerShot: boolean;
   runnerShots: number;
   sawStall: boolean;
-  /** The id of the runner that the "shoot runner" call is for, set when the call is first seen. */
-  strayId: number | null;
 }
 
-function wantsRunnerShot(p: PlayerApi, state: CannonState): boolean {
-  const at = runnerShotTime(p);
-  return !state.runnerShot && at !== null && p.time >= at - TICK / 2;
+function runnersLive(p: PlayerApi): boolean {
+  return p.game.runners.some(({ dying }) => !dying);
 }
 
-// a healer shot stalls the shooter while the egg flies, which can't overlap with a called runner shot
+function owesRunnerShot(p: PlayerApi, { runnerShot }: CannonState): boolean {
+  return !runnerShot && runnerShotCalled(p) && runnersLive(p);
+}
+
+// the launcher picks its own target, so wait while that's a runner the trap will kill
+function runnerShotDue(p: PlayerApi, launcher: Tile, plan: CannonPlan, state: CannonState): boolean {
+  if (!owesRunnerShot(p, state) || p.game.eggsLoaded("red") === 0) {
+    return false;
+  }
+  const target = runnerTarget(p, launcher);
+  return target !== undefined && target !== null && outlivesTrap(p, target, plan.stack);
+}
+
+// a healer shot stalls the shooter while the egg flies, which can't run past when the called runner can be shot
 function healerShotDue(p: PlayerApi, plan: CannonPlan, state: CannonState, stalled: boolean): boolean {
-  const at = state.runnerShot ? null : runnerShotTime(p);
-  const clear = at === null || p.time + (LONGEST_FLIGHT_TICKS + 1) * TICK <= at + TICK / 2;
+  const landsBy = p.time + (LONGEST_FLIGHT_TICKS + 1) * TICK;
+  const clear = !owesRunnerShot(p, state) || landsBy <= plan.stackDies + TICK / 2;
   const beforeStall =
     !state.sawStall && state.healersShot < plan.healerShots && !(plan.holdFire?.() ?? false) && !keepsLastEgg(p, "red");
   return clear && healerAlive(p) && p.game.eggsLoaded("red") > 0 && (stalled || beforeStall);
@@ -222,43 +233,26 @@ function healerShotDue(p: PlayerApi, plan: CannonPlan, state: CannonState, stall
 function cannonDone(p: PlayerApi, plan: CannonPlan, state: CannonState, stalled: boolean): boolean {
   const healersDone = !healerAlive(p) || (state.sawStall && !stalled);
   // the defender calls for a runner left alive by an empty trap, so shooters stay while any are alive
-  const runnersLive = p.game.runners.some(({ dying }) => !dying);
-  const runnerDone = state.runnerShot || (runnerShotTime(p) === null && p.time >= plan.runnerCallBy && !runnersLive);
+  const runnerDone = state.runnerShot || (p.time >= plan.stackDies && !runnersLive(p));
   return healersDone && runnerDone;
 }
 
-// Waits for the stray to become the launcher's target, which happens once the runners on the stack are dying. A stray
-// that's dying or gone doesn't need a shot.
-function* shootRunner(p: PlayerApi, launcher: Tile, stack: Tile, state: CannonState): ScriptSteps {
-  state.strayId ??= strayId(p, stack);
-  const stray = p.game.runners.find(({ id, dying }) => id === state.strayId && !dying);
-  if (stray === undefined) {
-    state.runnerShot = true;
-    return;
-  }
-  if (runnerTarget(p, launcher)?.id === stray.id && p.game.eggsLoaded("red") > 0) {
-    state.runnerShots += (yield* fireRed(p, launcher, "runner")) ? 1 : 0;
-    state.runnerShot = state.runnerShots >= runnerShotsEach(p, launcher);
-  } else {
-    yield* p.wait();
-  }
-}
-
 /**
- * Shoots from the cannon until its jobs are done. A "shoot runner" call takes priority: from the called time, the
- * shooter fires one red at the runner, or two if alone, once it's the launcher's target. No healer shot may still be in
- * flight then. Otherwise, fires the plan's healer shots before the scroller's stall, then any loaded red at the healers
- * during it, stopping before it ends.
+ * Shoots from the cannon until its jobs are done. A "shoot runner" call takes priority: the shooter fires one red at
+ * the runner that the trap won't kill in time, or two if alone, once the launcher targets it. No healer shot may still
+ * be in flight then. Otherwise, fires the plan's healer shots before the scroller's stall, then any loaded red at the
+ * healers during it, stopping before it ends.
  *
  * @category Shooting
  */
 export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan): ScriptSteps {
-  const state: CannonState = { healersShot: 0, runnerShot: false, runnerShots: 0, sawStall: false, strayId: null };
+  const state: CannonState = { healersShot: 0, runnerShot: false, runnerShots: 0, sawStall: false };
   let stalled = clickLandsInStall(p);
   while (!cannonDone(p, plan, state, stalled)) {
     state.sawStall ||= stalled;
-    if (wantsRunnerShot(p, state)) {
-      yield* shootRunner(p, launcher, plan.stack, state);
+    if (runnerShotDue(p, launcher, plan, state)) {
+      state.runnerShots += (yield* fireRed(p, launcher, "runner")) ? 1 : 0;
+      state.runnerShot = state.runnerShots >= runnerShotsEach(p, launcher);
     } else if (healerShotDue(p, plan, state, clickInKnownStall(p, plan))) {
       const held = clickInKnownStall(p, plan);
       const fired = yield* fireRed(p, launcher, "healer");

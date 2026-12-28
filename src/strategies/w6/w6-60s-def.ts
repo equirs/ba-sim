@@ -8,7 +8,7 @@ import {
   type Tile,
 } from "ba-sim";
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
-import { canShootRunner, runnerTarget } from "ba-sim/utils/cannon";
+import { canShootRunner } from "ba-sim/utils/cannon";
 import { slowMultiClick, stockAtStart } from "ba-sim/utils/defender";
 import { followsMe, checkHiddenAtSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import { cannonReady, runnerShotCalled, stackArrival } from "ba-sim/presets";
@@ -121,8 +121,6 @@ const STEP_OFF_CORE_TIMER = 3;
 // any later and you can't finish the relure before the 42 spawns
 const RELURE_CLICK = 37.8;
 const MULTIKILL = 54.0;
-// runners from the 54.0 multi die on 55.8, first click that hits the stray instead of them
-const STACK_DIES_CLICK = 55.8;
 
 /**
  * Wait for a soft crash tick to start the relure, step into the cubby to bring the 42 into position, then repair and
@@ -141,7 +139,7 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   const callsEarly = () => lastRunnerIsLateAndWest(d) && cannonReady(d, EAST_LAUNCHER);
   yield* d.waitUntil(() => callsEarly() || d.time >= MULTIKILL - TICK / 2);
   if (d.time < MULTIKILL - TICK / 2) {
-    callShootRunner(d, STACK_DIES_CLICK, "called shoot runner early");
+    callShootRunner(d, "called shoot runner early");
     yield* d.waitUntilTime(MULTIKILL);
   } else {
     yield* holdOrShootStray(d);
@@ -222,11 +220,10 @@ function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
   return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
 }
 
-// Public chat, shooters with the launcher open can still see it overhead. The time is their first click, a tick after
-// the call.
-function callShootRunner(d: DefenderApi, at: number, note: string): void {
+// public chat, shooters with the launcher open can still see it overhead. they know which runner won't die at trap
+function callShootRunner(d: DefenderApi, note: string): void {
   d.note(note);
-  d.chat(`shoot runner at ${at.toFixed(1)}`, "public");
+  d.chat("shoot runner", "public");
 }
 
 // a later multi that gets everyone is better than shooting a stray
@@ -244,9 +241,7 @@ function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   const strays = living.filter((runner) => arrivals.get(runner)! > LATEST_HELD_MULTIKILL);
   const [stray] = strays;
   if (strays.length === 1 && canShootRunner(d, stray!, EAST_LAUNCHER)) {
-    // already the target if it's closer to the launcher than the stack
-    const now = runnerTarget(d, EAST_LAUNCHER)?.id === stray!.id;
-    callShootRunner(d, now ? d.time + TICK : STACK_DIES_CLICK, "called shoot runner");
+    callShootRunner(d, "called shoot runner");
   } else if (lastRunnerIsLateAndWest(d)) {
     d.note("held the multikill until 60.0");
     yield* d.waitUntilTime(60.0);
@@ -309,7 +304,7 @@ function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
   const spent = () => d.game.traps.east.charges === 0 && living().length > 0;
   yield* d.waitUntil(() => living().length === 0 || spent());
   if (spent() && !runnerShotCalled(d)) {
-    callShootRunner(d, d.time + TICK, "called shoot runner for the empty trap");
+    callShootRunner(d, "called shoot runner for the empty trap");
   }
   yield* d.waitUntil(() => living().length === 0);
 }

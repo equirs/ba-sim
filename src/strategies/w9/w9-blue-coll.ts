@@ -5,11 +5,11 @@ import { groundEggs, launcherTarget, EAST_SIDE_CANNON, fetchEggsForLeftovers } f
 import { deathTick, livingHealer, poisonTracker, regenOn, type PoisonTracker } from "ba-sim/utils/penance";
 import {
   badBlue,
+  COLL_RENDER,
   mainRenders,
   mayLeaveCannon,
   playBadBlueColl,
   rpOnMe,
-  RP_ME_NEED_RENDER,
   TWO_A_RENDER,
 } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
@@ -281,7 +281,7 @@ const RENDER_TILE = tile(42, 33);
  */
 function* renderAndLead(c: CollectorApi): ScriptSteps {
   const luredRp = () => rpOnMe(c)?.id;
-  const leads = () => c.time >= LEAD_FROM && luredRp() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
+  const leads = () => c.time >= LEAD_FROM && luredRp() !== undefined && mayLeaveCannon(c, COLL_RENDER);
   yield* c.walkTo(RENDER_TILE);
   yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads() || badBlue(c));
   if (badBlue(c)) {

@@ -168,7 +168,12 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     const goesOut = this.#calling && callGoesOut(this.#game, caller);
     const calls = goesOut ? this.#hornCall.due(this, healerNewsOf(this.game)) : [];
     const told = calls.some(({ type }) => type === "tell");
-    return [...typed, ...this.#owedTeamCalls(typed), ...calls, ...(told ? this.clicks.again() : [])];
+    const isChat = ({ type }: Command) => type === "chat";
+    const chats = [...typed, ...this.#owedTeamCalls(typed), ...calls.filter(isChat)];
+    // a player types one message a tick, so the rest wait
+    const sends = sent.some(isChat) ? 0 : 1;
+    this.#typed = chats.slice(sends);
+    return [...chats.slice(0, sends), ...calls.filter((call) => !isChat(call)), ...(told ? this.clicks.again() : [])];
   }
 
   // A scroller who keeps calling types the end of a stall that holds a call change, with its click. A time the script

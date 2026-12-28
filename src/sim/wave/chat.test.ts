@@ -40,6 +40,17 @@ describe("typed chat", () => {
     expect(FRIENDS_CHAT).toBe("Ba Sim");
   });
 
+  it("takes only a player's first message each tick", () => {
+    const { game, healer, collector } = team();
+    chat(game, healer, "friends", "t");
+    chat(game, healer, "public", "hi");
+    chat(game, collector, "friends", "r");
+    expect(chatOf(game).map(({ text }) => text)).toEqual(["T", "R"]);
+    game.tick();
+    chat(game, healer, "public", "hi");
+    expect(chatOf(game).map(({ text }) => text)).toEqual(["T", "R", "Hi"]);
+  });
+
   it("shows public chat only to players in render range", () => {
     const { game, healer, collector } = team();
     chat(game, healer, "public", "hi");
@@ -114,6 +125,22 @@ describe("chat in scripts", () => {
     const typed = chatOf(scripted.game).map(({ channel, text }) => `${channel} ${text}`);
     expect(typed).toEqual([...calls].map((call) => `friends ${call[0]!.toUpperCase()}`));
     expect(scripted.game.horns.heardBy("defender")).toBeNull();
+    scripted.dispose();
+  });
+
+  it("goes out one message a tick, in order", () => {
+    const script: HealerScript = function* (h) {
+      h.chat("coll render");
+      h.chat("rp me");
+      yield* h.wait(3);
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "healer", script }]);
+    for (let i = 0; i < 4; i++) {
+      scripted.tick();
+    }
+    const [first, second, ...rest] = chatOf(scripted.game);
+    expect([first!.text, second!.text, rest.length]).toEqual(["Coll render", "Rp me", 0]);
+    expect(second!.tick - first!.tick).toBe(1);
     scripted.dispose();
   });
 

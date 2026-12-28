@@ -18,11 +18,12 @@ const FRIENDS_PREFIX = "/";
 
 /**
  * Says the text in the channel: public chat reaches the players in render range, and friends chat the whole team. The
- * game capitalizes the first letter, e.g. "t" shows as "T".
+ * game capitalizes the first letter, e.g. "t" shows as "T". Only a player's first message each tick goes out, since
+ * nobody types two that fast.
  */
 export function chat(game: Game, player: Player, channel: ChatChannel, text: string): void {
   const trimmed = text.trim().slice(0, MAX_CHAT_LENGTH);
-  if (trimmed === "") {
+  if (trimmed === "" || typedThisTick(game, player)) {
     return;
   }
   const said = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
@@ -35,6 +36,10 @@ export function chat(game: Game, player: Player, channel: ChatChannel, text: str
   } else {
     game.post(message);
   }
+}
+
+function typedThisTick({ messages, ticks }: Game, player: Player): boolean {
+  return messages.some(({ tick, from, channel }) => tick === ticks && from === player && channel !== undefined);
 }
 
 /** Returns whether the viewer's chatbox shows the message. Others' horn calls and forced chat only show over their heads. */

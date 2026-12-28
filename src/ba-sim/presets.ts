@@ -60,7 +60,7 @@ export {
 export { BLUE_ONE_X, BLUE_TWO_X, blueFoodsDue, feedBlueRps, type BlueCode } from "./presets/w9-blue/blue-codes";
 export {
   mayLeaveCannon,
-  RP_ME_NEED_RENDER,
+  COLL_RENDER,
   TWO_A_RENDER,
   mainRenders,
   heldAwayFrom,

@@ -7,8 +7,11 @@ import { isRp } from "./rps";
 // W9 blue: runners only see food if someone is rendering them, so one person stays by the east cannon while others lead
 // rps to the horn platform.
 
-/** 2a calls this when leading an rp to the platform, coll stays by the cannon to render. */
-export const RP_ME_NEED_RENDER = "rp me, need render";
+/**
+ * 2a calls this when leading an rp to the platform, coll stays by the cannon to render. If coll has an rp too, main
+ * renders instead.
+ */
+export const COLL_RENDER = "coll render";
 /** Coll calls this when leading an rp to the platform, 2a stays by the cannon to render. */
 export const TWO_A_RENDER = "2a render";
 /**
@@ -37,7 +40,7 @@ export function mayLeaveCannon(p: PlayerApi, othersCall: string): boolean {
  * them.
  */
 export function bothLeadRps(p: PlayerApi): boolean {
-  return needsRender(p, "2nd attacker", RP_ME_NEED_RENDER) && needsRender(p, "collector", TWO_A_RENDER);
+  return needsRender(p, "2nd attacker", COLL_RENDER) && needsRender(p, "collector", TWO_A_RENDER);
 }
 
 function needsRender(p: PlayerApi, name: string, call: string): boolean {

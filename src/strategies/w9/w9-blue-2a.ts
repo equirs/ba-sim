@@ -1,6 +1,7 @@
 import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { bowFor, clawsBefore, cleanUpFrom, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, stopWhen } from "ba-sim/utils/basics";
+import { RP_ME } from "ba-sim/utils/calls";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { holdsUpHealer, runUpWest } from "ba-sim/utils/movement";
 import {
@@ -15,12 +16,12 @@ import {
 } from "ba-sim/utils/penance";
 import {
   badBlue,
+  COLL_RENDER,
   rpOnMe,
   holdTheStand,
   mainOn,
   mayLeaveCannon,
   OPEN_LAUNCHER_AT,
-  RP_ME_NEED_RENDER,
   shootDuringCapes,
   toTheLauncherStand,
   TWO_A_RENDER,
@@ -67,7 +68,6 @@ export default attackerScript({
         ))
       ) {
         led = true;
-        a.chat(RP_ME_NEED_RENDER);
         yield* leadToPlatform(a);
       }
       yield* hold(() => false);
@@ -132,7 +132,6 @@ function* fight(a: AttackerApi): ScriptSteps<boolean> {
     !badBlue(a) && rpOnMe(a) !== undefined && mayLeaveCannon(a, TWO_A_RENDER) && (a.time < WATCH_UNTIL || lateLead(a));
   const lure = yield* stopWhen(leads, renderAndCleanUp(a));
   if (lure) {
-    a.chat(RP_ME_NEED_RENDER);
     yield* leadToPlatform(a);
   }
   yield* fightCombatNpcs(a, {
@@ -234,6 +233,8 @@ const ONTO_COLUMN_AT = 58.8;
  * meanwhile.
  */
 function* leadToPlatform(a: AttackerApi): ScriptSteps {
+  a.chat(COLL_RENDER);
+  a.chat(RP_ME);
   a.note(`2a led the ${(rpOnMe(a)?.id ?? 0) * 6}s to the platform`);
   for (const spot of TO_PLATFORM) {
     yield* a.walkTo(spot);

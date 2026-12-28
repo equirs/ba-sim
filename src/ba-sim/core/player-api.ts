@@ -399,7 +399,7 @@ export interface PlayerApi {
   emote(): ScriptSteps;
   /**
    * Types a message, to friends chat unless another channel is given. It goes out with the script's next commands, so
-   * it costs no tick.
+   * it costs no tick. Any more go out one by one on the next ticks, since players can't type several at once.
    *
    * @example
    * ```ts

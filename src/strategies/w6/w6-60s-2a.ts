@@ -121,8 +121,8 @@ function* finishLeftovers(a: AttackerApi, spot: Tile): ScriptSteps {
 
 // sw of the east launcher, out of healer spawn los. must be here before the 48s spawns
 const CANNON_SAFE_ZONE = tile(39, 32);
-// def calls "shoot runner" by the 54.0 multi, a tick before this
-const RUNNER_CALL_BY = 54.6;
+// runners from the 54.0 multi are dying, so the cannon targets a stray from here
+const STACK_DIES = 55.8;
 
 // stay in the cannon's safe zone, finish anything that followed the team east, shoot during a stall and on a "shoot
 // runner" call
@@ -131,7 +131,7 @@ function* shootFromTheCannon(a: AttackerApi): ScriptSteps {
   yield* a.waitUntil(() => sameTile(a.me.position, CANNON_SAFE_ZONE) || clickLandsInStall(a));
   yield* finishLeftovers(a, CANNON_SAFE_ZONE);
   yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
-  yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: RUNNER_CALL_BY, stack: EAST_OF_TRAP });
+  yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, stackDies: STACK_DIES, stack: EAST_OF_TRAP });
   // anything still alive holds up the wave, finish it after the stall
   yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
 }
