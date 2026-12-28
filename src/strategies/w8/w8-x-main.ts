@@ -1,8 +1,8 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
-import { chatCalls, heardChat, lateRunnerLeft, rpCalledBy, NUFF_CALL } from "ba-sim/utils/calls";
-import { deathTickAfter, livingHealer, spawnedFrom } from "ba-sim/utils/penance";
+import { chatCalls, heardChat, lateRunnerLeft, NUFF_CALL } from "ba-sim/utils/calls";
+import { spawnedFrom } from "ba-sim/utils/penance";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 
@@ -31,7 +31,7 @@ const FIFTY_FOUR_ON = 54.0;
 const FIFTY_FOUR = 7;
 // cape as the 54s spawns if the hopper has eggs, so they last from then and the call holds past 60.0
 const CAPE = "woodcutting-cape";
-// for a wave that looks late, most of them. cooking stalls longer and dupes more reds
+// healer calls "72+" for a late end, cooking stalls longer and dupes more reds
 const LATE_CAPE = "cooking-cape";
 // last click that still holds the 60.6 call change, a later 54s would miss it
 const LATEST_CAPE = 60.0;
@@ -41,8 +41,8 @@ const LATEST_STEP = LATEST_CAPE - TICK;
 /**
  * Grab arrows, run up west side, kill fighters. Claw spec the 30s fighter, msb spec the 42s, then around the west
  * cannon and along the south to meet the 54s.
- * Once it's out and the hopper has eggs, cooking cape if the wave looks late, otherwise woodcutting, and the guaranteed
- * interface, 60.0 at the latest. Force the wave end.
+ * Once it's out and the hopper has eggs, woodcutting cape (cooking if healer calls late) and the guaranteed interface,
+ * 60.0 at the latest. Force the wave end.
  */
 export default attackerScript({
   id: "w8-x-main",
@@ -89,10 +89,10 @@ export default attackerScript({
   },
 });
 
-// Step out of los once the 54s is out, wearing the cape for how the wave looks, and wait for eggs.
+// Step out of los once the 54s is out, wearing the late cape if healer called it, and wait for eggs.
 function* stepOutWithCape(m: AttackerApi): ScriptSteps {
   const eggsReady = eggsLoaded(m);
-  const late = m.me.wears(LATE_CAPE) || lateEnd(m) || healersLookLate(m);
+  const late = m.me.wears(LATE_CAPE) || lateEnd(m);
   // equip it with the step
   const wield = late && !m.me.wears(LATE_CAPE) ? m.clicks.wield(LATE_CAPE) : [];
   yield* m.send(...wield, m.clicks.walk(RESERVE_STALL));
@@ -108,29 +108,9 @@ function* stepOutWithCape(m: AttackerApi): ScriptSteps {
 
 const LATE_END = 72;
 
-/**
- * Whether 69.0 is out of reach: healer called a later end, or 2a called "rp me" for a 30s or 36s west of the cannon.
- */
+// Whether healer called a late end. An "rp me" from 2a doesn't rule out 69.0.
 function lateEnd(m: AttackerApi): boolean {
-  const called = chatCalls(m, /\+$/).some(({ text }) => Number(text.slice(0, -1)) >= LATE_END);
-  return called || rpCalledBy(m, "attacker");
-}
-
-const GOAL_END = waveTick(69.0);
-const EARLIER = [1, 2, 3, 4];
-const [THIRTY, THIRTY_SIX] = [5, 6];
-// 30s's and 36s's health together as the 54s spawns, usually less if they're on pace
-const BEHIND_HITPOINTS = 72;
-
-// Whether healers look too healthy for 69.0 as the 54s spawns: poison won't kill an earlier one in time, or the 30s and
-// 36s are behind on food.
-function healersLookLate(m: AttackerApi): boolean {
-  const outlives = (id: number) => {
-    const healer = livingHealer(m, id);
-    return healer !== undefined && deathTickAfter(healer, 0, m.tick) > GOAL_END;
-  };
-  const left = [THIRTY, THIRTY_SIX].reduce((sum, id) => sum + (livingHealer(m, id)?.hitpoints ?? 0), 0);
-  return left >= BEHIND_HITPOINTS || EARLIER.some(outlives);
+  return chatCalls(m, /\+$/).some(({ text }) => Number(text.slice(0, -1)) >= LATE_END);
 }
 
 function eggsLoaded(m: AttackerApi): boolean {

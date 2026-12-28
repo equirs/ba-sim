@@ -25,11 +25,11 @@ function playWave(name: string, wave: number, seed: number) {
 
 describe("leftover penance after the main's cape", () => {
   it("gets reds called and loaded by the collector for a leftover healer", () => {
-    const { said, waveEndTick } = playWave("X", 8, 674);
-    const reds = said.filter(({ text, at }) => /^\dr$/.test(text) && at > 67.8);
+    const { said, waveEndTick } = playWave("X", 8, 627);
+    const reds = said.filter(({ text, at }) => /^\dr$/.test(text) && at > 68.4);
     expect(reds.length).toBeGreaterThan(0);
-    // 94.2 without the eggs
-    expect(waveSeconds(waveEndTick!)).toBeLessThan(92);
+    // 85.8 without the eggs
+    expect(waveSeconds(waveEndTick!)).toBeLessThan(85);
   });
 
   it("lets a late runner spawn after the cape once the defender calls it", () => {

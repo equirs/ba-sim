@@ -799,8 +799,9 @@ the code doesn't show.
 
 - `SOUTH_OF_STALL`: 69.0 is the target, so a stall shouldn't end before 68.4 (strat rule, 2026-12-28). None of 400 waves
   with a stall to 67.8 ended before 69.0.
-- `BEHIND_HITPOINTS`: 72 did best of 60 to 75 (1000 seeds): 89% by 75.0 and 93% by 78.0, 87 and 92% without it. It capes
-  cooking in about 70% of waves.
+- `lateEnd`: only the healer's call picks the cooking cape, since the strat goes for 69.0 (strat rule, 2026-12-28).
+  Without it, 1 to 13% of the called waves ended by 69.6 and they ended later on average (600 seeds in each code). After
+  a 2a's "rp me", 20 to 24% still did. Cooking when healers looked too healthy also cost 69.6 ends.
 - `LATEST_STEP`: stepping on 60.0 capes on 60.6, too late for the call. 13 of 3,200 waves, all ended sooner with 59.4.
 
 ### src/strategies/w9/w9-blue-def.ts
