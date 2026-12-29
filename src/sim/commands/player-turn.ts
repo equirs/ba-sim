@@ -1,3 +1,4 @@
+import { interfaceHoldsAction } from "../player/interfaces";
 import { commandText } from "../log/command-text";
 import { at, record } from "../log/wave-log";
 import { applyStall } from "./apply-command";
@@ -33,6 +34,7 @@ const EMOTE_IN_COMBAT = "You can't perform that emote now.";
  * scroller's clicks close their open interface in the order they come. A dead player's clicks do nothing.
  */
 export function readInput(game: Game, { player, controller, scroller }: Participant): Command[] {
+  player.actionHeld = interfaceHoldsAction(game, player);
   const commands = controller.takeCommands(game, player);
   if (player.health.dead) {
     return [];
@@ -56,8 +58,8 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
 }
 
 // closes the interfaces a click closes outside the scroller's: Nuff's and the PIN pad for any click but chat or a PIN, a
-// destroy confirm for a walk or action, and a teammate's pet rock interface as the scroller's interfaces close
-function closeOwnInterfaces({ game, player, scroller }: Click, command: Command): void {
+// destroy confirm for a walk or action, and a teammate's open interface as the scroller's close
+function closeOwnInterfaces({ player, scroller }: Click, command: Command): void {
   if (command.type === "chat") {
     return;
   }
@@ -69,7 +71,7 @@ function closeOwnInterfaces({ game, player, scroller }: Click, command: Command)
     closeDestroyConfirm(player);
   }
   if (!scroller && player.activity === null && ruleOf(command).closes !== "never") {
-    closeRockDialog(game, player);
+    player.interfaces.close();
   }
 }
 

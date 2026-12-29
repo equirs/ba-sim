@@ -1,5 +1,6 @@
 import type { Game } from "../game";
-import type { ScrollerInterface } from "../wave/scroller-interfaces";
+import type { Player } from "../player/player";
+import type { ScrollerInterface, ScrollerInterfaces } from "../wave/scroller-interfaces";
 import { itemName } from "./target-label";
 import { record } from "./wave-log";
 
@@ -20,15 +21,15 @@ export function recordCalls(game: Game): void {
   );
 }
 
-/** Logs the scroller's interfaces as they open and close. */
-export function watchInterfaces(game: Game): void {
+/** Logs a player's interfaces as they open and close: the teammate's, or else the scroller's. */
+export function watchInterfaces(game: Game, interfaces: ScrollerInterfaces, teammate?: Player): void {
   const recordChange = (shown: ScrollerInterface | null, change: string) => {
-    const scroller = game.participants.find((seat) => seat.scroller);
+    const owner = teammate ?? game.participants.find((seat) => seat.scroller)?.player;
     if (shown !== null) {
-      record(game, scroller?.player ?? "Scroller", `${change} the ${interfaceName(shown)}`, "stall");
+      record(game, owner ?? "Scroller", `${change} the ${interfaceName(shown)}`, "stall");
     }
   };
-  game.schedule.interfaces.onChange = (closed, opened) => {
+  interfaces.onChange = (closed, opened) => {
     recordChange(closed, "closes");
     recordChange(opened, "opens");
   };

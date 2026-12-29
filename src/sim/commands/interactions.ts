@@ -10,6 +10,7 @@ import { operateMachine } from "./item-machines";
 import { healWithVial, startSpring } from "../items/healing-vial";
 import { isPoisonFood, isVial, type ItemKind } from "../items/items";
 import type { Player } from "../player/player";
+import { interfaceHoldsAction } from "../player/interfaces";
 import { canReach, isNextTo, reachActor, walkToActor } from "../player/reach";
 import { sameTile, type Tile } from "../tile";
 import { HEALER_SPRING } from "../map/scenery";
@@ -39,11 +40,11 @@ export function startInteraction(game: Game, player: Player, target: Target): vo
 /**
  * Operates the player's target if they are in range. This runs before movement, so a player who arrives picks up an
  * item on the next tick. Operating an object also waits out a tick after any movement (arrive delay), whether the
- * player walked there first or clicked the object from afar.
+ * player walked there first or clicked the object from afar. An open interface holds the action until it closes.
  */
 export function tryInteract(game: Game, player: Player): void {
   const target = player.interaction;
-  if (target === null) {
+  if (target === null || interfaceHoldsAction(game, player)) {
     return;
   }
   if (target.kind === "healer") {
@@ -140,7 +141,7 @@ function finishUse(game: Game, player: Player, reply: string): void {
  */
 export function landsBeforeClicks(game: Game, player: Player): boolean {
   const target = player.interaction;
-  if (target === null || healsTeammate(target)) {
+  if (target === null || healsTeammate(target) || player.actionHeld) {
     return false;
   }
   const actor = interactionActor(game, target);
@@ -152,7 +153,7 @@ export function landsBeforeClicks(game: Game, player: Player): boolean {
  */
 export function landsNextTick(game: Game, player: Player): boolean {
   const target = player.interaction;
-  if (target === null || healsTeammate(target)) {
+  if (target === null || healsTeammate(target) || interfaceHoldsAction(game, player)) {
     return false;
   }
   const actor = interactionActor(game, target);

@@ -406,6 +406,15 @@ Times are seconds into the wave unless they say ticks.
 - `REPAIR_TICKS`: some are still unconfirmed guesses, pending in-game logs
 - `REPAIR_TICKS`: while a trap is being repaired, clicks are dropped, as seen in game
 
+### src/sim/player/interfaces.ts
+
+- `interfaceHoldsAction`: pickups wait for the interface to close (player report, 2026-12-29). A main beside a ladder
+  they'd clicked only got its menu a tick after they closed the PIN pad, 12 ticks later (RuneLite logs, 2026-12-29).
+  The action lands on the tick the close takes effect, a tick after the click (player report, 2026-12-29).
+  That attacks wait too is assumed. None started in the 27 ticks a main's logs show an interface already up.
+- `breakInterfaces`, `endTeammatesTick`: teammates see prayer boxes too (player report, 2026-12-29). What closes theirs
+  is assumed to match the scroller's.
+
 ### src/sim/player/standstill.ts
 
 - `standsStill`: most shrinks and Studies clicked mid-walk with nothing due never paused, with or without Space. A pause

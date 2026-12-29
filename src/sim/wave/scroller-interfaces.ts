@@ -1,9 +1,10 @@
 import type { ForcingItem } from "../items/items";
 
 /**
- * An interface on the scroller: a forcing item's first (e.g. the note itself), the second it queues when the scroller
- * closes the first (e.g. "The rest of the note has been destroyed by the fire."), BA's prayer message box, the
- * shrink-me-quick's message box, or the pet rock's chat interface, assumed to hold checks like the others.
+ * An interface that holds the wave while the scroller has it up: a forcing item's first (e.g. the note itself), the
+ * second it queues when the scroller closes the first (e.g. "The rest of the note has been destroyed by the fire."),
+ * BA's prayer message box, the shrink-me-quick's message box, or the pet rock's chat interface, assumed to hold checks
+ * like the others.
  */
 export interface ScrollerInterface {
   readonly kind: "first" | "second" | "prayer" | "shrink" | "pet-rock";
@@ -21,9 +22,10 @@ const SHRINK_BOX: ScrollerInterface = { kind: "shrink", item: null };
 const PET_ROCK: ScrollerInterface = { kind: "pet-rock", item: null };
 
 /**
- * The scroller's open interface and the queue behind it, which holds the wave's spawn checks while either has one. An
- * interface stays open until something closes it. When a forcing item's first closes, its second joins the queue,
- * unless something clears them all.
+ * The scroller's open interface and the queue behind it, which holds the wave's spawn checks while either has one.
+ * Teammates each have their own, which don't hold the wave or include the forcing items'. An interface stays open until
+ * something closes it. When a forcing item's first closes, its second joins the queue, unless something clears them
+ * all.
  */
 export class ScrollerInterfaces {
   /** Runs when the open interface changes, with the one that closed and the one that opened. */
@@ -133,7 +135,7 @@ export class ScrollerInterfaces {
     this.current = SHRINK_BOX;
   }
 
-  /** Opens BA's prayer message box, or queues one for each click while the scroller is busy. */
+  /** Opens BA's prayer message box, or queues one for each click while the player is busy. */
   clickPrayer(busy: boolean, tick: number): void {
     if (busy) {
       this.queue.push({ ...PRAYER_BOX, clickedOn: tick });

@@ -1,3 +1,4 @@
+import { ScrollerInterfaces } from "../wave/scroller-interfaces";
 import type { Target } from "../commands/commands";
 import type { NpcRef } from "../commands/spells";
 import { Inventory } from "./inventory";
@@ -70,7 +71,9 @@ export class Player {
   destroyConfirm: DestroyConfirm | null = null;
   /** The Nuff's certificate interface open or about to open. A free player's clicks, other than chat, close it. */
   nuffsInterface: NuffsInterface | null = null;
-  /** The pet rock's chat interface the player has open, if any. A scroller's also needs their open interface to be it. */
+  /** A teammate's open interface and those queued. The scroller's are in the wave's schedule. */
+  readonly interfaces = new ScrollerInterfaces();
+  /** The pet rock's chat interface the player last opened. It shows while it's also their open interface. */
   rockDialog: OpenRockDialog | null = null;
   /** The tick the bank PIN pad opened, or null while it's closed. */
   pinPadOpenedOn: number | null = null;
@@ -78,6 +81,8 @@ export class Player {
   heldByPinPad = false;
   /** The wrong PINs entered in a row, before the wave or in it, which lengthen the stall each one starts. */
   wrongPins: number;
+  /** Whether an interface held the player's action going into the tick, so the tick's clicks can still replace it. */
+  actionHeld = false;
   /** Whether a click this tick set the interaction. */
   clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */

@@ -6,6 +6,7 @@ import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import { isForcingItem, type ItemKind } from "../items/items";
 import { burnBones, useClawsOnVambraces } from "../items/jogre-bones";
 import { readCertificate } from "../items/nuffs-certificate";
+import { interfacesOf } from "../player/interfaces";
 import type { Player } from "../player/player";
 import { capeStall, startStall } from "../items/stall-items";
 import { freezeTicks, STALLS, stallTicks, type StallName } from "../wave/stalls";
@@ -27,8 +28,8 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
     finishesOn: game.ticks + freezeTicks(name, moving) - 1,
   };
   record(game, player, `stalls with ${name.replaceAll("-", " ")} through tick ${player.activity.finishesOn}`, "stall");
-  // a stall closes the pet rock's interface, and below, the scroller's open one
   player.rockDialog = null;
+  interfacesOf(game, player).close();
   startStall(game, player, name);
   if (STALLS[name]?.facesSouth) {
     player.appearance.face(tile(player.position.x, player.position.y - 1));
@@ -36,7 +37,6 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
   playStallAnimation(game, player, name, moving);
   if (scroller) {
     game.scrollerStall = name;
-    game.schedule.closeInterface();
     game.schedule.stall(game.ticks, ticks, STALLS[name]?.opensShrinkBox);
   }
 }
@@ -52,11 +52,9 @@ function playStallAnimation(game: Game, player: Player, name: StallName, moving:
   }
 }
 
-/** Opens the message box BA gives for a prayer click, which holds the wave when the scroller clicks, or queues it. */
-export function clickPrayer(game: Game, player: Player, scroller: boolean): void {
-  if (scroller) {
-    game.schedule.clickPrayer(player.activity !== null, game.ticks);
-  }
+/** Opens the message box BA gives for a prayer click, or queues it while the player is busy. The scroller's holds the wave. */
+export function clickPrayer(game: Game, player: Player): void {
+  interfacesOf(game, player).clickPrayer(player.activity !== null, game.ticks);
 }
 
 // the scroll's team interface isn't built

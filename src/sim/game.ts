@@ -18,6 +18,7 @@ import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } 
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./penance/npc-view";
+import { breakInterfaces, endTeammatesTick, replaceMainModals } from "./player/interfaces";
 import { PlayerTurns } from "./player/pid";
 import { Player } from "./player/player";
 import { Rng } from "./rng";
@@ -203,7 +204,7 @@ export class Game {
     this.healers = new Healers(options.spawnHealers === false ? { ...healerTotals, ...NO_PENANCE } : healerTotals);
     this.ground.restock("logs", this.layout.logSpawns);
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
-    watchInterfaces(this);
+    watchInterfaces(this, this.schedule.interfaces);
     this.announce(`---- Wave: ${options.wave} ----`);
     recordCalls(this);
   }
@@ -242,7 +243,9 @@ export class Game {
   }
 
   private newPlayer(start: Tile): Player {
-    return new Player(start, 1 + this.regenRng.nextInt(REGEN_INTERVAL), this.options.pretypedWrongPins);
+    const player = new Player(start, 1 + this.regenRng.nextInt(REGEN_INTERVAL), this.options.pretypedWrongPins);
+    watchInterfaces(this, player.interfaces, player);
+    return player;
   }
 
   /** Sends a game message to one player. */
@@ -266,9 +269,9 @@ export class Game {
     recordMessage(this, message);
   }
 
-  /** Breaks the scroller's open interface and takes every player out of combat, as every penance death does. */
+  /** Breaks every player's open interface and takes every player out of combat, as every penance death does. */
   penanceDied(): void {
-    this.schedule.breakInterface(this.ticks);
+    breakInterfaces(this);
     this.participants.forEach(({ player }) => player.health.leaveCombat());
   }
 
@@ -302,6 +305,7 @@ export class Game {
       }
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
+    endTeammatesTick(this, this.#callChangedOn === this.ticks);
     this.participants.forEach(({ player }) => player.appearance.endTick(player, this.ticks));
     if (this.waveEndTick === this.ticks) {
       this.walkingAtWaveEnd = walkingSeats(this.participants);
@@ -323,10 +327,7 @@ export class Game {
     if (!this.schedule.holdsChecks(this.ticks)) {
       this.heldDeathMessages.release(this.ticks).forEach((text) => this.announce(text));
     }
-    if (this.schedule.interfaces.open !== null) {
-      // an interface the scroller's queue opens takes the place of Nuff's and the PIN pad
-      this.participants.filter(({ scroller }) => scroller).forEach(({ player }) => player.closeMainModals());
-    }
+    replaceMainModals(this);
     if (callChange) {
       this.#callChangedOn = this.ticks;
       this.callStarts.push(this.ticks);

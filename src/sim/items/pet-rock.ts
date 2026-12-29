@@ -1,6 +1,6 @@
 import type { Game } from "../game";
 import type { Player } from "../player/player";
-import { scrolls } from "../player/scroll-order";
+import { interfacesOf } from "../player/interfaces";
 import type { StallName } from "../wave/stalls";
 
 /** The pet rock's options menu ("Select an option"), in its order. */
@@ -36,12 +36,11 @@ const OPTION_MESSAGES: Readonly<Partial<Record<RockOption, readonly string[]>>> 
 };
 
 /**
- * Returns the player's open pet rock interface. The scroller's is their open interface, which holds the wave's checks
- * until something closes or breaks it.
+ * Returns the player's open pet rock interface. The scroller's holds the wave's checks until something closes or breaks
+ * it.
  */
 export function rockDialogOf(game: Game, player: Player): RockDialog | null {
-  const open = scrolls(game, player) && game.schedule.interfaces.open?.kind !== "pet-rock" ? null : player.rockDialog;
-  return open?.kind ?? null;
+  return interfacesOf(game, player).open?.kind === "pet-rock" ? (player.rockDialog?.kind ?? null) : null;
 }
 
 // the interface a click on it reaches: one the player has seen since an earlier tick
@@ -89,15 +88,13 @@ export type RockClick = { readonly type: "rock-option"; readonly option: RockOpt
 
 /** Closes the player's pet rock interface, as a click away from it does. */
 export function closeRockDialog(game: Game, player: Player): void {
-  if (rockDialogOf(game, player) !== null && scrolls(game, player)) {
-    game.schedule.closeInterface();
+  if (rockDialogOf(game, player) !== null) {
+    interfacesOf(game, player).close();
   }
   player.rockDialog = null;
 }
 
 function openRockDialog(game: Game, player: Player, dialog: RockDialog): void {
-  if (scrolls(game, player)) {
-    game.schedule.interfaces.openPetRock();
-  }
+  interfacesOf(game, player).openPetRock();
   player.rockDialog = { kind: dialog, opensOn: game.ticks };
 }

@@ -1,8 +1,8 @@
 import { chatModalOf } from "../../gui/chat/chat-modal";
-import { mainModalOf, scrollerInterfaceOf } from "../../gui/interfaces/main-modals";
+import { mainModalOf } from "../../gui/interfaces/main-modals";
 import { rockOptionKey } from "../../gui/interfaces/rock-options";
 import type { Command } from "../../sim/commands/commands";
-import { rockDialogOf } from "../../sim/items/pet-rock";
+import { interfacesOf } from "../../sim/player/interfaces";
 import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
 import type { Timeline } from "../../timeline";
@@ -38,6 +38,6 @@ function keyCommand({ game, player }: Timeline, key: string): Command | null {
 }
 
 function hasOpenInterface(game: Game, player: Player): boolean {
-  const open = scrollerInterfaceOf(game, player) ?? mainModalOf(game, player) ?? rockDialogOf(game, player);
+  const open = interfacesOf(game, player).open ?? mainModalOf(game, player);
   return open !== null || player.pinPadOpenedOn !== null;
 }

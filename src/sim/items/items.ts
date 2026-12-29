@@ -25,10 +25,10 @@ export const WEAPONS = [
   "venator-bow",
   "dark-bow",
   "magic-shortbow-i",
+  "scorching-bow",
   "dragon-claws",
   "burning-claws",
   "toxic-blowpipe",
-  "scorching-bow",
 ] as const;
 export type WeaponKind = (typeof WEAPONS)[number];
 
@@ -103,8 +103,8 @@ export type Skillcape = (typeof SKILLCAPES)[number];
 export const STALL_SHIELDS = ["mind-shield", "elemental-shield"] as const;
 export type StallShield = (typeof STALL_SHIELDS)[number];
 
-/** The items whose own option starts a stall: Drink, Study, Preach and Scan. */
-export const STALL_ITEMS = ["shrink-me-quick", "nuffs-certificate", "book-of-egg", "commorb-v2"] as const;
+/** The items whose own option starts a stall: Preach, Drink, Study and Scan. */
+export const STALL_ITEMS = ["book-of-egg", "shrink-me-quick", "nuffs-certificate", "commorb-v2"] as const;
 export type StallItem = (typeof STALL_ITEMS)[number];
 
 /** The boosting potions, each listed by dose from 4 down to 1. */

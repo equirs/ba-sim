@@ -4,6 +4,7 @@ import type { Game } from "../game";
 import type { WeaponKind } from "../items/items";
 import { hasLineOfSight } from "../map/line-of-sight";
 import { pathToClosest } from "../player/pathing";
+import { interfaceHoldsAction } from "../player/interfaces";
 import type { Player } from "../player/player";
 import { tilesNextTo } from "../player/reach";
 import { chebyshev, sameTile } from "../tile";
@@ -35,7 +36,7 @@ export function tryAttack(game: Game, player: Player, target: AttackTarget): voi
  */
 export function attackAfterMove(game: Game, player: Player): void {
   const target = player.interaction;
-  if (target?.kind !== "attack") {
+  if (target?.kind !== "attack" || interfaceHoldsAction(game, player)) {
     return;
   }
   const npc = game.combat[target.npc].living(target.id);

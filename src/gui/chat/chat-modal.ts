@@ -8,7 +8,7 @@ import { dialogBoxOptions, drawDialogBox, type DialogBox } from "../interfaces/d
 import { drawLauncherInterface, launcherOptions } from "../interfaces/egg-launcher-interface";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import type { GuiFrame } from "../gui-frame";
-import { scrollerInterfaceOf } from "../interfaces/main-modals";
+import { interfacesOf } from "../../sim/player/interfaces";
 import { drawRockOptions, rockOptionsAt } from "../interfaces/rock-options";
 import { ROCK_LINES, rockDialogOf } from "../../sim/items/pet-rock";
 import { NOTE_SECOND_TEXT, PRAYER_TEXT, SHRINK_TEXT, TABLET_SECOND_TEXT } from "../interfaces/scroller-interface-texts";
@@ -36,13 +36,13 @@ export function chatModalOf(game: Game, player: Player): ChatModal | null {
     const speaker = game.participants.find((seat) => seat.player === player)?.name ?? "";
     return { kind: "dialog", box: { text: ROCK_LINES[rock], speaker, continues: { type: "continue" } } };
   }
-  const box = scrollerDialogOf(game, player);
+  const box = messageBoxOf(game, player);
   return box === null ? null : { kind: "dialog", box };
 }
 
-// the scroller's open message box: a prayer's, the shrink's, or a forcing item's second
-function scrollerDialogOf(game: Game, player: Player): DialogBox | null {
-  const open = scrollerInterfaceOf(game, player);
+// the player's open message box: a prayer's, the shrink's, or a forcing item's second
+function messageBoxOf(game: Game, player: Player): DialogBox | null {
+  const { open } = interfacesOf(game, player);
   if (open?.kind === "prayer") {
     return { text: PRAYER_TEXT };
   }

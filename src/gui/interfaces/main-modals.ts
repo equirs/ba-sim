@@ -2,9 +2,8 @@ import type { ClientLayout } from "../../render/view";
 import type { Point } from "../../render/camera";
 import type { Game } from "../../sim/game";
 import { shownNuffsInterface } from "../../sim/items/nuffs-certificate";
+import { interfacesOf } from "../../sim/player/interfaces";
 import type { Player } from "../../sim/player/player";
-import { scrolls } from "../../sim/player/scroll-order";
-import type { ScrollerInterface } from "../../sim/wave/scroller-interfaces";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import type { GuiFont } from "../bitmap-font";
 import { chatRuns } from "../chat/chat-text";
@@ -13,18 +12,13 @@ import { LAYOUTS, modalTexts, type MainModal } from "./main-modal-layouts";
 import { CLOSE_BUTTON_SPRITES } from "../sprites";
 import { mainModalOrigin } from "../viewport";
 
-/** Returns the scroller's open interface, which only the scroller sees. */
-export function scrollerInterfaceOf(game: Game, player: Player): ScrollerInterface | null {
-  return scrolls(game, player) ? game.schedule.interfaces.open : null;
-}
-
 /** Returns the modal the player sees: one of Nuff's interfaces, or else the scroller's open note or tablet. */
 export function mainModalOf(game: Game, player: Player): MainModal | null {
   const nuffs = shownNuffsInterface(player, game.ticks);
   if (nuffs !== null) {
     return { kind: nuffs };
   }
-  const open = scrollerInterfaceOf(game, player);
+  const { open } = interfacesOf(game, player);
   if (open?.kind !== "first" || open.item === null) {
     return null;
   }

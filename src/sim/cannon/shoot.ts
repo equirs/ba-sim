@@ -1,3 +1,4 @@
+import { breakInterfaces } from "../player/interfaces";
 import { itemName } from "../log/target-label";
 import { record, subjectName } from "../log/wave-log";
 import type { Command } from "../commands/commands";
@@ -19,7 +20,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   const stall = game.cannon.fire(game, { by: player, from: player.launcher, color: egg, at });
   if (stall !== null) {
     record(game, player, `fires a ${egg} egg at ${subjectName(game, game.cannon.shots.at(-1)!.target)}`, "combat");
-    game.schedule.breakInterface(game.ticks);
+    breakInterfaces(game);
     player.stop();
     player.activity = { kind: "shoot", color: egg, at, finishesOn: game.ticks + stall };
     player.appearance.play("shoot", game.ticks);
@@ -49,7 +50,7 @@ export function loadHopper(game: Game, player: Player): void {
     }
   }
   if (loadedAny) {
-    game.schedule.breakInterface(game.ticks);
+    breakInterfaces(game);
     game.message("You load the hopper.", player);
     player.appearance.play("reach", game.ticks);
   }
@@ -66,7 +67,7 @@ export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
   }
   player.inventory.remove(item);
   record(game, player, `loads 1 × ${itemName(item)}`, "item");
-  game.schedule.breakInterface(game.ticks);
+  breakInterfaces(game);
   game.message("You load the hopper.", player);
   player.appearance.play("reach", game.ticks);
   return true;

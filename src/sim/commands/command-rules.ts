@@ -27,7 +27,7 @@ export interface Click {
 interface CommandRule<C extends Command> {
   /** Applies as the input is read, e.g. so drops land where the player stands, rather than on the player's turn. */
   readonly atOnce: boolean;
-  /** Whether a free scroller's click closes their open interface. Stalls and reads open their own instead. */
+  /** Whether a free player's click closes their open interface. Stalls and reads open their own instead. */
   readonly closes: "always" | "unless-stall" | "never";
   /** Applies while the player is busy, e.g. with a stall. */
   readonly whileBusy?: true;
@@ -169,7 +169,7 @@ export const COMMAND_RULES: CommandRules = {
     atOnce: true,
     closes: "never",
     whileBusy: true,
-    apply: ({ game, player, scroller }) => clickPrayer(game, player, scroller),
+    apply: ({ game, player }) => clickPrayer(game, player),
   },
   examine: {
     atOnce: false,

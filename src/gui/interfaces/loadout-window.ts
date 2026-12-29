@@ -166,7 +166,7 @@ export class LoadoutWindow {
     const bold = assets.fonts.bold12;
     bold.draw(ctx, [{ text: title, color: COLORS.title }], { x: centered(box, bold.width(title)), y: box.y + 20 });
     this.list.draw(canvas, origin);
-    const hint = "Drag items into the inventory or equipment, and out of them to remove them.";
+    const hint = "Drag into / out of inventory or equipment. Save to apply.";
     const plain = assets.fonts.plain12;
     plain.draw(ctx, [{ text: hint, color: COLORS.text }], {
       x: centered(box, plain.width(hint)),

@@ -256,7 +256,7 @@ export type Command =
    * Clicks a prayer, which BA answers with a message box. The scroller's box holds spawn checks and the wave end check
    * until something closes it, e.g. a strong event (a shot, hopper load, splat, call change or penance death). If the
    * player is busy, e.g. with a skillcape emote, one box queues for when the stall ends, unless a strong event drops
-   * it.
+   * it. An open interface also holds the player's pending action, e.g. a pickup, but not their walk to it.
    */
   | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends its examine text to the chatbox. */
