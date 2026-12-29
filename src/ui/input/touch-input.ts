@@ -14,7 +14,8 @@ export function bindTouch(canvas: HTMLCanvasElement, input: ViewInput, parts: Vi
   const listen = (type: "pointerdown" | "pointermove" | "pointerup", act: "down" | "move" | "up") =>
     canvas.addEventListener(type, (event) => {
       if (event.pointerType === "touch") {
-        gestures[act](event.pointerId, input.pressOf(event).point, event.timeStamp);
+        const { point, time } = input.pressOf(event);
+        gestures[act](event.pointerId, point, time);
       }
     });
   listen("pointerdown", "down");

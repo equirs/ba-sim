@@ -315,7 +315,9 @@ export class ViewInput {
 
   /** Returns the press an event stands for, in the view's own pixels. */
   pressOf(event: PointerEvent): Press {
-    return { point: this.pointIn(event), button: event.button, shift: event.shiftKey, time: event.timeStamp };
+    // not the event's timeStamp, whose clock can drift from the one frames use
+    const time = performance.now();
+    return { point: this.pointIn(event), button: event.button, shift: event.shiftKey, time };
   }
 
   // in the view's own pixels, which Stretched Mode scales on the page
