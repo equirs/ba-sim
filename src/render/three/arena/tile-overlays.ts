@@ -38,8 +38,9 @@ export class TileOverlays {
     options: DisplayOptions,
   ): Label[] {
     if (sightLines !== null) {
-      sightLines.visible.forEach((t) => this.shade(terrain, t, options.losColor, LOS_OPACITY));
-      this.outline(terrain, sightLines.origin, options.losColor);
+      const { origin, visible, color = options.losColor } = sightLines;
+      visible.forEach((t) => this.shade(terrain, t, color, LOS_OPACITY));
+      this.outline(terrain, origin, color);
     }
     const labels = markers.map((marker) => {
       const t = { x: marker.regionX, y: marker.regionY };

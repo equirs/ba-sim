@@ -8,16 +8,10 @@ const show = (tick: number, options: unknown = {}, slide: unknown = SLIDE) =>
   shownTutorial(tick, slide, options, (target) => target as UseOn);
 
 describe("script tutorials", () => {
-  it("shows a tutorial for its ticks, one by default", () => {
-    const spans = shownSpans([show(2), show(5, { ticks: 3 })], null);
-    expect([1, 2, 3, 5, 7, 8].map((tick) => tutorialAt(spans, tick)?.from ?? null)).toEqual([
-      null,
-      2,
-      null,
-      5,
-      5,
-      null,
-    ]);
+  it("shows a tutorial for its ticks, three by default", () => {
+    const spans = shownSpans([show(2), show(6, { ticks: 1 })], null);
+    const shownFrom = [1, 2, 4, 5, 6, 7].map((tick) => tutorialAt(spans, tick)?.from ?? null);
+    expect(shownFrom).toEqual([null, 2, 2, null, 6, null]);
   });
 
   it("starts a tutorial shown before the wave on tick 1", () => {
@@ -37,6 +31,14 @@ describe("script tutorials", () => {
     expect(shownSpans([show(3), show(3, {}, later)], null).map(({ slide }) => slide.title)).toEqual(["Later"]);
   });
 
+  it("keeps a slide's tip", () => {
+    expect(show(1, {}, { ...SLIDE, tip: "Drink up." }).slide).toEqual({ ...SLIDE, tip: "Drink up." });
+  });
+
+  it("anchors a tutorial at the top by default", () => {
+    expect([show(1), show(1, { anchor: "bottom-left" })].map(({ anchor }) => anchor)).toEqual(["top", "bottom-left"]);
+  });
+
   it("defaults a point's label and color", () => {
     const { points } = show(1, { points: [{ at: { kind: "tile", tile: tile(3, 4) }, color: "red" }] });
     expect(points).toEqual([{ at: { kind: "tile", tile: tile(3, 4) }, label: "", color: "#ffff00" }]);
@@ -44,7 +46,9 @@ describe("script tutorials", () => {
 
   it("refuses what a sandboxed script can't show", () => {
     expect(() => show(1, {}, { title: "No body" })).toThrow(/title and a body/);
+    expect(() => show(1, {}, { ...SLIDE, tip: 5 })).toThrow(/tip has to be text/);
     expect(() => show(1, { ticks: 0 })).toThrow(/1 tick or more/);
+    expect(() => show(1, { anchor: "here" })).toThrow(/can't be anchored/);
     expect(() => show(1, { los: "here" })).toThrow(/not a tile/);
     expect(() => show(1, { points: [{ at: { kind: "runner" } }] })).toThrow(/can't point at/);
     expect(() => show(1, { points: [{ at: { kind: "item", item: "constructor" } }] })).toThrow(/can't point at/);

@@ -103,6 +103,11 @@ body {
   pointer-events: none;
 }
 
+/* under the tutorial card, which comes later in the page */
+.view__gui--under-card {
+  z-index: 1;
+}
+
 /* over the interface too, which swaps its art while the 3D view loads */
 .view__loading {
   position: absolute;
@@ -220,7 +225,7 @@ body {
   paint-order: stroke;
 }
 
-/* under the interface, so hover text and menus draw over it, and below the top line of hover text */
+/* over the overheads and role interface, under hover text and menus, and below the top line of hover text */
 .tutorial__card {
   position: absolute;
   top: 48px;
@@ -236,6 +241,35 @@ body {
   border: 3px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
   text-shadow: 1px 1px 1px #000;
   pointer-events: none;
+}
+
+/* below the top-left overlays, and narrow enough to leave the middle of the view clear */
+.tutorial__card--left,
+.tutorial__card--bottom-left {
+  top: 64px;
+  left: 12px;
+  width: min(340px, 100% - 24px);
+}
+
+/* above the chatbox and the overlay line over it */
+.tutorial__card--bottom-left,
+.tutorial__card--tip {
+  top: auto;
+  bottom: 205px;
+}
+
+.tutorial__card--tip {
+  left: 12px;
+  width: min(300px, 100% - 24px);
+}
+
+.tutorial__card--bottom-left + .tutorial__card--tip {
+  top: 64px;
+  bottom: auto;
+}
+
+.tutorial__card--tip .slide__text:first-child {
+  margin-top: 0;
 }
 
 .slide {

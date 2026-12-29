@@ -3,7 +3,7 @@ import type { Preset } from "../../scripting/preset";
 import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 import { option, required } from "../dom";
 import { Glossary } from "./glossary";
-import { slideElements } from "./slide-text";
+import { slideElements, tipElements } from "./slide-text";
 import { SlideSearch, type FindSlide } from "./slide-search";
 import { presetSeats, tutorialIndex, type StratTutorials } from "./tutorial-index";
 
@@ -95,7 +95,7 @@ export class TutorialBrowser {
     button.addEventListener("click", () => {
       this.markCurrent(button);
       this.glossary.hide();
-      this.slide.replaceChildren(...slideElements(slide));
+      this.slide.replaceChildren(...slideElements(slide), ...tipElements(slide));
       this.search.show({ preset, seat: this.role.value as Seat, slide });
     });
     return button;

@@ -11,13 +11,12 @@ import { ItemDrag } from "../ui/input/item-drag";
 import { dragDelay, HeldKeys } from "../ui/input/anti-drag";
 import { itemOptions } from "../ui/menus/item-options";
 import { selectionText, type MenuOption } from "../ui/menus/menu-options";
-import { drawBaWidget } from "./interfaces/ba-widget";
 import { inChatbox } from "./chat/chatbox";
 import { Chat } from "./chat/chat";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat/chat-modal";
 import type { MainModal } from "./interfaces/main-modal-layouts";
 import { mainModalCovers, mainModalOptions } from "./interfaces/main-modals";
-import { drawGameViewLayer } from "./game-view-layer";
+import { drawGameViewModal, GameViewLayer } from "./game-view-layer";
 import { ClickCross } from "./overlays/click-cross";
 import { drawFpsIndicator } from "./overlays/fps-indicator";
 import type { GuiAssets } from "./gui-assets";
@@ -51,6 +50,7 @@ import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
  */
 export class ClientGui {
   readonly canvas: HTMLCanvasElement;
+  private readonly gameViewLayer: GameViewLayer;
   readonly menu: RightClickMenu;
   private readonly keys = new HeldKeys();
   readonly drag = new ItemDrag(() => dragDelay(this.display, this.keys));
@@ -84,6 +84,7 @@ export class ClientGui {
     this.orbs = new Orbs(storage);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "view__gui";
+    this.gameViewLayer = new GameViewLayer(area, assets);
     area.append(this.canvas);
     this.ctx = this.canvas.getContext("2d")!;
     this.menu = new RightClickMenu(assets.fonts.bold12);
@@ -247,17 +248,17 @@ export class ClientGui {
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
   render(frame: GuiFrame): void {
-    const { game, player, progress, msSinceTick, pointer, yaw, destination } = frame;
+    const { game, player, progress, pointer, yaw, destination } = frame;
     const view = this.size();
     startFrame(this.canvas, this.ctx, view);
+    this.gameViewLayer.draw(view, frame, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
     const now = performance.now();
     this.replay.update(now, this.tabs.reopenSpellbook(player, game.ticks));
-    this.mainModal = drawGameViewLayer(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
+    this.mainModal = drawGameViewModal(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
     this.pinPad.draw(canvas, player, this.display.clientLayout, this.menu.isOpen ? null : pointer);
     this.overlays.draw(canvas, frame, this.display);
     this.cross.draw(canvas, now);
-    drawBaWidget(canvas, { game, player, msSinceTick }, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
     this.minimap.draw(canvas, { game, player, progress, yaw, destination, range: this.display });
     const orbs = { hiding: this.display, role: SEAT_ROLES[frame.seat], withXpOrb: this.minimap.drawn() };
     this.orbs.draw(canvas, player, orbs, this.menu.isOpen ? null : pointer);

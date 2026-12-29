@@ -6,6 +6,9 @@ import type { Timeline } from "../../timeline";
 import type { SeatTutorials } from "./seat-tutorials";
 import { TutorialOverlay } from "./tutorial-overlay";
 
+// the same for every player, so a tutorial's text can name it
+const LOS_COLOR = "#ff0000";
+
 /** The parts of the page that tutorials show over or read. */
 export interface TutorialParts {
   readonly tutorials: SeatTutorials;
@@ -32,7 +35,7 @@ export function tutorialLayer(area: HTMLElement, parts: TutorialParts): Tutorial
       const { map, region } = timeline.game;
       const tile = tutorials.shown?.los ?? null;
       if (tile !== null) {
-        return los.sightLinesFrom(map, tile);
+        return { ...los.sightLinesFrom(map, tile), color: LOS_COLOR };
       }
       return display.showMarkedLos ? los.sightLines(map, region) : null;
     },

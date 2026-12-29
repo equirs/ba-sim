@@ -30,9 +30,11 @@ export interface TutorialSlide {
   readonly title: string;
   /**
    * The text, with a blank line between paragraphs. Write a link that opens in a new tab as `[text](https://...)`, e.g.
-   * to credit the strat's creator.
+   * to credit the strat's creator, and bold text as `**text**`.
    */
   readonly body: string;
+  /** A side note, which shows on its own card on the left. It takes links and bold text too. */
+  readonly tip?: string;
   /**
    * Fills in the conditions that the browser's "Show in sim" searches for a seed with. Use it if few waves show the
    * slide.
@@ -69,13 +71,23 @@ export interface TutorialPoint {
   readonly color?: string;
 }
 
+/**
+ * Where a tutorial's text shows: at the top of the game view, or at its upper or lower left to keep the tiles it points
+ * at clear. The tip shows at the lower left, or at the upper left if the text is at the lower left.
+ *
+ * @category Tutorials
+ */
+export type TutorialAnchor = "top" | "left" | "bottom-left";
+
 /** @category Tutorials */
 export interface TutorialOptions {
-  /** How many ticks it shows for, from the last finished one, or from tick 1 before the wave starts. 1 by default. */
+  /** How many ticks it shows for, from the last finished one, or from tick 1 before the wave starts. 3 by default. */
   readonly ticks?: number;
   /** Whether the game dims behind the tutorial, except at its points. */
   readonly dim?: boolean;
+  /** `"top"` by default. */
+  readonly anchor?: TutorialAnchor;
   readonly points?: readonly TutorialPoint[];
-  /** A tile whose line of sight shows, in place of the one marked in the game view. */
+  /** A tile whose line of sight shows in red, in place of the one marked in the game view. */
   readonly los?: Tile;
 }

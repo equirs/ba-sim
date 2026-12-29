@@ -2,7 +2,7 @@ import type { UseOn } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
 import type { GameView, TeamMember } from "../views/game-view";
-import type { TutorialSlide, TutorialTarget } from "../../ba-sim/core/tutorials";
+import type { TutorialAnchor, TutorialSlide, TutorialTarget } from "../../ba-sim/core/tutorials";
 import { isItem, isTile, isUseOn } from "../sandbox/command-check";
 
 /** What a tutorial points at, with the NPCs and players the game knows. */
@@ -24,12 +24,14 @@ export interface ShownTutorial {
   readonly to: number;
   readonly slide: TutorialSlide;
   readonly dim: boolean;
+  readonly anchor: TutorialAnchor;
   readonly points: readonly ShownPoint[];
   readonly los: Tile | null;
 }
 
 // the wave starts without a tutorial over it
 const FIRST_TICK = 1;
+const DEFAULT_TICKS = 3;
 const DEFAULT_COLOR = "#ffff00";
 const MAX_LABEL = 40;
 
@@ -37,8 +39,9 @@ type Fields = Record<string, unknown>;
 
 /** Returns whether the value is a slide, since a sandboxed script can pass anything. */
 export function isSlide(value: unknown): value is TutorialSlide {
-  const { title, body } = fieldsOf(value);
-  return typeof title === "string" && title !== "" && typeof body === "string";
+  const { title, body, tip } = fieldsOf(value);
+  const hasText = typeof title === "string" && title !== "" && typeof body === "string";
+  return hasText && (tip === undefined || typeof tip === "string");
 }
 
 /**
@@ -47,24 +50,27 @@ export function isSlide(value: unknown): value is TutorialSlide {
  */
 export function shownTutorial(tick: number, slide: unknown, options: unknown, resolve: ResolveTarget): ShownTutorial {
   if (!isSlide(slide)) {
-    throw new Error("a tutorial needs a title and a body");
+    throw new Error("a tutorial needs a title and a body, and any tip has to be text");
   }
-  const { ticks = 1, dim, points = [], los } = fieldsOf(options);
-  if (!Number.isInteger(ticks) || (ticks as number) < 1) {
-    throw new Error(`a tutorial shows for 1 tick or more, not ${JSON.stringify(ticks)}`);
-  }
+  const { ticks = DEFAULT_TICKS, dim, anchor = "top", points = [], los } = fieldsOf(options);
   if (!Array.isArray(points)) {
     throw new Error("a tutorial's points need to be a list");
   }
   const from = Math.max(tick, FIRST_TICK);
   return {
     from,
-    to: from + (ticks as number),
-    slide: { title: slide.title, body: slide.body, ...(slide.simOnly === true && { simOnly: true }) },
+    to: from + checkedTicks(ticks),
+    slide: shownSlide(slide),
     dim: dim === true,
+    anchor: checkedAnchor(anchor),
     points: points.map((point) => shownPoint(point, resolve)),
     los: los === undefined || los === null ? null : checkedTile(los),
   };
+}
+
+// the slide's own fields alone, since a script's object can hold anything
+function shownSlide({ title, body, tip, simOnly }: TutorialSlide): TutorialSlide {
+  return { title, body, ...(tip !== undefined && { tip }), ...(simOnly === true && { simOnly }) };
 }
 
 /** Finds what a script's target names in the game. */
@@ -120,6 +126,20 @@ function isTarget(value: unknown): value is TutorialTarget {
     default:
       return isUseOn(target);
   }
+}
+
+function checkedTicks(value: unknown): number {
+  if (!Number.isInteger(value) || (value as number) < 1) {
+    throw new Error(`a tutorial shows for 1 tick or more, not ${JSON.stringify(value)}`);
+  }
+  return value as number;
+}
+
+function checkedAnchor(value: unknown): TutorialAnchor {
+  if (value !== "top" && value !== "left" && value !== "bottom-left") {
+    throw new Error(`a tutorial can't be anchored at ${JSON.stringify(value)}`);
+  }
+  return value;
 }
 
 function checkedTile(value: unknown): Tile {

@@ -9,6 +9,7 @@ import { parseHealerLures } from "../plugins/healer-lures";
 import { parseMovements } from "../settings/settings-panel";
 import { forcedCalls } from "../setup/forced-calls";
 import { conditionFields } from "./slide-search";
+import w1StandardDef from "../../strategies/w1/w1-standard-def";
 import { presetSeats, tutorialIndex } from "./tutorial-index";
 
 const LISTED = presetSeats(PRESETS).flatMap((seat) =>
@@ -23,7 +24,7 @@ describe("tutorialIndex", () => {
   it("lists a seat's slides by strat in the presets' order", () => {
     const [first] = tutorialIndex(PRESETS, "defender");
     expect(first).toMatchObject({ preset: { wave: 1, name: "Standard" } });
-    expect(first!.slides[0]!.title).toBe("Trap food");
+    expect(first!.slides[0]).toBe(w1StandardDef.tutorials![0]);
     expect(presetSeats(PRESETS)).toContain("2nd attacker");
   });
 

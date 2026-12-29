@@ -93,8 +93,9 @@ export class CanvasRenderer implements GameView {
     ctx.fillRect(0, 0, camera.width, camera.height);
     paintMap(ctx, camera, game.map, showsChunkLines(options.chunkLines, game, player));
     if (sightLines !== null) {
-      sightLines.visible.forEach((t) => this.fillTile(t, options.losColor, LOS_OPACITY));
-      this.outlineTile(sightLines.origin, options.losColor);
+      const { origin, visible, color = options.losColor } = sightLines;
+      visible.forEach((t) => this.fillTile(t, color, LOS_OPACITY));
+      this.outlineTile(origin, color);
     }
     paintMarkers(ctx, camera, markers);
     paintObjects(ctx, camera, game);

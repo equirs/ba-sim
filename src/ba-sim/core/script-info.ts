@@ -90,7 +90,7 @@ interface ScriptInfoBase<P extends Params> {
    *   waves: [1],
    *   tutorials: [OPENING],
    *   *run(d) {
-   *     d.showTutorial(OPENING, { ticks: 3 });
+   *     d.showTutorial(OPENING);
    *     yield* d.stock();
    *   },
    * });

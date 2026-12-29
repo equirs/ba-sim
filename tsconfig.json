@@ -18,7 +18,19 @@
     "allowJs": true,
     "paths": {
       "ba-sim": ["./src/ba-sim/index.ts"],
-      "ba-sim/*": ["./src/ba-sim/*.ts"]
+      "ba-sim/mechanics": ["./src/ba-sim/mechanics.ts"],
+      "ba-sim/tiles": ["./src/ba-sim/tiles.ts"],
+      "ba-sim/tiles/w10": ["./src/ba-sim/tiles/w10.ts"],
+      "ba-sim/utils/basics": ["./src/ba-sim/utils/basics.ts"],
+      "ba-sim/utils/movement": ["./src/ba-sim/utils/movement.ts"],
+      "ba-sim/utils/penance": ["./src/ba-sim/utils/penance.ts"],
+      "ba-sim/utils/calls": ["./src/ba-sim/utils/calls.ts"],
+      "ba-sim/utils/healer": ["./src/ba-sim/utils/healer.ts"],
+      "ba-sim/utils/defender": ["./src/ba-sim/utils/defender.ts"],
+      "ba-sim/utils/attacker": ["./src/ba-sim/utils/attacker.ts"],
+      "ba-sim/utils/cannon": ["./src/ba-sim/utils/cannon.ts"],
+      "ba-sim/utils/wave-end": ["./src/ba-sim/utils/wave-end.ts"],
+      "ba-sim/presets": ["./src/ba-sim/presets.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]

@@ -3,7 +3,7 @@ import { SANS_FONT } from "../../render/fonts";
 import type { ShownTutorial } from "../../scripting/run/tutorial-log";
 import { inView, labelPlaces, type LabelPlace, type OutlinedPoint } from "./label-places";
 import { minimapMarks, outlinedPoints, type MinimapMark, type OutlineSources } from "./outlined-points";
-import { slideElements } from "./slide-text";
+import { slideElements, tipElements } from "./slide-text";
 
 const SVG = "http://www.w3.org/2000/svg";
 const LABEL_FONT = `bold 14px ${SANS_FONT}`;
@@ -11,27 +11,29 @@ const ARROW_HEAD = 9;
 const DOT_RADIUS = 3;
 
 /**
- * Draws the shown tutorial over the game view: its outlines and labels, over the dimmed game if it dims, and its text.
- * The text goes under the client's interface, so hover text and menus draw over it, and over any outlines and labels it
- * meets.
+ * Draws the shown tutorial over the game view: its outlines and labels, over the dimmed game if it dims, and its text and tip.
+ * They go over the overheads, the role interface and any outlines and labels it meets. The rest of the client's
+ * interface draws over it, e.g. hover text and menus.
  */
 export class TutorialOverlay {
   // the outlines and labels, over the interface
   private readonly scene = document.createElementNS(SVG, "svg");
-  // the same where the card covers them, under it
+  // the same where the cards cover them, under it
   private readonly covered = document.createElementNS(SVG, "svg");
   private readonly card = document.createElement("div");
+  private readonly tip = document.createElement("div");
   private readonly measure = document.createElement("canvas").getContext("2d")!;
-  // the tutorial whose text the card holds, which keeps its elements so its links stay clickable
+  // the tutorial whose text the cards hold, which keep their elements so the links stay clickable
   private slide: ShownTutorial["slide"] | null = null;
 
   constructor(view: HTMLElement) {
     this.scene.classList.add("tutorial__scene");
     this.covered.classList.add("tutorial__scene", "tutorial__scene--covered");
     this.card.className = "tutorial__card slide";
+    this.tip.className = "tutorial__card tutorial__card--tip slide";
     this.measure.font = LABEL_FONT;
     this.show(false);
-    view.append(this.covered, this.card, this.scene);
+    view.append(this.covered, this.card, this.tip, this.scene);
   }
 
   /** Shows the tutorial, or nothing for null. */
@@ -41,9 +43,14 @@ export class TutorialOverlay {
       this.slide = null;
       return;
     }
-    if (shown.slide.title !== this.slide?.title || shown.slide.body !== this.slide.body) {
+    if (!sameText(shown.slide, this.slide)) {
       this.slide = shown.slide;
       this.card.replaceChildren(...slideElements(shown.slide));
+      this.tip.replaceChildren(...tipElements(shown.slide));
+    }
+    this.tip.hidden = shown.slide.tip === undefined;
+    for (const anchor of ["left", "bottom-left"]) {
+      this.card.classList.toggle(`tutorial__card--${anchor}`, shown.anchor === anchor);
     }
     const size = sources.gui.view;
     const outlines = outlinedPoints(shown.points, sources).filter(({ polygon }) => inView(polygon, size));
@@ -56,22 +63,31 @@ export class TutorialOverlay {
     ];
     this.scene.replaceChildren(...(shown.dim ? dimmed(outlines) : []), ...marks());
     this.covered.replaceChildren(...marks());
-    this.clipAroundCard(size);
+    this.clipAroundCards(size);
   }
 
-  // splits the marks at the card's edges between the two scenes
-  private clipAroundCard({ width, height }: { readonly width: number; readonly height: number }): void {
-    const { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = this.card;
-    const card = `M${left} ${top}h${offsetWidth}v${offsetHeight}h${-offsetWidth}z`;
-    this.scene.style.clipPath = `path(evenodd, "M0 0h${width}v${height}h${-width}z${card}")`;
-    this.covered.style.clipPath = `path("${card}")`;
+  // splits the marks at the cards' edges between the two scenes
+  private clipAroundCards({ width, height }: { readonly width: number; readonly height: number }): void {
+    const cards = [this.card, this.tip].map(boxPath).join("");
+    this.scene.style.clipPath = `path(evenodd, "M0 0h${width}v${height}h${-width}z${cards}")`;
+    this.covered.style.clipPath = `path("${cards}")`;
   }
 
   private show(shown: boolean): void {
     this.card.hidden = !shown;
+    this.tip.hidden = !shown;
     // SVG elements have no `hidden` property
     [this.scene, this.covered].forEach((scene) => scene.toggleAttribute("hidden", !shown));
   }
+}
+
+function sameText(a: ShownTutorial["slide"], b: ShownTutorial["slide"] | null): boolean {
+  return a.title === b?.title && a.body === b.body && a.tip === b.tip;
+}
+
+// a hidden element's box is empty
+function boxPath({ offsetLeft, offsetTop, offsetWidth, offsetHeight }: HTMLElement): string {
+  return `M${offsetLeft} ${offsetTop}h${offsetWidth}v${offsetHeight}h${-offsetWidth}z`;
 }
 
 // a dark sheet with holes at the outlines

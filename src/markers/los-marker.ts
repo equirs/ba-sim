@@ -6,6 +6,8 @@ import { sameTile, tile, type Tile } from "../sim/tile";
 export interface SightLines {
   readonly origin: Tile;
   readonly visible: readonly Tile[];
+  /** In place of the line of sight color from the settings. */
+  readonly color?: string;
 }
 
 interface MarkedTile {

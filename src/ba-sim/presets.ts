@@ -109,3 +109,5 @@ export {
   W10_X_69S_FOODS,
   W10_X_66S_FOODS,
 } from "./presets/food-spots";
+export { RUN_UP_TUTORIAL } from "./presets/run-up-tutorial";
+export { FAKE_XP_DROPS_TIP, LOADOUT_TIP, LOS_TIP } from "./presets/tutorial-tips";

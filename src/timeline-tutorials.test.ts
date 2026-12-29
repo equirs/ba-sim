@@ -27,6 +27,8 @@ describe("Timeline tutorials", () => {
     timeline.step();
     expect(timeline.tutorials).toMatchObject([{ from, to: from + 1 }]);
     timeline.play("healer");
-    expect(timeline.tutorials).toEqual([]);
+    expect(timeline.tutorials).not.toEqual([]);
+    const defenders = shown.map(({ slide }) => slide.title);
+    expect(timeline.tutorials.filter(({ slide }) => defenders.includes(slide.title))).toEqual([]);
   });
 });

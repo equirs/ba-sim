@@ -6,9 +6,14 @@ import { EAST_TRAP, HENKE_TRAIL, SHIR_MAINSTACK, TRAIL, TWO_EAST_OF_TRAP, WEST_O
 
 const TRAP_FOOD = 2;
 const MAINSTACK_FOOD = 2;
-// how long each tutorial shows
-const TUTORIAL_TICKS = 3;
 
+const WELCOME = {
+  title: "Welcome to defender",
+  body:
+    "Runner mechanics are weird and unintuitive, but you don't need to fully understand them to do your job well.\n\n" +
+    "In waves 1-4, you focus on killing runners quickly. In later waves, you shift your focus to supporting your healer while " +
+    "ensuring runners don't misbehave.",
+};
 const TRAP_DROP = {
   title: "Trap food",
   body: "Drop 2 good food directly on the trap tile. Center food makes it so that you don't need to bump the first runner if it's east.",
@@ -28,7 +33,7 @@ const BLOCK = {
 };
 const NO_MULTIKILL = {
   title: "Note",
-  body: "The runners weren't e e this time, so they don't need to be multikilled. Rerun the wave with forced e e runner moves to see it happen.",
+  body: "The runners weren't e e this time, so they don't need to be multikilled. Rerun the wave with forced **e e** runner moves to see it happen.",
   simOnly: true,
 };
 const MULTIKILL = {
@@ -49,26 +54,27 @@ export default defenderScript({
   role: "defender",
   waves: [1],
   formats: ["DuoAtt"],
-  tutorials: [TRAP_DROP, TRAIL_DROP, BLOCK, MULTIKILL],
+  tutorials: [WELCOME, TRAP_DROP, TRAIL_DROP, BLOCK, MULTIKILL],
   *run(d) {
     d.keepCalling();
     yield* d.stock();
     yield* d.startWalking(EAST_TRAP);
+    yield* d.waitUntilTime(3.0);
+    d.showTutorial(WELCOME);
     yield* d.waitUntilTime(6.0);
     d.showTutorial(TRAP_DROP, {
-      ticks: TUTORIAL_TICKS,
       points: [{ at: { kind: "tile", tile: EAST_TRAP }, label: "2 good", color: GOOD_FOOD_COLOR }],
     });
     yield* d.dropOnArrival(TRAP_FOOD, SHIR_MAINSTACK);
+    yield* d.waitUntil(() => chebyshev(d.me.position, TRAIL) <= 1);
     d.showTutorial(TRAIL_DROP, {
-      ticks: TUTORIAL_TICKS,
+      anchor: "bottom-left",
       points: [
         { at: { kind: "tile", tile: TRAIL }, label: "1 bad", color: BAD_FOOD_COLOR },
         { at: { kind: "tile", tile: HENKE_TRAIL }, color: BAD_FOOD_COLOR },
         { at: { kind: "tile", tile: SHIR_MAINSTACK }, label: "2 good", color: GOOD_FOOD_COLOR },
       ],
     });
-    yield* d.waitUntil(() => chebyshev(d.me.position, TRAIL) <= 1);
     yield* d.drop(1, d.badFood);
     yield* d.dropOnArrival(MAINSTACK_FOOD);
     yield* d.waitUntilTime(12.0);
@@ -76,7 +82,6 @@ export default defenderScript({
     if (coll === undefined || chebyshev(coll.position, WEST_OF_RUNNER_SPAWN) > 5) {
       // collector isn't nearby to block, so def will just do it
       d.showTutorial(BLOCK, {
-        ticks: TUTORIAL_TICKS,
         points: [{ at: { kind: "tile", tile: WEST_OF_RUNNER_SPAWN }, label: "Block" }],
       });
       yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
@@ -86,13 +91,12 @@ export default defenderScript({
     if (!(yield* needsMultikill(d))) {
       yield* d.walkTo(TWO_EAST_OF_TRAP);
       yield* d.waitUntilTime(18.6);
-      d.showTutorial(NO_MULTIKILL, { ticks: TUTORIAL_TICKS });
+      d.showTutorial(NO_MULTIKILL);
       return;
     }
     yield* d.walkTo(EAST_TRAP);
     yield* d.waitUntilTime(18.6);
     d.showTutorial(MULTIKILL, {
-      ticks: TUTORIAL_TICKS,
       points: [{ at: { kind: "tile", tile: EAST_TRAP } }],
     });
     d.note("on the trap");

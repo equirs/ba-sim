@@ -9,6 +9,12 @@ describe("slideParagraphs", () => {
     ]);
   });
 
+  it("splits bold text out of the text", () => {
+    expect(slideParagraphs("**Tip**: stock up, 2 ** 3")).toEqual([
+      [{ text: "Tip", bold: true }, { text: ": stock up, 2 ** 3" }],
+    ]);
+  });
+
   it("leaves links that aren't to websites as text", () => {
     expect(slideParagraphs("[click](javascript:alert)")).toEqual([[{ text: "[click](javascript:alert)" }]]);
   });
