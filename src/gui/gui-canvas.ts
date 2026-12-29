@@ -15,9 +15,6 @@ export interface GuiCanvas {
   readonly view: Size;
 }
 
-/** How buttons the sim doesn't support draw. */
-export const UNSUPPORTED = { alpha: 0.4, filter: "grayscale(1)" };
-
 /** Fills the area with the sprite, whose tiles start at the area's top-left. */
 export function fillTiled(ctx: CanvasRenderingContext2D, image: ImageBitmap, area: Point & Size, alpha = 1): void {
   ctx.save();

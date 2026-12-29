@@ -1,15 +1,20 @@
-import { Group, type Mesh } from "three";
+import { Group, Mesh, MeshBasicMaterial, type BufferGeometry } from "three";
 import type { EggFlight } from "../../../sim/cannon/cannon";
 import type { Game } from "../../../sim/game";
 import { sameTile, type Tile } from "../../../sim/tile";
 import { actorAlong } from "../../motion/interpolate";
 import { ActorTurning, type TurnGoal } from "../actors/actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
+import { objectGeometry } from "../client-scene";
 import type { Clickable } from "../clickbox";
+import type { SceneDump } from "../models/client-dump";
 import type { Animator, Pose } from "../models/model-animations";
 import type { Terrain } from "./terrain";
 
 const TICK_SECONDS = 0.6;
+/** The object under each launcher, which the scene dump draws. */
+export const EGG_LAUNCHER_BASE_ID = 20133;
+const HIDDEN = new MeshBasicMaterial({ visible: false });
 
 /**
  * Draws the egg launcher NPCs on their tiles. A launcher faces north, as the client's dumps show before any shot, and
@@ -19,12 +24,22 @@ export class EggLaunchers {
   readonly group = new Group();
   clickables: readonly Clickable[] = [];
   private readonly launchers: { readonly mesh: Mesh; readonly animator: Animator | null }[] = [];
+  // hidden meshes in the shape of the bases, for clicks
+  private bases: readonly Mesh[] = [];
+  private baseShape: BufferGeometry | undefined;
   private readonly turning = new ActorTurning();
 
   constructor(
     private readonly models: CacheModels,
     private readonly animations: CacheAnimations,
   ) {}
+
+  /** Makes the launchers' bases clickable too when the region's scene dump has their shape. */
+  useSceneDump(dump: SceneDump | undefined): void {
+    this.baseShape = dump === undefined ? undefined : objectGeometry(dump, EGG_LAUNCHER_BASE_ID);
+    this.group.remove(...this.bases);
+    this.bases = [];
+  }
 
   update(game: Game, terrain: Terrain, progress: number): void {
     const model = this.models.eggLauncher;
@@ -47,10 +62,23 @@ export class EggLaunchers {
         animator?.show(this.pose(game, shot, progress));
       }
     });
-    this.clickables = eggLaunchers.map((tile, i) => ({
-      mesh: this.launchers[i]!.mesh,
-      target: { kind: "launcher", tile },
+    this.placeBases(eggLaunchers, terrain);
+    // the launchers come first, since a replayed click lands on a target's first mesh
+    const meshes = [...this.launchers.map(({ mesh }) => mesh).slice(0, eggLaunchers.length), ...this.bases];
+    this.clickables = meshes.map((mesh, i) => ({
+      mesh,
+      target: { kind: "launcher", tile: eggLaunchers[i % eggLaunchers.length]! },
     }));
+  }
+
+  private placeBases(tiles: readonly Tile[], terrain: Terrain): void {
+    const shape = this.baseShape;
+    if (shape !== undefined && this.bases.length !== tiles.length) {
+      this.group.remove(...this.bases);
+      this.bases = tiles.map(() => new Mesh(shape, HIDDEN));
+      this.group.add(...this.bases);
+    }
+    this.bases.forEach((base, i) => base.position.copy(terrain.tileCenter(tiles[i]!)));
   }
 
   // the firing animation (5426) plays from the tick a shot leaves, assumed to be the shooter's tick

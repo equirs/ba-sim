@@ -13,7 +13,7 @@ import type { SceneDump } from "../models/client-dump";
 import { objectGeometry } from "../client-scene";
 import { DISPENSER_IDS, Dispensers } from "./dispensers";
 import { EggHoppers } from "./egg-hoppers";
-import { EggLaunchers } from "./egg-launchers";
+import { EGG_LAUNCHER_BASE_ID, EggLaunchers } from "./egg-launchers";
 import { objectMesh, place } from "./object-placing";
 import type { Terrain } from "./terrain";
 
@@ -21,7 +21,6 @@ const STAND_IN_BOX_HEIGHT = 1;
 // the egg hopper's multiloc, which shows by the eggs loaded
 const EGG_HOPPER_ID = 20267;
 const COLLECTOR_CONVERTER_ID = 21250;
-const EGG_LAUNCHER_ID = 20133;
 /**
  * The objects the view draws itself instead of a client dump's: the runner trap, dispensers, egg hoppers and ladder.
  */
@@ -38,7 +37,7 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
 export const TARGET_OBJECT_IDS: ReadonlySet<number> = new Set([
   ...OWN_OBJECT_IDS,
   COLLECTOR_CONVERTER_ID,
-  EGG_LAUNCHER_ID,
+  EGG_LAUNCHER_BASE_ID,
 ]);
 const TRAP_HEIGHT = 0.25;
 // the clickable objects the scene dump draws
@@ -83,6 +82,7 @@ export class ArenaObjects {
   /** Draws the dispensers in the client's own lit colors when the region's scene dump has them. */
   useSceneDump(dump: SceneDump | undefined): void {
     this.dispensers.useSceneDump(dump);
+    this.launchers.useSceneDump(dump);
     for (const { mesh, objectId } of this.dumpedTargets) {
       mesh.geometry = (dump === undefined ? undefined : objectGeometry(dump, objectId)) ?? standInBox();
     }

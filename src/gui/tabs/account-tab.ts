@@ -1,7 +1,8 @@
 import type { Point } from "../../render/camera";
 import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
-import { UNSUPPORTED, type GuiCanvas } from "../gui-canvas";
+import type { GuiCanvas } from "../gui-canvas";
+import { drawGray, UNSUPPORTED_ALPHA } from "../unsupported";
 import type { Rect } from "./side-panel-layout";
 import { ACCOUNT_TAB_SPRITES as SPRITES } from "../sprites";
 
@@ -15,7 +16,7 @@ const PAGE_TOP = 32;
 const TITLE = { text: "Account", top: PAGE_TOP + 1, height: 22 };
 const HEADING_COLOR = "#ff981f";
 const BUTTON = { width: 136, height: 32, backingInset: 2, iconInset: 7, iconTop: 5 };
-const BUTTON_TEXT = "#f7f0df";
+const BUTTON_TEXT = { supported: "#f7f0df", unsupported: "#f0f0f0" };
 // both buttons that ask for the bank PIN open the same pad
 const OPEN_PIN_PAD: Command = { type: "bond-pouch" };
 
@@ -92,18 +93,19 @@ function drawButton(
 ): void {
   const { ctx, assets } = canvas;
   const rect = buttonRect(content, top);
+  const supported = command !== undefined;
+  const draw = (image: ImageBitmap, x: number, y: number) =>
+    supported ? ctx.drawImage(image, x, y) : drawGray(ctx, image, x, y);
   ctx.save();
-  if (command === undefined) {
-    ctx.globalAlpha = UNSUPPORTED.alpha;
-    ctx.filter = UNSUPPORTED.filter;
-  }
-  ctx.drawImage(assets.sprites.get(SPRITES.button)!, rect.x + BUTTON.backingInset, rect.y + BUTTON.backingInset);
+  ctx.globalAlpha = supported ? 1 : UNSUPPORTED_ALPHA;
+  draw(assets.sprites.get(SPRITES.button)!, rect.x + BUTTON.backingInset, rect.y + BUTTON.backingInset);
   const image = assets.sprites.get(icon)!;
-  ctx.drawImage(image, rect.x + BUTTON.iconInset, rect.y + BUTTON.iconTop);
-  ctx.drawImage(image, rect.x + rect.width - BUTTON.iconInset - image.width, rect.y + BUTTON.iconTop);
+  draw(image, rect.x + BUTTON.iconInset, rect.y + BUTTON.iconTop);
+  draw(image, rect.x + rect.width - BUTTON.iconInset - image.width, rect.y + BUTTON.iconTop);
   const font = assets.fonts.plain11;
   const x = rect.x + ((rect.width - font.width(label)) >> 1);
-  font.draw(ctx, [{ text: label, color: BUTTON_TEXT }], { x, y: font.middleBaseline(rect.y, rect.height) }, true);
+  const color = supported ? BUTTON_TEXT.supported : BUTTON_TEXT.unsupported;
+  font.draw(ctx, [{ text: label, color }], { x, y: font.middleBaseline(rect.y, rect.height) }, true);
   ctx.restore();
 }
 

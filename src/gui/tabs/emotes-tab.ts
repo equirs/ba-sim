@@ -2,7 +2,8 @@ import type { Point } from "../../render/camera";
 import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { EMOTES } from "./emote-list";
-import { UNSUPPORTED, type GuiCanvas } from "../gui-canvas";
+import type { GuiCanvas } from "../gui-canvas";
+import { drawGray, UNSUPPORTED_ALPHA } from "../unsupported";
 import { drawScrollbar } from "../scrollbar";
 import { SCROLLBAR_SPRITES } from "../sprites";
 
@@ -39,9 +40,14 @@ export function drawEmotesTab(canvas: GuiCanvas, content: Point, scrollY: number
   ctx.clip();
   EMOTES.forEach((emote, i) => {
     const supported = playsEmote(emote.name);
-    ctx.globalAlpha = supported ? 1 : UNSUPPORTED.alpha;
-    ctx.filter = supported ? "none" : UNSUPPORTED.filter;
-    ctx.drawImage(assets.sprites.get(emote.sprite)!, left + iconLeft(i), top + iconTop(i) - scrollY);
+    const icon = assets.sprites.get(emote.sprite)!;
+    const [x, y] = [left + iconLeft(i), top + iconTop(i) - scrollY];
+    ctx.globalAlpha = supported ? 1 : UNSUPPORTED_ALPHA;
+    if (supported) {
+      ctx.drawImage(icon, x, y);
+    } else {
+      drawGray(ctx, icon, x, y);
+    }
   });
   ctx.restore();
   const place = { x: content.x + SCROLLBAR.x, y: content.y + SCROLLBAR.y, height: SCROLLBAR.height };

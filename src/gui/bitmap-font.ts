@@ -144,8 +144,8 @@ export class BitmapFont implements GuiFont {
   }
 }
 
-// the image's pixels, read once from a canvas
-function pixels(image: ImageBitmap): ImageData {
+/** Returns the image's pixels, read from a canvas. */
+export function pixels(image: ImageBitmap): ImageData {
   const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(image, 0, 0);
   return ctx.getImageData(0, 0, image.width, image.height);
