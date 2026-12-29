@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 import requireYieldStar from "./eslint-rules/require-yield-star.js";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "dev", "public/api"] },
+  { ignores: ["dist", "coverage", "dev", "internal", "public/api"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

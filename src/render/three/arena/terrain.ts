@@ -15,7 +15,7 @@ const RAY_STEP = 0.25;
 const RAY_REACH = 200;
 const REFINE_STEPS = 8;
 
-/** The terrain dev/cache-export wrote for a region, in fine units (128 a tile) where lower heights are higher up. */
+/** The terrain internal/art-tools/cache-export wrote for a region, in fine units (128 a tile) where lower heights are higher up. */
 export interface TerrainExport {
   readonly region: number;
   /** Corner heights by plane, x and y, 65 a side so the last tiles have north and east corners. */

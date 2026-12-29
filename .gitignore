@@ -9,6 +9,9 @@ coverage
 # local debugging tools, e.g. log checks against RuneLite logs
 /dev/
 
+# the art, its deploy setup and private notes, which have their own private repo
+/internal/
+
 # Claude Code settings, which stay local
 /.claude/
 

@@ -1,9 +1,9 @@
 import { LoadProgress } from "./load-progress";
 
-// where the game's exported art is served from: VITE_ASSET_URL when set, else the dev server's local dev/ folder. A
-// build without either has no game art, so the page draws its plain stand-ins
+// where the game's exported art is served from: VITE_ASSET_URL when set, else the dev server's local internal/art/
+// folder. A build without either has no game art, so the page draws its plain stand-ins
 const configured: string | undefined = import.meta.env.VITE_ASSET_URL;
-const BASE_URL = configured || (import.meta.env.DEV ? "dev" : null);
+const BASE_URL = configured || (import.meta.env.DEV ? "internal/art" : null);
 
 /** Whether this build has a place to load the game's art from. */
 export const HAS_CLIENT_FILES = BASE_URL !== null;

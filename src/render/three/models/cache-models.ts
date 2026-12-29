@@ -124,7 +124,7 @@ export type ModelLoader = (files: readonly string[]) => Promise<LoadedModel | nu
 const MAX_TEXTURE_LIGHT = 127;
 
 /**
- * Loads the models and animations dev/cache-export wrote from the local game cache, in colors at the client's brightness
+ * Loads the models and animations internal/art-tools/cache-export wrote from the local game cache, in colors at the client's brightness
  * setting. Anything missing falls back to stand-in shapes, or a still model.
  */
 export async function loadCacheModels(
