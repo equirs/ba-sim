@@ -16,6 +16,12 @@ export function openPinPad(game: Game, player: Player): void {
   player.pinPadOpenedOn = game.ticks;
 }
 
+/** Opens the pad again as a wrong PIN's stall ends. The player can't move or act until it closes. */
+export function reopenPinPad(game: Game, player: Player): void {
+  openPinPad(game, player);
+  player.heldByPinPad = true;
+}
+
 /**
  * Returns the stall a PIN entered now starts, which needs the pad shown since an earlier tick. Every PIN is wrong, since
  * the sim has none.
@@ -29,14 +35,14 @@ export function submitPin(game: Game, player: Player): void {
   if (!takesPin(game, player)) {
     return;
   }
-  player.pinPadOpenedOn = null;
+  player.closePinPad();
   player.wrongPins++;
 }
 
 /** Closes the pad for a click, unless it's one the pad takes. The client drops clicks while the player is busy. */
 export function closePinPad(player: Player): void {
   if (player.activity === null) {
-    player.pinPadOpenedOn = null;
+    player.closePinPad();
   }
 }
 

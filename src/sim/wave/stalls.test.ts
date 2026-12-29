@@ -53,7 +53,7 @@ describe("stalls", () => {
     expect(firstCallChangeAfter("herblore-cape", { walkingTo: WALK_TARGET })).toBe(waveTick(39.6));
   });
 
-  it("hold the player in place, then drop their destination unless the stall keeps it", () => {
+  it("stop the player unless the stall keeps their destination", () => {
     const positionsAfter = (stall: StallName) => {
       const { game } = testGame();
       const input = new InputQueue();
@@ -62,12 +62,14 @@ describe("stalls", () => {
       game.tick();
       pushStall(input, main, stall);
       game.tick();
-      const held = main.position;
+      const next = main.position;
       tickTo(game, 20);
-      return [held, main.position];
+      return [next, main.position];
     };
     expect(positionsAfter("herblore-cape")).toEqual([tile(26, 46), tile(26, 46)]);
-    expect(positionsAfter("mind-shield")).toEqual([tile(26, 46), WALK_TARGET]);
+    expect(positionsAfter("commorb")).toEqual([tile(26, 46), tile(26, 46)]);
+    expect(positionsAfter("mind-shield")).toEqual([tile(28, 46), WALK_TARGET]);
+    expect(positionsAfter("nuffs-study")).toEqual([tile(28, 46), WALK_TARGET]);
   });
 
   it("drop clicks during the stall, unlike the zombie hand emote", () => {

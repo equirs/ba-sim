@@ -1,11 +1,11 @@
 import { type BufferGeometry, Group, Mesh } from "three";
 import type { Game, Role } from "../../../sim/game";
 import type { ActorStacks } from "../../actor-stacks";
-import type { Point } from "../../camera";
 import type { Player } from "../../../sim/player/player";
 import { type ActionAnimation, showsWithCape } from "../../../sim/player/appearance";
 import { interactionActor } from "../../../sim/commands/target-tiles";
-import { actorAlong, positionAlong } from "../../motion/interpolate";
+import { actorAlong } from "../../motion/interpolate";
+import { playerMotion, type PlayerMotion } from "../../motion/player-motion";
 import { PALETTE } from "../../palette";
 import { AttackerLoadouts, BODY_ACTIONS } from "./attacker-loadouts";
 import { LazyModels, type GearModel, type LoadState } from "../models/lazy-models";
@@ -20,7 +20,7 @@ import {
   type ModelLoader,
 } from "../models/cache-models";
 import type { Clickable } from "../clickbox";
-import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
+import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { AlchGraphics } from "../effects/alch-graphics";
 import { drawInClientOrder, prioritiesOf } from "../models/face-order";
 import type { Animator, ModelAnimations } from "../models/model-animations";
@@ -113,17 +113,16 @@ export class Players {
       [mesh, hammer].forEach((part) => part !== null && setOpacity(part, stacks.opacity(player)));
       bodies.set(player, mesh);
       clickables.push({ mesh, target: { kind: "player", index }, lines: stacks.lines(player) });
-      const steps = player.stepsThisTick;
-      const at = positionAlong(player.previousPosition, steps, progress);
-      mesh.position.copy(terrain.underActor(at, PLAYER_LIFT));
-      const turn = this.turning.update(player, turnGoal(game, player, at, progress), game.ticks + progress);
+      const motion = playerMotion(player, game.ticks, progress);
+      mesh.position.copy(terrain.underActor(motion.at, PLAYER_LIFT));
+      const turn = this.turning.update(player, turnGoal(game, player, motion, progress), game.ticks + progress);
       mesh.rotation.y = turn.radians;
       if (hammer !== null) {
         hammer.visible = game.options.hammerEquipped;
       }
       const clips = worn.animations?.clips;
       if (clips !== undefined) {
-        const pose = this.poses.player(game.ticks + progress, player, clips, turn);
+        const pose = this.poses.player(game.ticks + progress, player, clips, { ...turn, pace: motion.pace });
         [mesh, hammer].forEach((part) => part !== null && this.animators.get(part)?.show(pose));
       }
     }
@@ -220,14 +219,14 @@ export class Players {
 }
 
 // the tile the player turned to face, else who they walk to use an item on, else the way they step
-function turnGoal(game: Game, player: Player, at: Point, progress: number): TurnGoal {
-  const { interaction, previousPosition, stepsThisTick } = player;
+function turnGoal(game: Game, player: Player, { at, step }: PlayerMotion, progress: number): TurnGoal {
+  const { interaction } = player;
   const { facing } = player.appearance;
   const actor = interaction === null ? null : interactionActor(game, interaction);
   return {
     at,
-    faceTile: facing === null ? null : { x: facing.x + 0.5, y: facing.y + 0.5 },
+    faceTile: facing === null || step !== null ? null : { x: facing.x + 0.5, y: facing.y + 0.5 },
     faceActor: actor === null ? null : actorAlong(actor, progress),
-    step: stepAt(previousPosition, stepsThisTick, progress),
+    step,
   };
 }

@@ -221,6 +221,8 @@ Times are seconds into the wave unless they say ticks.
 - `DEFAULT_PRETYPED_WRONG_PINS`: The wrong PINs a main types before the wave unless set, so the next is the 3rd, the
   standard stall (player report)
 - `openPinPad`: It doesn't hold the wave's checks (player report)
+- `reopenPinPad`: the pad opened again on the last tick of a 2x and a 3x stall, 20 and 30 ticks after the PIN. The player
+  walked on, or got the ladder's dialog, the tick after they closed it (logs, 2026-12-29)
 
 ### src/sim/items/book-of-egg.ts
 
@@ -404,6 +406,15 @@ Times are seconds into the wave unless they say ticks.
 - `REPAIR_TICKS`: some are still unconfirmed guesses, pending in-game logs
 - `REPAIR_TICKS`: while a trap is being repaired, clicks are dropped, as seen in game
 
+### src/sim/player/standstill.ts
+
+- `standsStill`: most shrinks and Studies clicked mid-walk with nothing due never paused, with or without Space. A pause
+  started on the tick of a poisoning, a tick before a call change (2 shrinks), or with a ranger's arrow in flight (one from
+  the tick it was fired). It ended on the last frozen tick, even with Space held. A Study walked on through a spawn check
+  (logs, 2026-12-26 and 2026-12-29).
+- Not modeled: 2 shrinks, a Study and a 2x wrong PIN paused with nothing found due until their interface closed. Others
+  walked on with theirs open.
+
 ### src/sim/wave/chat.ts
 
 - `chat`: One message a tick is the sim's own limit, to keep players realistic. The game lets several
@@ -464,6 +475,9 @@ Times are seconds into the wave unless they say ticks.
 - `COMBAT_BLOCK_TICKS`: a cape was refused through +15 after the last penance hit, 0s included, and worked on +16,
   twice. The commorb was refused at +1 to +6 and worked at +9, a stroke did nothing at +4 to +7 and worked from +8
   (in-game test, 2026-12-24). The Uri emote was refused through +15 and worked on +16 (2026-12-26).
+- `keepsDestination`: the shrink, Nuff's, mind shield and wrong PINs keep it and the commorb clears it, 4 of 4 (logs,
+  2026-12-26 and 2026-12-29). A ladder clicked before a 3x wrong PIN still opened its dialog once the stall was over and the
+  pad closed.
 - `applyStall`: a cape clicked while moving starts its animation a tick after the click (in-game test, 2026-12-24)
 
 ### src/sim/waves.ts
@@ -1084,6 +1098,12 @@ the code doesn't show.
 ### src/render/motion/ground-stacks.ts
 
 - `pileLayers`: The top (0) is the priciest kind (the oldest of ties), then come the next two kinds (client `ar.en`).
+
+### src/render/motion/player-motion.ts
+
+- `HOLD_TICKS`, `WALKED_TILE_TICKS`, `RUN_TILE_TICKS`: the client holds a moving model during the shrink's animation
+  (6525), then moves it at top speed until it catches up (decompiled client). The model's tiles match 8 shrinks logged
+  mid-walk, besides one where a hit's animation replaced the shrink's (logs, 2026-12-26).
 
 ### src/render/motion/projectiles.ts
 

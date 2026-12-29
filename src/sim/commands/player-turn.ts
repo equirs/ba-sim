@@ -14,7 +14,8 @@ import type { Game, Participant } from "../game";
 import { healAfterMove, landsBeforeClicks, tryInteract } from "./interactions";
 import { tickBones } from "../items/jogre-bones";
 import { notePhasing } from "../player/phasing";
-import type { Player } from "../player/player";
+import type { Activity, Player } from "../player/player";
+import { standsStill } from "../player/standstill";
 import {
   hasDiaryEmoteRoom,
   NO_DIARY_EMOTE_ROOM,
@@ -169,15 +170,13 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
   if (player.activity !== null) {
     // a busy player ignores everything but the run toggle and examines
     commands.filter((command) => ruleOf(command).whileBusy === true).forEach((command) => applyCommand(click, command));
-    if (game.ticks >= player.activity.finishesOn) {
-      finishActivity(game, player);
-    }
+    continueActivity(game, player, player.activity);
     return;
   }
   // a walk or action clicked on the tick another landed is lost
   const kept = landed ? commands.filter((command) => !isMove(command)) : commands;
   kept.forEach((command) => applyCommand(click, command));
-  if (player.holdForStall()) {
+  if (player.holdForStall() || player.heldByPinPad) {
     return;
   }
   tryInteract(game, player);
@@ -186,10 +185,21 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
   }
 }
 
+// moves a player whose stall lets them walk, and finishes the activity on its last tick
+function continueActivity(game: Game, player: Player, activity: Activity): void {
+  if (!standsStill(game, player, game.ticks)) {
+    movePlayer(game, player);
+  }
+  if (game.ticks >= activity.finishesOn) {
+    finishActivity(game, player);
+  }
+}
+
 // lands an action that comes before the tick's clicks, and returns whether one landed
 function landPending(game: Game, player: Player): boolean {
   const pending = player.interaction;
-  if (player.activity !== null || player.stallTicks > 0 || !landsBeforeClicks(game, player)) {
+  const held = player.activity !== null || player.stallTicks > 0 || player.heldByPinPad;
+  if (held || !landsBeforeClicks(game, player)) {
     return false;
   }
   tryInteract(game, player);

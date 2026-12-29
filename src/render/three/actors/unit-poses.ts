@@ -7,22 +7,23 @@ import type { Clip, ClipName, Pose } from "../models/model-animations";
 const TICK_SECONDS = 0.6;
 const STILL: ActorTurn = { radians: 0, turning: false, walkClip: null };
 
+/** A player's turn, and the tiles their model moves a tick where that isn't the steps they took. */
+export interface PlayerTurn extends ActorTurn {
+  readonly pace?: number;
+}
+
 // penance have no sidestep or turn animations, so the client shows their walk for those too
 function npcClip({ turning, walkClip }: ActorTurn): ClipName {
   return walkClip !== null || turning ? "walk" : "stand";
 }
 
-function playerClip(
-  step: ClipName | null,
-  running: boolean,
-  turning: boolean,
-  clips: Partial<Record<ClipName, Clip>>,
-): ClipName {
-  if (step === null) {
-    return turning && clips.turn !== undefined ? "turn" : "stand";
+function playerClip(turn: ActorTurn, pace: number, clips: Partial<Record<ClipName, Clip>>): ClipName {
+  if (pace === 0) {
+    return turn.turning && clips.turn !== undefined ? "turn" : "stand";
   }
+  const step = turn.walkClip ?? "walk";
   if (step === "walk") {
-    return running ? "run" : "walk";
+    return pace > 1 ? "run" : "walk";
   }
   return clips[step] === undefined ? "walk" : step;
 }
@@ -35,7 +36,7 @@ export class UnitPoses {
    * Returns a dead player's death animation, or the player's action animation at a time in ticks while it plays, else a
    * pose for how far they moved this tick and the way they face. A player who runs forward runs, and any other step shows the walk's sidestep or backstep.
    */
-  player(ticks: number, player: Player, clips: Partial<Record<ClipName, Clip>>, turn: ActorTurn = STILL): Pose {
+  player(ticks: number, player: Player, clips: Partial<Record<ClipName, Clip>>, turn: PlayerTurn = STILL): Pose {
     const now = ticks * TICK_SECONDS;
     const { diedOn } = player.health;
     if (diedOn !== null) {
@@ -43,9 +44,8 @@ export class UnitPoses {
     }
     const action = player.appearance.animation;
     const clip = action === null ? undefined : clips[action.kind];
-    const running = player.stepsThisTick.length > 1;
-    const step = player.stepsThisTick.length === 0 ? null : (turn.walkClip ?? "walk");
-    const movement = this.moving(player, playerClip(step, running, turn.turning, clips), now);
+    const { pace = player.stepsThisTick.length } = turn;
+    const movement = this.moving(player, playerClip(turn, pace, clips), now);
     const seconds = action === null ? 0 : now - action.tick * TICK_SECONDS;
     if (action !== null && clip !== undefined && seconds >= 0 && seconds < clip.seconds) {
       return clip.blends === undefined

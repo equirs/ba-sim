@@ -74,6 +74,8 @@ export class Player {
   rockDialog: OpenRockDialog | null = null;
   /** The tick the bank PIN pad opened, or null while it's closed. */
   pinPadOpenedOn: number | null = null;
+  /** Whether the open pad is the one a wrong PIN's stall opens again as it ends, which holds the player in place. */
+  heldByPinPad = false;
   /** The wrong PINs entered in a row, before the wave or in it, which lengthen the stall each one starts. */
   wrongPins: number;
   /** Whether a click this tick set the interaction. */
@@ -141,7 +143,12 @@ export class Player {
   /** Closes Nuff's certificate and the PIN pad, as an interface the scroller's queue opens does. */
   closeMainModals(): void {
     this.nuffsInterface = null;
+    this.closePinPad();
+  }
+
+  closePinPad(): void {
     this.pinPadOpenedOn = null;
+    this.heldByPinPad = false;
   }
 
   stop(): void {

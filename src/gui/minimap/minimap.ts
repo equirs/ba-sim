@@ -1,5 +1,5 @@
 import type { Point } from "../../render/camera";
-import { positionAlong } from "../../render/motion/interpolate";
+import { playerMotion } from "../../render/motion/player-motion";
 import { placeRunners } from "../../render/motion/runner-placement";
 import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
@@ -149,9 +149,9 @@ export class Minimap {
       return;
     }
     const { ctx, assets, view } = canvas;
-    const { player } = frame;
+    const { game, player } = frame;
     // drawn positions are at tile centers
-    const center = positionAlong(player.previousPosition, player.stepsThisTick, frame.progress);
+    const center = playerMotion(player, game.ticks, frame.progress).at;
     this.shown = { center, yaw: frame.yaw };
     const maskSprite = assets.sprites.get(SPRITES.minimapMask)!;
     this.mask ??= pixels(maskSprite);
@@ -197,7 +197,7 @@ export class Minimap {
       .filter(({ player }) => player !== you)
       .forEach(({ player }) => {
         ctx.globalAlpha = opacity(player.position);
-        onMap(positionAlong(player.previousPosition, player.stepsThisTick, progress), dots[DOTS.player]!);
+        onMap(playerMotion(player, game.ticks, progress).at, dots[DOTS.player]!);
       });
     ctx.globalAlpha = 1;
     if (destination !== null) {

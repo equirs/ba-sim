@@ -48,6 +48,15 @@ export class PlayerHealth {
     return this.combatHitOn !== null && tick < this.combatHitOn + within;
   }
 
+  /**
+   * Returns whether a stall started on `since` holds a hit or poisoning on the tick, now or later. It holds a ranged
+   * attack from the tick it's fired.
+   */
+  holdsHit(since: number, tick: number): boolean {
+    const struck = (this.hits.at(-1)?.tick ?? -1) >= since || this.poison.sprayedOn >= since;
+    return struck || this.pending.some(({ rangedFiredOn, landsOn }) => rangedFiredOn !== undefined || landsOn <= tick);
+  }
+
   /** Returns whether a ranged attack is still on its way to the player after the tick. */
   shotInFlight(tick: number): boolean {
     return this.pending.some(({ rangedFiredOn, landsOn }) => rangedFiredOn !== undefined && landsOn > tick);

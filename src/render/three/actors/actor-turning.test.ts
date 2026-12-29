@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../../../sim/tile";
-import { ActorTurning, angleToward, stepAngle, stepAt, walkClipFor } from "./actor-turning";
+import { ActorTurning, angleToward, stepAngle, walkClipFor } from "./actor-turning";
+import { stepAt } from "../../motion/interpolate";
 
 const AT = { x: 10.5, y: 10.5 };
 const EAST = { from: tile(10, 10), to: tile(11, 10) };

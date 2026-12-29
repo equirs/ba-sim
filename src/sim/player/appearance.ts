@@ -1,5 +1,6 @@
 import type { GearKind, StallShield } from "../items/items";
 import { sameTile, type Tile } from "../tile";
+import { addSteps, type HeldWalk } from "./held-walk";
 
 /**
  * An action animation, which teammates see too. A reach is a pickup from an adjacent tile. A Skill Cape emote keeps the
@@ -26,8 +27,9 @@ export type ActionAnimation =
   | "attack"
   | "spec";
 
-// the client plays these over the player's movement, so a step doesn't end them
-const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch"]);
+// a step doesn't end these. The client plays an alch over the player's movement, and holds the model for the shrink
+const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch", "shrink"]);
+const HOLDS_MODEL: ActionAnimation = "shrink";
 
 /**
  * Returns whether the animation shows with the cape worn: any but a Skill Cape emote, which shows only while its own cape
@@ -35,6 +37,12 @@ const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "h
  */
 export function showsWithCape(animation: PlayerAnimation, worn: GearKind | undefined): boolean {
   return animation.kind !== "skillcape" || animation.cape === worn;
+}
+
+interface MovedPlayer {
+  readonly previousPosition: Tile;
+  readonly position: Tile;
+  readonly stepsThisTick: readonly Tile[];
 }
 
 /** What the server shows other clients of a player besides their tile and gear. The game's rules never read it. */
@@ -45,6 +53,8 @@ export class PlayerAppearance {
   graphic: { readonly shield: StallShield; readonly tick: number } | null = null;
   /** The tile the player turned to face since their last step, if any. */
   facing: Tile | null = null;
+  /** The steps the player's model has yet to catch up on since an animation held it, if any. */
+  heldWalk: HeldWalk | null = null;
   private faceRequest: Tile | null = null;
 
   /** Starts an action animation on the tick. */
@@ -74,8 +84,22 @@ export class PlayerAppearance {
     }
   }
 
-  /** Turns to the requested tile if the player stood still this tick, or forgets the last turn if they stepped. */
-  settleFacing({ position, stepsThisTick }: { position: Tile; stepsThisTick: readonly Tile[] }): void {
+  /** Settles the player's turn and their model's walk after they moved. */
+  endTick(player: MovedPlayer, tick: number): void {
+    this.settleFacing(player);
+    this.trackHeldWalk(player, tick);
+  }
+
+  // adds the tick's steps to the ones the model has to catch up on, starting on the tick an animation holds it
+  private trackHeldWalk({ previousPosition, stepsThisTick }: MovedPlayer, tick: number): void {
+    if (this.animation?.kind === HOLDS_MODEL && this.animation.tick === tick) {
+      this.heldWalk = { startedOn: tick, from: previousPosition, steps: [] };
+    }
+    this.heldWalk = this.heldWalk === null ? null : addSteps(this.heldWalk, stepsThisTick);
+  }
+
+  // turns to the requested tile if the player stood still this tick, or forgets the last turn if they stepped
+  private settleFacing({ position, stepsThisTick }: MovedPlayer): void {
     if (stepsThisTick.length > 0) {
       this.facing = null;
     } else if (this.faceRequest !== null) {

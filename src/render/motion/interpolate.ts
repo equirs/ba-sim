@@ -8,6 +8,12 @@ export interface MovingActor {
   readonly stepsThisTick?: readonly Tile[];
 }
 
+/** A step from one tile to the next. */
+export interface Step {
+  readonly from: Tile;
+  readonly to: Tile;
+}
+
 /** Returns this tick's steps of an actor. */
 export function actorSteps({ position, previousPosition, stepsThisTick }: MovingActor): readonly Tile[] {
   const moved = position.x !== previousPosition.x || position.y !== previousPosition.y;
@@ -36,4 +42,13 @@ export function positionAlong(start: Tile, steps: readonly Tile[], progress: num
     x: from.x + 0.5 + (to.x - from.x) * fraction,
     y: from.y + 0.5 + (to.y - from.y) * fraction,
   };
+}
+
+/** Returns the step an actor is taking partway through the tick, with up to two steps a tick. */
+export function stepAt(start: Tile, steps: readonly Tile[], progress: number): Step | null {
+  if (steps.length === 0) {
+    return null;
+  }
+  const index = Math.min(Math.floor(progress * steps.length), steps.length - 1);
+  return { from: index === 0 ? start : steps[index - 1]!, to: steps[index]! };
 }

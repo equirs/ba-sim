@@ -3,9 +3,9 @@ import { isStallShield, type GearKind, type ItemKind, type StallItem, type Stall
 import type { CollisionMap } from "../map/collision-map";
 import type { Game } from "../game";
 import { rockStall } from "./pet-rock";
-import { pinStall } from "./bank-pin";
+import { pinStall, reopenPinPad } from "./bank-pin";
 import type { Player } from "../player/player";
-import type { StallName } from "../wave/stalls";
+import { STALLS, type StallName } from "../wave/stalls";
 import { tile } from "../tile";
 
 /** A stall item's own option and the stall it starts. */
@@ -64,8 +64,11 @@ export function startStall(game: Game, player: Player, stall: StallName): void {
   }
 }
 
-/** Posts the message a stall shows once it ends, e.g. the commorb's. */
+/** Posts the message a stall shows once it ends, e.g. the commorb's, and opens a wrong PIN's pad again. */
 export function finishStall(game: Game, player: Player, stall: StallName): void {
+  if (STALLS[stall]?.reopensPinPad) {
+    reopenPinPad(game, player);
+  }
   const text = STALL_MESSAGES[stall]?.end;
   if (text !== undefined) {
     game.message(text, player);

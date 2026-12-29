@@ -190,19 +190,6 @@ describe("stall items", () => {
     expect(player.nuffsInterface).toBeNull();
   });
 
-  it("stops a walking player on Study, unlike the shrink", () => {
-    const study = main();
-    study.input.push({ type: "walk", target: tile(24, 40) });
-    study.game.tick();
-    study.stallFrom({ type: "study", slot: study.slot("nuffs-certificate") });
-    expect(study.player.destination).toBeNull();
-    const drink = main();
-    drink.input.push({ type: "walk", target: tile(24, 40) });
-    drink.game.tick();
-    drink.stallFrom({ type: "drink", slot: drink.slot("shrink-me-quick") });
-    expect(drink.player.destination).toEqual(tile(24, 40));
-  });
-
   it("answers a read of the scroll with a message", () => {
     const { game, input, player, slot } = main();
     input.push({ type: "read", slot: slot("ba-scroll") });

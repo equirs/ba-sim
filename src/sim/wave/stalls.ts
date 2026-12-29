@@ -15,8 +15,10 @@ export const EMOTE_BLOCK_TICKS = COMBAT_BLOCK_TICKS.emote;
  * length (`STALL_TICKS`), since nothing breaks it.
  */
 export interface Stall {
-  /** Whether the player walks on to their destination afterward. */
+  /** Whether the player keeps walking to their destination, though the ticks' clicks are lost. */
   readonly keepsDestination?: true;
+  /** Whether the bank PIN pad opens again on the stall's last tick. */
+  readonly reopensPinPad?: true;
   /** Which combat timer blocks it, if any. Skillcapes use the emotes' one. */
   readonly outOfCombat?: keyof typeof COMBAT_BLOCK_TICKS;
   /** Whether the player turns to face south, as the diary cape's emote makes them. */
@@ -30,8 +32,9 @@ export const STALLS: Readonly<Partial<Record<StallName, Stall>>> = {
   "achievement-cape": { facesSouth: true },
   "mind-shield": { keepsDestination: true },
   "elemental-shield": { keepsDestination: true },
-  commorb: { keepsDestination: true, outOfCombat: "item", animation: "scan" },
+  commorb: { outOfCombat: "item", animation: "scan" },
   shrink: { keepsDestination: true, animation: "shrink" },
+  "nuffs-study": { keepsDestination: true },
   "book-of-egg": { animation: "preach" },
   "uri-emote": { animation: "uri", outOfCombat: "emote" },
   // the pet rock's options and the bank PIN open an interface first
@@ -39,8 +42,8 @@ export const STALLS: Readonly<Partial<Record<StallName, Stall>>> = {
   "stay-rock": { outOfCombat: "item", animation: "stay" },
   "stroke-rock": { outOfCombat: "item", animation: "stroke" },
   // after a bank pin stall, enter the pin correctly and relog to reset the counter and avoid a 10 minute lock
-  "wrong-pin-2x": { keepsDestination: true },
-  "wrong-pin-3x": { keepsDestination: true },
+  "wrong-pin-2x": { keepsDestination: true, reopensPinPad: true },
+  "wrong-pin-3x": { keepsDestination: true, reopensPinPad: true },
 };
 
 /** Returns the ticks after a combat hit that refuse the stall, or 0 if combat doesn't. */

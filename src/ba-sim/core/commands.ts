@@ -214,14 +214,14 @@ export type Command =
   /**
    * Drinks a potion dose or the shrink-me-quick. Divine potions cost 10 hitpoints and last for the rest of the wave:
    * super combat boosts attack, strength and defence, and ranging boosts ranged. The shrink-me-quick stalls for 3 ticks
-   * and keeps the player's path.
+   * and keeps the player walking, unless a hit, poisoning or call change comes due.
    */
   | { readonly type: "drink"; readonly slot: number }
-  /** Studies Nuff's certificate, which stalls for 2 ticks and keeps the player's path. */
+  /** Studies Nuff's certificate, which stalls for 2 ticks and keeps the player walking as the shrink-me-quick does. */
   | { readonly type: "study"; readonly slot: number }
   /** Preaches from the Book of Egg, which stalls for 6 ticks and stops the player. */
   | { readonly type: "preach"; readonly slot: number }
-  /** Scans with the commorb v2, which stalls for 2 ticks and keeps the player's path. Combat refuses it. */
+  /** Scans with the commorb v2, which stalls for 2 ticks and stops the player. Combat refuses it. */
   | { readonly type: "scan"; readonly slot: number }
   /** Interacts with the pet rock, which opens its options menu, the scroller's open interface. */
   | { readonly type: "pet-rock"; readonly slot: number }
@@ -236,7 +236,8 @@ export type Command =
   | { readonly type: "bond-pouch" }
   /**
    * Enters a 4-digit PIN on the open bank PIN pad, which closes it. Every PIN is wrong: the 2nd in a row stalls for 20
-   * ticks and the 3rd for 30, each keeping the player's path.
+   * ticks and the 3rd for 30, each keeping the player's path. The pad opens again as the stall ends, and the player can't
+   * move or act until a click closes it, e.g. a walk or `close-interface`.
    */
   | { readonly type: "enter-pin"; readonly pin: string }
   /**

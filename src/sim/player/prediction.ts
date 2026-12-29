@@ -2,6 +2,7 @@ import type { Command } from "../commands/commands";
 import type { Game } from "../game";
 import { interactionPath } from "../commands/target-tiles";
 import { Player } from "./player";
+import { standsStill } from "./standstill";
 import type { Tile } from "../tile";
 import { freezeTicks } from "../wave/stalls";
 import { EMOTE_STALL_TICKS } from "../timings";
@@ -25,8 +26,7 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   const ghost = new Player(player.position);
   ghost.running = player.running;
   ghost.pathRunning = player.pathRunning;
-  // a busy player stays put through the tick their activity finishes
-  ghost.stallTicks = player.activity === null ? player.stallTicks : player.activity.finishesOn - game.ticks;
+  ghost.stallTicks = player.stallTicks;
   ghost.follow([...player.path]);
   if (player.activity === null) {
     // the player's steps are last tick's until the next tick begins
@@ -38,7 +38,7 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   const steps: Tile[] = [];
   for (let tick = 0; tick < MAX_TICKS && ghost.destination !== null; tick++) {
     ghost.stepsThisTick = [];
-    if (!ghost.holdForStall()) {
+    if (!standsStill(game, player, game.ticks + 1 + tick) && !ghost.holdForStall()) {
       ghost.move(game.map);
     }
     landings.push(ghost.position);

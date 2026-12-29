@@ -11,6 +11,8 @@ const FIRST_HIT_DELAY = 31;
 export class PlayerPoison {
   private severity = 0;
   private nextHitOn = 0;
+  /** The tick the player was last sprayed, or -1 before the first. */
+  sprayedOn = -1;
 
   get active(): boolean {
     return this.severity > 0;
@@ -22,6 +24,7 @@ export class PlayerPoison {
       this.nextHitOn = tick + FIRST_HIT_DELAY;
     }
     this.severity = Math.max(this.severity, severity);
+    this.sprayedOn = tick;
   }
 
   cure(): void {

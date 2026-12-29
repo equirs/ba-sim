@@ -52,6 +52,11 @@ export class WaveSchedule {
     return this.isStalled(tick) || this.interfaces.holding;
   }
 
+  /** Returns whether the current stall holds a call change on the tick, now or later. It holds one from the tick before. */
+  holdsCallChange(tick: number): boolean {
+    return this.isStalled(tick) && tick >= this.timerCallChange(this.stallStart - 1) - 1;
+  }
+
   /** Returns the first tick of the current stall, or of a chain of stalls back to back. */
   get stallStartedOn(): number {
     return this.stallStart;

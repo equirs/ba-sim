@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import type { Command } from "../commands/commands";
 import type { GameOptions } from "../game-options";
+import { LADDER } from "../map/scenery";
 import { testGame } from "../test-game";
-import { tile } from "../tile";
+import { chebyshev, tile } from "../tile";
 
 function scroller(options: Partial<GameOptions> = { pretypedWrongPins: 0 }) {
   const { game } = testGame({ spawnHealers: false, spawnRunners: false, ...options });
@@ -55,5 +56,50 @@ describe("bank PIN", () => {
     expect(player.pinPadOpenedOn).toBeNull();
     click({ type: "enter-pin", pin: "1234" });
     expect(player.wrongPins).toBe(0);
+  });
+
+  // clicks an option that takes a walk, enters a wrong PIN, and plays through the stall it starts
+  const playStall = (pretypedWrongPins: number, command: Command, clickedOn = 1) => {
+    const main = scroller({ pretypedWrongPins });
+    while (main.game.ticks < clickedOn - 1) {
+      main.game.tick();
+    }
+    main.click(command);
+    expect(main.wrongPin()).toBe(pretypedWrongPins === 1 ? 20 : 30);
+    while (main.player.activity !== null) {
+      main.game.tick();
+    }
+    return main;
+  };
+
+  it.each([1, 2])("opens the pad again as the stall ends, after %i wrong PINs before it", (pretypedWrongPins) => {
+    const { game, player } = playStall(pretypedWrongPins, { type: "close-interface" });
+    expect(game.ticks).toBe(game.schedule.stallEndsOn);
+    expect(player.pinPadOpenedOn).toBe(game.ticks);
+  });
+
+  it("only climbs a ladder clicked before the PIN once the pad closes", () => {
+    const { game, player, click } = playStall(2, {
+      type: "interact",
+      target: { kind: "scenery", tile: LADDER.tile, op: "Climb-up" },
+    });
+    expect(chebyshev(player.position, LADDER.tile)).toBeLessThanOrEqual(2);
+    const before = game.messages.length;
+    click();
+    click();
+    expect(game.messages).toHaveLength(before);
+    click({ type: "close-interface" });
+    expect(game.messages.length).toBeGreaterThan(before);
+  });
+
+  it("holds a walk until the pad closes", () => {
+    // the stall holds the first call change, which stops them short
+    const { player, click } = playStall(2, { type: "walk", target: tile(36, 14) }, 42);
+    const stopped = player.position;
+    click();
+    expect(player.position).toEqual(stopped);
+    click({ type: "close-interface" });
+    expect(player.position).not.toEqual(stopped);
+    expect(player.heldByPinPad).toBe(false);
   });
 });

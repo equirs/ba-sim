@@ -1,5 +1,5 @@
-import type { Tile } from "../../../sim/tile";
 import type { Point } from "../../camera";
+import type { Step } from "../../motion/interpolate";
 import type { ClipName } from "../models/model-animations";
 
 // the client's angles run clockwise looking down from south (0), with 2048 to a full turn
@@ -24,7 +24,7 @@ export interface TurnGoal {
   /** The actor it is interacting with, at that actor's drawn position. */
   readonly faceActor?: Point | null;
   /** The tile step it is taking, if any. */
-  readonly step?: { readonly from: Tile; readonly to: Tile } | null;
+  readonly step?: Step | null;
 }
 
 /** An actor's turn this frame. */
@@ -106,7 +106,7 @@ function goalAngle({ at, faceTile, faceActor, step }: TurnGoal, current: number)
 }
 
 /** Returns the client's exact angle for a step, which its table of eight directions gives without rounding down. */
-export function stepAngle({ from, to }: { readonly from: Tile; readonly to: Tile }): number {
+export function stepAngle({ from, to }: Step): number {
   return Math.round(Math.atan2(from.x - to.x, from.y - to.y) * RADIANS_PER_ANGLE) & (FULL_TURN - 1);
 }
 
@@ -119,17 +119,4 @@ function stepTurn(state: TurnState): void {
   }
   state.rotation = (state.rotation + (gap > HALF_TURN ? -TURN_SPEED : TURN_SPEED)) & (FULL_TURN - 1);
   state.turning = true;
-}
-
-/** Returns the step an actor is taking partway through the tick, with up to two steps a tick. */
-export function stepAt(
-  start: Tile,
-  steps: readonly Tile[],
-  progress: number,
-): { readonly from: Tile; readonly to: Tile } | null {
-  if (steps.length === 0) {
-    return null;
-  }
-  const index = Math.min(Math.floor(progress * steps.length), steps.length - 1);
-  return { from: index === 0 ? start : steps[index - 1]!, to: steps[index]! };
 }

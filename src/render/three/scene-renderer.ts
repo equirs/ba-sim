@@ -8,7 +8,7 @@ import type { CollisionMap } from "../../sim/map/collision-map";
 import type { Player } from "../../sim/player/player";
 import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
-import { positionAlong } from "../motion/interpolate";
+import { playerMotion } from "../motion/player-motion";
 import { PALETTE } from "../palette";
 import type {
   ActorAnchor,
@@ -114,7 +114,7 @@ export class SceneRenderer implements GameView {
     const arena = this.showArena(game.map, game.region);
     arena.chunkLines.visible = showsChunkLines(this.options.chunkLines, game, player);
     const { terrain } = arena;
-    const at = positionAlong(player.previousPosition, player.stepsThisTick, progress);
+    const { at } = playerMotion(player, game.ticks, progress);
     const focus = this.orbit.follow(terrain.cameraFocus(at, this.orbit.focusHeight), seconds);
     this.camera.position.copy(this.orbit.positionFor(focus));
     // past straight down with the expanded pitch limit, a look-at would spin the view

@@ -302,7 +302,7 @@ export class Game {
       }
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
-    this.participants.forEach(({ player }) => player.appearance.settleFacing(player));
+    this.participants.forEach(({ player }) => player.appearance.endTick(player, this.ticks));
     if (this.waveEndTick === this.ticks) {
       this.walkingAtWaveEnd = walkingSeats(this.participants);
       record(this, "Wave", "ends", "wave");
