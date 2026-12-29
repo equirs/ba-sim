@@ -17,8 +17,7 @@ const ATTACK_INTERVAL = 4;
 // rangers stand at distance 6 or less and walk from 7
 const RANGER_RANGE = 6;
 
-// Picks a player in sight by the healers' rule, so a player on a cannon platform is never picked. With nobody in sight
-// it keeps chasing its target.
+// Picks a player in sight by the healers' rule. With nobody in sight it keeps chasing its target.
 function pickTarget(game: Game, npc: CombatNpc): void {
   if ((game.ticks - npc.spawnedOn) % RETARGET_INTERVAL !== 0 || game.ticks <= npc.spawnedOn) {
     return;
@@ -75,7 +74,7 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
 // fighters melee only from a side tile, like players
 function canAttack(game: Game, npc: CombatNpc, target: Tile): boolean {
   if (npc.kind === "ranger") {
-    return chebyshev(npc.position, target) <= RANGER_RANGE;
+    return chebyshev(npc.position, target) <= RANGER_RANGE && npcCanSee(game.map, npc.position, target);
   }
   return tilesNextTo(game.map, target).some((t) => sameTile(t, npc.position));
 }

@@ -300,8 +300,10 @@ Times are seconds into the wave unless they say ticks.
 
 - `RETARGET_INTERVAL`: logged holds on one target peak at exactly 10 ticks.
 - `RANGER_RANGE`: logged rangers stand at distance 6 or less and walk from 7
+- `canAttack`: a ranger only shoots a player in sight by the healers' rule. All 1,561 logged shots fit, 5 of them blocked
+  in the other direction. The 10 at a player on a cannon platform came from the south (player report, logs).
 - `pickTarget`: Picks a player in sight by the healers' rule, which logged picks without a hit fit (195 of 197,
-  2026-12-09), so a player on a cannon platform is never picked.
+  2026-12-09).
 - `pickTarget`: with nobody in sight it keeps its target (logs, 2026-12-26: two rangers kept theirs through a pick with
   nobody within 15 tiles)
 - idle walks roll like the healers' (logs, 2026-12-16: 0.149 of fighter and 0.122 of ranger idle ticks)

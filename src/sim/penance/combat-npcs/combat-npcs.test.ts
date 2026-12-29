@@ -68,6 +68,31 @@ describe("fighters and rangers", () => {
     expect(ranger.position).not.toEqual(position);
   });
 
+  describe("a ranger in range of a player on a cannon platform", () => {
+    const attacks = (from: ReturnType<typeof tile>, at: ReturnType<typeof tile>) => {
+      const { game, player } = waveWithFighters();
+      runTo(game, 10);
+      const ranger = game.combat.ranger.list[0]!;
+      ranger.position = from;
+      ranger.target = player;
+      player.position = at;
+      runTo(game, 15);
+      return ranger.attackedOn !== null && ranger.attackedOn > 10;
+    };
+
+    it("can't shoot over the walls", () => {
+      expect(attacks(tile(45, 33), tile(41, 33))).toBe(false);
+      expect(attacks(tile(35, 33), tile(39, 33))).toBe(false);
+      expect(attacks(tile(40, 38), tile(40, 35))).toBe(false);
+    });
+
+    it("shoots up the ramp from the south", () => {
+      expect(attacks(tile(40, 28), tile(40, 33))).toBe(true);
+      // open only in the direction from the player to the ranger
+      expect(attacks(tile(19, 29), tile(21, 32))).toBe(true);
+    });
+  });
+
   describe("a fighter on its target", () => {
     const aimed = (at: ReturnType<typeof tile>) => {
       const { game, player } = waveWithFighters();
