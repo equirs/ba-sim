@@ -1177,3 +1177,5 @@ the code doesn't show.
 
 - RuneLite's overlays take a press while they're managed, before the client does
 - as in the client, a spell cast on items opens the inventory (client script 2617)
+- `heldOption`: an item released before it drags runs the option its press found, wherever the pointer is (decompiled
+  client, in-game check).

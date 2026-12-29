@@ -16,7 +16,7 @@ export interface Press {
   readonly point: Point;
   readonly button: number;
   readonly shift: boolean;
-  /** In milliseconds, on the clock events use. */
+  /** In milliseconds, on the page's clock. */
   readonly time: number;
 }
 
@@ -34,6 +34,8 @@ export class ViewInput {
   readonly finder: PointOptions;
   // ctrl at the last press, which the page's own menu takes too
   private ctrl = false;
+  // the held item's left-click option, as the press found it
+  private heldOption: MenuOption | undefined;
 
   constructor(
     private readonly area: HTMLElement,
@@ -231,18 +233,19 @@ export class ViewInput {
   }
 
   // starts holding the inventory item under the point, whose click waits for the release as in the client
-  private holdItem({ point, time }: Press): boolean {
+  private holdItem({ point, shift, time }: Press): boolean {
     const { gui } = this.parts;
     const slot = gui.slotAt(point) ?? null;
     if (slot === null || this.parts.timeline.shownInventory[slot] === null) {
       return false;
     }
     gui.drag.press(slot, point, time);
+    this.heldOption = this.finder.at(point, shift)[0];
     return true;
   }
 
   /** Drops or clicks what the left button's press held. */
-  release({ point, button, shift, time }: Press): void {
+  release({ point, button, time }: Press): void {
     const { gui } = this.parts;
     if (button !== 0) {
       return;
@@ -262,16 +265,15 @@ export class ViewInput {
     if (result?.kind === "swap") {
       this.parts.timeline.push({ type: "swap", from: result.from, to: result.to });
     } else if (result?.kind === "click") {
-      this.clickItem(point, shift);
+      this.clickHeldItem();
     }
   }
 
-  // any click ends a selection, which the item clicked may then take up
-  private clickItem(point: Point, shift: boolean): void {
-    const top = this.finder.at(point, shift)[0];
+  // clicks the item pressed, wherever the release lands. Any click ends a selection, which the item may then take up
+  private clickHeldItem(): void {
     this.parts.selection.clear();
-    if (top !== undefined) {
-      this.choose(top);
+    if (this.heldOption !== undefined) {
+      this.choose(this.heldOption);
     }
   }
 
