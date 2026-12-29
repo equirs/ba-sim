@@ -1,8 +1,8 @@
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../../sim/player/scroll-order";
 import { isTextField, option, required } from "../dom";
 
-// the defender's slot, last in every order
-const DEFENDER_SLOT = "5";
+// the main attacker's slot, first in every order
+const MAIN_SLOT = "1";
 
 // Ctrl with these keys moves the pick by one slot
 const SLOT_STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
@@ -46,7 +46,7 @@ export class SeatSelect {
   show(order: ScrollOrder): void {
     const picked = this.select.value;
     this.select.replaceChildren(...seatsOf(order).map((seat, i) => option(String(i + 1), seatLabel(order, seat))));
-    this.select.value = ["1", "2", "3", "4", "5"].includes(picked) ? picked : DEFENDER_SLOT;
+    this.select.value = ["1", "2", "3", "4", "5"].includes(picked) ? picked : MAIN_SLOT;
   }
 
   onChange(listener: () => void): void {

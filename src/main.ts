@@ -61,10 +61,12 @@ import { LogWindow } from "./ui/logs/log-window";
 import { tutorialLayer } from "./ui/tutorials/tutorial-layer";
 import { bindCrosshairCursor } from "./ui/plugins/crosshair-cursor";
 import { shownAnchors } from "./render/canvas/render-fade";
+import { promptRefreshOnFailedLoad } from "./ui/refresh-prompt";
 
 const view = required(document, "#view");
 const side = required(document, "#side");
 const storage = browserStorage();
+promptRefreshOnFailedLoad();
 
 // scripts load before the first wave, which may play them
 const scriptStore = new ScriptStore(storage);

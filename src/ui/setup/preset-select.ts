@@ -2,14 +2,14 @@ import type { PresetMemory } from "../../script-library/preset-memory";
 import type { Preset } from "../../scripting/preset";
 import { SCROLL_ORDERS, type ScrollOrder } from "../../sim/player/scroll-order";
 import { FORMATS, formatOf } from "../../scripting/formats";
-import { PRESETS, presetKey } from "../../strategies/catalog";
+import { preset, PRESETS, presetKey } from "../../strategies/catalog";
 import { option, required } from "../dom";
 import { SyncedChange } from "../settings/saved-settings";
 
 /**
  * The preset picker and the format picker, which sets the scroll order and limits the presets to its own. A preset sets
  * the wave. The format applies with or without a preset. When the user picks a wave or format, its last preset is picked
- * too. Only trusted events count as the user's, not ones from code or another window.
+ * too, or its first. Only trusted events count as the user's, not ones from code or another window.
  */
 export class PresetSelect {
   private readonly presets: HTMLSelectElement;
@@ -27,6 +27,8 @@ export class PresetSelect {
     this.presetLabel = required(root, "[data-team=preset-label]");
     // named rather than numbered, so a saved choice survives changes to the list
     this.presets.append(...PRESETS.map((preset) => option(presetKey(preset), `Wave ${preset.wave}: ${preset.name}`)));
+    // a first visit starts on it, and later ones restore the saved pick over it
+    this.presets.value = presetKey(preset("Standard", 1));
     this.scrollOrder.append(...FORMATS.map(({ order, label }) => option(order, label)));
     this.presets.addEventListener("change", (event) => {
       const preset = this.preset();
@@ -58,7 +60,7 @@ export class PresetSelect {
     }
   }
 
-  // picks the last preset for the wave and format, if the user changed them
+  // picks the wave and format's last preset, or their first, if the user changed them
   private recallFor(event: Event): void {
     const last = event.isTrusted ? this.memory.recall(this.order(), this.selectedWave()) : null;
     if (last !== null) {

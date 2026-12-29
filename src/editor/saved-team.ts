@@ -27,7 +27,7 @@ export function savedTeam(storage: Storage | null, slot: string | null): SavedTe
   return {
     wave: Number(settings.wave ?? 1),
     order: typeof order === "string" && order in SCROLL_ORDERS ? (order as ScrollOrder) : "AAHCD",
-    slot: Number(shown ?? 5),
+    slot: Number(shown ?? 1),
     picks: new PickStore(storage).load() ?? {},
   };
 }

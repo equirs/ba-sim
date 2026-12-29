@@ -16,6 +16,7 @@
     "src/ba-sim/utils/wave-end.ts"
   ],
   "plugin": ["./src/api-docs/typedoc-plugin.js"],
+  "favicon": "src/api-docs/favicon.svg",
   "customCss": "src/api-docs/tile-maps.css",
   "out": "public/api",
   "name": "ba-sim",

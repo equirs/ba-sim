@@ -1,0 +1,3 @@
+# keeps every page out of search results. Crawlers have to load a page to see this, so robots.txt must not block them
+/*
+  X-Robots-Tag: noindex

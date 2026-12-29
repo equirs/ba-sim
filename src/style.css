@@ -25,6 +25,24 @@ body {
   display: none;
 }
 
+/* over the page and its loading screen */
+.refresh-prompt {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

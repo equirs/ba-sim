@@ -3,6 +3,7 @@ import { ScriptLibrary } from "../script-library/script-library";
 import { ScriptStore } from "../script-library/script-store";
 import { PickStore } from "../script-library/team-picks";
 import { browserStorage, required } from "../ui/dom";
+import { promptRefreshOnFailedLoad } from "../ui/refresh-prompt";
 import { saveSettings, watchSettings } from "../ui/settings/saved-settings";
 import { createEditor, setUpMonaco } from "./monaco-setup";
 import { ProblemsPane } from "./problems-pane";
@@ -17,6 +18,7 @@ import { LineProgress } from "./progress/line-progress";
 import { TileHighlighter } from "./tiles/tile-highlighter";
 
 const storage = browserStorage();
+promptRefreshOnFailedLoad();
 const monaco = setUpMonaco();
 const scriptStore = new ScriptStore(storage);
 const picks = new PickStore(storage);

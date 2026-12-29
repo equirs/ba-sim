@@ -84,6 +84,7 @@ npm run dev        # local server with hot reload
 npm test           # unit tests
 npm run lint       # ESLint, including complexity limits
 npm run build      # typechecks and builds the site into dist/
+npm run deploy     # builds the site and deploys it to Cloudflare (only I can do this)
 ```
 
 The game's art isn't shared in this repo. Local copies can load it from `assets.basim.app`, which only allows Vite's 
