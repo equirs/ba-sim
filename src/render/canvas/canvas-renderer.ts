@@ -233,6 +233,14 @@ export class CanvasRenderer implements GameView {
     this.camera.zoom(ZOOM_STEP ** notches);
   }
 
+  magnify(factor: number): void {
+    this.camera.zoom(factor);
+  }
+
+  dragCamera(dx: number, dy: number): void {
+    this.pan.drag(dx, dy);
+  }
+
   // the top-down view always has north up
   cameraYaw(): number {
     return 0;

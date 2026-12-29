@@ -96,6 +96,12 @@ describe("orbit camera", () => {
     expect(camera.zoomLevel).toBe(128);
   });
 
+  it("magnifies by a factor", () => {
+    const camera = new OrbitCamera();
+    camera.magnify(0.5);
+    expect(camera.zoomLevel).toBe(256);
+  });
+
   it("doubles the size of things every 256 zoom", () => {
     const camera = new OrbitCamera();
     const size = () => 1 / Math.tan((camera.fieldOfView() * Math.PI) / 360);

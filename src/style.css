@@ -920,6 +920,63 @@ summary {
   }
 }
 
+/* phones, where the panel opens over the game and only its strip takes space (see touch-screen.ts) */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 503px) {
+  .layout {
+    --strip: 48px;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) var(--strip);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .side {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .side--collapsed {
+    width: var(--strip);
+  }
+
+  .side--collapsed .side__menu {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* upright phones, where the panel opens from the bottom */
+@media (pointer: coarse) and (max-width: 640px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--strip);
+  }
+
+  .side {
+    inset: auto 0 0;
+    width: auto;
+    height: 70%;
+    max-height: none;
+  }
+
+  .side--collapsed {
+    height: var(--strip);
+  }
+
+  .side--collapsed .side__menu {
+    grid-template-columns: none;
+    grid-auto-columns: 1fr;
+    align-content: center;
+  }
+}
+
+/* the full screen button's icon for entering, then for leaving */
+[data-strip="full-screen"][aria-pressed="true"] path:first-child,
+[data-strip="full-screen"][aria-pressed="false"] path:last-child {
+  display: none;
+}
+
 .panel__team {
   display: flex;
   flex-direction: column;

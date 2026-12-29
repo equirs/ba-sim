@@ -1,4 +1,5 @@
 import { required, savedFlag, saveFlag } from "../dom";
+import { isCompact } from "./touch-screen";
 
 const STORAGE_KEY = "ba-sim.side-collapsed";
 
@@ -18,7 +19,10 @@ function bindStrip(side: HTMLElement, { restart, movePov }: StripActions): void 
   bind("pov-down", () => movePov(1));
 }
 
-/** Binds the button that collapses the side panel to a strip and expands it again. The state is saved. */
+/**
+ * Binds the button that collapses the side panel to a strip and expands it again. The state is saved. Until then, it's
+ * collapsed where the panel covers the game.
+ */
 export function bindSideCollapse(side: HTMLElement, storage: Storage | null, actions: StripActions): void {
   const button = required<HTMLButtonElement>(side, "[data-side=toggle]");
   const show = (collapsed: boolean) => {
@@ -33,5 +37,5 @@ export function bindSideCollapse(side: HTMLElement, storage: Storage | null, act
     saveFlag(storage, STORAGE_KEY, collapsed);
   });
   bindStrip(side, actions);
-  show(savedFlag(storage, STORAGE_KEY) ?? false);
+  show(savedFlag(storage, STORAGE_KEY) ?? isCompact());
 }

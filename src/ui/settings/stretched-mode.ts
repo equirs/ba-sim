@@ -1,7 +1,8 @@
 import { required } from "../dom";
 import { isPluginOn } from "../plugins/plugin-switches";
-import { bindClientPosition, positionMargins } from "./client-position";
+import { bindClientPosition, positionMargins, type ClientPosition } from "./client-position";
 import { bindClientSizeInputs, CLIENT_HEIGHT, CLIENT_WIDTH, type ClientSize, type ClientSizing } from "./client-size";
+import { TOUCH } from "./touch-screen";
 
 export interface Size {
   readonly width: number;
@@ -55,6 +56,15 @@ function scaled({ width, height }: Size, factor: number): Size {
   return { width: Math.trunc(width / factor), height: Math.trunc(height / factor) };
 }
 
+const FIT_CLIENT: ClientSize = { sizing: "exact", width: null, height: null };
+const FIT_OPTIONS: StretchOptions = { keepAspectRatio: false, integerScaling: false, scalingFactor: 0 };
+
+/** Returns the sizes that scale the whole client down to an area smaller than the fixed client, or null in others. */
+export function shrunkSizes(area: Size): ReturnType<typeof stretchedSizes> | null {
+  const fits = area.width >= CLIENT_WIDTH.min && area.height >= CLIENT_HEIGHT.min;
+  return fits ? null : stretchedSizes(area, FIT_CLIENT, FIT_OPTIONS);
+}
+
 // a blank string keeps the stylesheet's full size
 function frameSide(side: number | null, sizing: ClientSizing): string {
   if (side === null) {
@@ -63,11 +73,30 @@ function frameSide(side: number | null, sizing: ClientSizing): string {
   return sizing === "max" ? `min(100%, ${side}px)` : `${side}px`;
 }
 
+function sizeOf({ clientWidth, clientHeight }: HTMLElement): Size {
+  return { width: clientWidth, height: clientHeight };
+}
+
+// draws the view at its real size, scaled by CSS to the stretched one
+function placeView(
+  view: HTMLElement,
+  parent: Size,
+  position: ClientPosition,
+  { real, stretched }: ReturnType<typeof stretchedSizes>,
+): void {
+  view.style.width = `${real.width}px`;
+  view.style.height = `${real.height}px`;
+  // whole pixels, so the view stays sharp
+  view.style.left = `${Math.round((parent.width - stretched.width) * position.x)}px`;
+  view.style.top = `${Math.round((parent.height - stretched.height) * position.y)}px`;
+  view.style.transform = `scale(${stretched.width / real.width}, ${stretched.height / real.height})`;
+}
+
 /**
  * Sizes and places the client's area. Without Stretched Mode the area takes the client size. In a smaller window it
  * shrinks with "max" sizing, and otherwise its wrapper scrolls. With Stretched Mode, the area fits the window and the
  * view draws at the client size, scaled by CSS to fill it. "Increased performance mode" scales canvases by nearest
- * neighbor. The area is never smaller than the fixed client.
+ * neighbor. The area is never smaller than the fixed client, except on touch devices, where the client scales down to it.
  */
 export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTMLElement): void {
   const field = (setting: string) => required<HTMLInputElement>(root, `[data-setting=${setting}]`);
@@ -78,34 +107,32 @@ export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTML
     "stretched-integer-scaling",
     "stretched-scaling-factor",
   ].map(field) as [HTMLInputElement, HTMLInputElement, HTMLInputElement, HTMLInputElement, HTMLInputElement];
-  frame.style.minWidth = `${CLIENT_WIDTH.min}px`;
-  frame.style.minHeight = `${CLIENT_HEIGHT.min}px`;
+  const area = frame.parentElement!;
+  const touch = window.matchMedia(TOUCH);
   const sync = () => {
-    const on = isPluginOn(enabled);
+    const stretch = isPluginOn(enabled);
     const client = clientSize();
     const position = clientPosition();
+    const shrunk = touch.matches && !stretch ? shrunkSizes(sizeOf(area)) : null;
+    const fills = stretch || shrunk !== null;
+    frame.style.minWidth = touch.matches ? "" : `${CLIENT_WIDTH.min}px`;
+    frame.style.minHeight = touch.matches ? "" : `${CLIENT_HEIGHT.min}px`;
     frame.style.margin = positionMargins(position);
-    frame.style.width = on ? "" : frameSide(client.width, client.sizing);
-    frame.style.height = on ? "" : frameSide(client.height, client.sizing);
-    view.classList.toggle("view--stretched", on);
-    view.classList.toggle("view--pixelated", on && fast.checked);
-    if (!on) {
+    frame.style.width = fills ? "" : frameSide(client.width, client.sizing);
+    frame.style.height = fills ? "" : frameSide(client.height, client.sizing);
+    view.classList.toggle("view--stretched", fills);
+    view.classList.toggle("view--pixelated", stretch && fast.checked);
+    if (!fills) {
       ["width", "height", "left", "top", "transform"].forEach((name) => view.style.removeProperty(name));
       return;
     }
-    const parent = { width: frame.clientWidth, height: frame.clientHeight };
     const options = {
       keepAspectRatio: aspect.checked,
       integerScaling: integer.checked,
       scalingFactor: factor.valueAsNumber || 0,
     };
-    const { real, stretched } = stretchedSizes(parent, client, options);
-    view.style.width = `${real.width}px`;
-    view.style.height = `${real.height}px`;
-    // whole pixels, so the view stays sharp
-    view.style.left = `${Math.round((parent.width - stretched.width) * position.x)}px`;
-    view.style.top = `${Math.round((parent.height - stretched.height) * position.y)}px`;
-    view.style.transform = `scale(${stretched.width / real.width}, ${stretched.height / real.height})`;
+    const parent = sizeOf(frame);
+    placeView(view, parent, position, shrunk ?? stretchedSizes(parent, client, options));
   };
   // the inputs only call back on a change, once sync can read them
   const clientSize = bindClientSizeInputs(root, () => sync());
@@ -113,6 +140,8 @@ export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTML
   for (const input of [enabled, aspect, fast, integer, factor]) {
     input.addEventListener("change", sync);
   }
-  new ResizeObserver(sync).observe(frame);
+  touch.addEventListener("change", sync);
+  const resized = new ResizeObserver(sync);
+  [frame, area].forEach((element) => resized.observe(element));
   sync();
 }

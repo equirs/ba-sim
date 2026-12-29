@@ -18,6 +18,8 @@ const DEFAULT_ZOOM = 512;
 const OUTER_ZOOM_LIMIT = 128;
 const INNER_ZOOM_LIMIT = 896;
 const EXPANDED_INNER_ZOOM_LIMIT = 1400;
+// the zoom that doubles the size of things on screen
+const ZOOM_PER_DOUBLING = 256;
 // the client raises the focus by this on top of the zoom script's follow height (proc 42)
 const FOCUS_LIFT = 8;
 // a viewport this tall shows the zoom's focal length in pixels
@@ -45,7 +47,7 @@ export class OrbitCamera {
   yaw = 0;
   /** Radians above the horizon. */
   pitch = PITCH_LIMITS.max;
-  /** The zoom script's value, where every 256 doubles the size of things on screen. */
+  /** The zoom script's value. */
   zoomLevel = DEFAULT_ZOOM;
   private focus: Vector3 | null = null;
   // radians a second from the arrow keys
@@ -97,8 +99,12 @@ export class OrbitCamera {
 
   /** Zooms by mouse wheel notches, in when positive, by the zoom speed each. */
   zoom(notches: number): void {
-    const inner = this.options.expandInnerZoom ? EXPANDED_INNER_ZOOM_LIMIT : INNER_ZOOM_LIMIT;
-    this.zoomLevel = clamp(this.zoomLevel + notches * this.options.zoomSpeed, OUTER_ZOOM_LIMIT, inner);
+    this.zoomBy(notches * this.options.zoomSpeed);
+  }
+
+  /** Zooms so things on screen grow by the factor, or shrink by one below 1. */
+  magnify(factor: number): void {
+    this.zoomBy(ZOOM_PER_DOUBLING * Math.log2(factor));
   }
 
   /**
@@ -111,7 +117,7 @@ export class OrbitCamera {
 
   // in pixels of a viewport ZOOM_VIEWPORT_HEIGHT tall
   private get focalLength(): number {
-    return Math.floor(2 ** (7 + this.zoomLevel / 256));
+    return Math.floor(2 ** (7 + this.zoomLevel / ZOOM_PER_DOUBLING));
   }
 
   /** Returns the camera's turn, which looks at its focus from where {@link positionFor} puts it. */
@@ -140,6 +146,11 @@ export class OrbitCamera {
 
   private get speed(): number {
     return clamp(this.options.cameraSpeed, CAMERA_SPEEDS.min, CAMERA_SPEEDS.max);
+  }
+
+  private zoomBy(change: number): void {
+    const inner = this.options.expandInnerZoom ? EXPANDED_INNER_ZOOM_LIMIT : INNER_ZOOM_LIMIT;
+    this.zoomLevel = clamp(this.zoomLevel + change, OUTER_ZOOM_LIMIT, inner);
   }
 
   private turn(yaw: number, pitch: number): void {

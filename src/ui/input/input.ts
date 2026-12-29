@@ -1,26 +1,26 @@
 import { cssScale } from "../../render/css-scale";
-import { heardItem } from "../../sim/wave/horn-calls";
 import type { Point } from "../../render/camera";
 import type { UseOn } from "../../sim/commands/commands";
-import { isNpcSpell, type SelectedSpell } from "../../sim/commands/spells";
-import type { ItemKind } from "../../sim/items/items";
-import { SEAT_ROLES } from "../../sim/player/scroll-order";
-import type { Tile } from "../../sim/tile";
 import { menuEntries } from "../menus/context-menu";
 import { highlightedTarget } from "../plugins/interact-highlight";
 import { addShiftEntries } from "../menus/shift-menu";
-import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "../menus/click-options";
-import { menuOptions, npcSpellOptions, type MenuOption } from "../menus/menu-options";
+import { withCtrl } from "../menus/click-options";
+import type { MenuOption } from "../menus/menu-options";
 import type { ClientGui } from "../../gui/client-gui";
-import type { Used } from "../../gui/replay/replay-steps";
 import type { ViewInputParts } from "./input-parts";
+import { PointOptions } from "./point-options";
+import { bindTouch } from "./touch-input";
 
-// the item or spell chosen to use, which limits the options to its uses
-interface Chosen {
-  readonly slot: number | null;
-  readonly item: ItemKind | null;
-  readonly spell: SelectedSpell | null;
+/** A mouse button's press, or the tap that stands in for it. */
+export interface Press {
+  readonly point: Point;
+  readonly button: number;
+  readonly shift: boolean;
+  /** In milliseconds, on the clock events use. */
+  readonly time: number;
 }
+
+type MouseHandler = (press: Press, event: PointerEvent) => void;
 
 /**
  * Turns clicks on the views into queued commands, with OSRS left-click and right-click menu behavior. The client's
@@ -30,6 +30,8 @@ interface Chosen {
  */
 export class ViewInput {
   private pointer: { readonly point: Point; readonly shift: boolean } | null = null;
+  /** Finds the options at points of the view. */
+  readonly finder: PointOptions;
   // ctrl at the last press, which the page's own menu takes too
   private ctrl = false;
 
@@ -37,13 +39,10 @@ export class ViewInput {
     private readonly area: HTMLElement,
     private readonly parts: ViewInputParts,
   ) {
+    this.finder = new PointOptions(parts);
     for (const canvas of area.querySelectorAll<HTMLCanvasElement>("canvas:not(.view__gui)")) {
-      canvas.addEventListener("pointermove", (event) => this.move(event));
-      canvas.addEventListener("pointerleave", () => this.leave());
-      // OSRS acts on mouse down, not on release
-      canvas.addEventListener("pointerdown", (event) => this.press(event));
-      canvas.addEventListener("pointerup", (event) => this.release(event));
-      canvas.addEventListener("wheel", (event) => this.zoom(event), { passive: false });
+      this.bindMouse(canvas);
+      bindTouch(canvas, this, parts);
     }
     // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
     area.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -69,7 +68,7 @@ export class ViewInput {
 
   /** Returns the options under the pointer, the left-click one first. */
   options(): MenuOption[] {
-    return this.pointer === null ? [] : this.optionsAt(this.pointer.point, this.pointer.shift);
+    return this.pointer === null ? [] : this.finder.at(this.pointer.point, this.pointer.shift);
   }
 
   /**
@@ -83,18 +82,34 @@ export class ViewInput {
     return line?.command?.type === "interact" ? highlightedTarget(line.command.target, scenery) : null;
   }
 
-  private move(event: PointerEvent): void {
-    const point = this.pointIn(event);
-    this.pointer = { point, shift: event.shiftKey };
-    this.parts.views.hoveredTile = this.tileAt(point);
-    const { gui } = this.parts;
-    gui.drag.move(point, event.timeStamp);
-    gui.loadout?.move(point);
-    gui.chat.scroll.drag(point);
-    gui.overlays.arranger.drag(point);
-    if (gui.menu.isOpen && !gui.menu.isNear(point)) {
-      gui.menu.close();
-    }
+  private bindMouse(canvas: HTMLCanvasElement): void {
+    const listen = (type: "pointermove" | "pointerleave" | "pointerdown" | "pointerup", act: MouseHandler) =>
+      canvas.addEventListener(type, (event) => {
+        if (event.pointerType !== "touch") {
+          act(this.pressOf(event), event);
+        }
+      });
+    listen("pointermove", ({ point, shift, time }) => {
+      const { menu } = this.parts.gui;
+      this.pointAt(point, shift);
+      this.drag(point, time);
+      if (menu.isOpen && !menu.isNear(point)) {
+        menu.close();
+      }
+    });
+    listen("pointerleave", () => {
+      this.pointAt(null);
+      this.parts.gui.menu.close();
+    });
+    // OSRS acts on mouse down, not on release
+    listen("pointerdown", (press, event) => {
+      if (this.press(press)) {
+        // keeps the release coming here when it lands off the canvas
+        canvas.setPointerCapture(event.pointerId);
+      }
+    });
+    listen("pointerup", (press) => this.release(press));
+    canvas.addEventListener("wheel", (event) => this.zoom(event), { passive: false });
   }
 
   private setShift(shift: boolean): void {
@@ -103,27 +118,51 @@ export class ViewInput {
     }
   }
 
-  private leave(): void {
-    this.pointer = null;
-    this.parts.views.hoveredTile = null;
-    this.parts.gui.menu.close();
+  /** Points at a spot in the view, or at none. */
+  pointAt(point: Point | null, shift = false): void {
+    this.pointer = point === null ? null : { point, shift };
+    this.parts.views.hoveredTile = point === null ? null : this.finder.tileAt(point);
   }
 
-  private press(event: PointerEvent): void {
-    const point = this.pointIn(event);
+  /** Moves whatever a press holds. */
+  drag(point: Point, time: number): void {
+    const { gui } = this.parts;
+    gui.drag.move(point, time);
+    gui.loadout?.move(point);
+    gui.chat.scroll.drag(point);
+    gui.overlays.arranger.drag(point);
+  }
+
+  /** Acts on a press, and returns whether it holds something until its release. */
+  press(press: Press): boolean {
+    if (this.hold(press)) {
+      return true;
+    }
+    if (!this.pressInterface(press)) {
+      this.pressOption(press);
+    }
+    return false;
+  }
+
+  /** Starts holding what a drag from the press moves, and returns whether there is anything. */
+  hold(press: Press): boolean {
+    const { point, button } = press;
     const { gui } = this.parts;
     // a replayed click's menu ignores the pointer, so any press closes it
     gui.replay.closeMenu();
     // RuneLite's overlays take a press while they're managed, before the client does
-    if (gui.overlays.arranger.press(point, event.button)) {
-      (event.target as Element).setPointerCapture(event.pointerId);
-      return;
+    if (gui.overlays.arranger.press(point, button) || this.pressLoadout(press)) {
+      return true;
     }
-    if (this.pressLoadout(event, point) || this.pressInterface(event, point)) {
-      return;
+    if (button !== 0 || gui.menu.isOpen) {
+      return false;
     }
-    const options = this.optionsAt(point, event.shiftKey);
-    if (event.button === 0) {
+    return gui.pressChatScrollbar(point, performance.now()) || this.holdItem(press);
+  }
+
+  private pressOption({ point, button, shift }: Press): void {
+    const options = this.finder.at(point, shift);
+    if (button === 0) {
       const top = options[0];
       this.parts.selection.clear();
       if (top !== undefined) {
@@ -132,41 +171,36 @@ export class ViewInput {
           this.parts.gui.cross.show(top.command, point, performance.now());
         }
       }
-    } else if (event.button === 2) {
-      this.openMenu(point, options, event.shiftKey);
+    } else if (button === 2) {
+      this.openMenu(point, options, shift);
     }
   }
 
   // the loadout window takes every press while it's open, where only the left button acts
-  private pressLoadout(event: PointerEvent, point: Point): boolean {
+  private pressLoadout({ point, button }: Press): boolean {
     const { gui } = this.parts;
     if (gui.loadout === null) {
       return false;
     }
-    if (event.button === 0 && !gui.pressTab(point)) {
+    if (button === 0 && !gui.pressTab(point)) {
       gui.loadout.press(point, gui.loadoutView());
     }
     return true;
   }
 
   // handles a press the client's interface takes itself, and returns whether it did
-  private pressInterface(event: PointerEvent, point: Point): boolean {
+  private pressInterface({ point, button }: Press): boolean {
     const { gui } = this.parts;
     if (gui.menu.isOpen) {
       this.pickMenuLine(gui, point);
       return true;
     }
     // RuneLite's minimap zoom takes a right click on the map to reset, before the menu opens
-    if (event.button === 2 && gui.resetMinimapZoom(point)) {
+    if (button === 2 && gui.resetMinimapZoom(point)) {
       return true;
     }
-    if (event.button !== 0) {
+    if (button !== 0) {
       return false;
-    }
-    if (gui.pressChatScrollbar(point, performance.now())) {
-      // keeps a thumb dragged off the canvas moving
-      (event.target as Element).setPointerCapture(event.pointerId);
-      return true;
     }
     if (gui.pressTab(point)) {
       this.parts.selection.clear();
@@ -174,12 +208,12 @@ export class ViewInput {
     }
     // a click on the minimap walks there at once, without a menu option
     const mapped = gui.minimapTileAt(point);
-    if (mapped !== null) {
-      this.parts.selection.clear();
-      this.parts.timeline.push(withCtrl({ type: "walk", target: mapped }, this.ctrl));
-      return true;
+    if (mapped === null) {
+      return false;
     }
-    return this.holdItem(event, point);
+    this.parts.selection.clear();
+    this.parts.timeline.push(withCtrl({ type: "walk", target: mapped }, this.ctrl));
+    return true;
   }
 
   // as in the client, any click while its menu is open picks the line under it, or just closes the menu
@@ -197,24 +231,22 @@ export class ViewInput {
   }
 
   // starts holding the inventory item under the point, whose click waits for the release as in the client
-  private holdItem(event: PointerEvent, point: Point): boolean {
+  private holdItem({ point, time }: Press): boolean {
     const { gui } = this.parts;
     const slot = gui.slotAt(point) ?? null;
     if (slot === null || this.parts.timeline.shownInventory[slot] === null) {
       return false;
     }
-    gui.drag.press(slot, point, event.timeStamp);
-    // keeps the release coming here when it lands off the canvas
-    (event.target as Element).setPointerCapture(event.pointerId);
+    gui.drag.press(slot, point, time);
     return true;
   }
 
-  private release(event: PointerEvent): void {
+  /** Drops or clicks what the left button's press held. */
+  release({ point, button, shift, time }: Press): void {
     const { gui } = this.parts;
-    if (event.button !== 0) {
+    if (button !== 0) {
       return;
     }
-    const point = this.pointIn(event);
     if (gui.overlays.arranger.release(point)) {
       return;
     }
@@ -226,17 +258,17 @@ export class ViewInput {
     if (!gui.drag.held) {
       return;
     }
-    const result = gui.drag.release(gui.slotAt(point), point, event.timeStamp);
+    const result = gui.drag.release(gui.slotAt(point), point, time);
     if (result?.kind === "swap") {
       this.parts.timeline.push({ type: "swap", from: result.from, to: result.to });
     } else if (result?.kind === "click") {
-      this.clickItem(point, event.shiftKey);
+      this.clickItem(point, shift);
     }
   }
 
   // any click ends a selection, which the item clicked may then take up
   private clickItem(point: Point, shift: boolean): void {
-    const top = this.optionsAt(point, shift)[0];
+    const top = this.finder.at(point, shift)[0];
     this.parts.selection.clear();
     if (top !== undefined) {
       this.choose(top);
@@ -264,7 +296,11 @@ export class ViewInput {
       const bounds = this.area.getBoundingClientRect();
       const scale = cssScale(this.area);
       const pagePoint = { x: bounds.left + point.x * scale.x, y: bounds.top + point.y * scale.y };
-      addShiftEntries(entries, options, this.parts, { tile: this.tileAt(point), slot: gui.slotAt(point), pagePoint });
+      addShiftEntries(entries, options, this.parts, {
+        tile: this.finder.tileAt(point),
+        slot: gui.slotAt(point),
+        pagePoint,
+      });
     }
     gui.openMenu(entries, point);
   }
@@ -277,71 +313,9 @@ export class ViewInput {
     this.parts.views.active.zoom(-Math.sign(event.deltaY));
   }
 
-  /** Returns the options at a point with the item chosen to use, or none, e.g. where a replayed click lands. */
-  optionsWith(point: Point, used: Used | null, shift: boolean): MenuOption[] {
-    if (used !== null && "spell" in used) {
-      return this.optionsAt(point, shift, { slot: null, item: null, spell: used.spell });
-    }
-    return this.optionsAt(point, shift, { slot: used?.slot ?? null, item: used?.item ?? null, spell: null });
-  }
-
-  private optionsAt(point: Point, shift: boolean, chosen: Chosen = this.chosen()): MenuOption[] {
-    const { timeline, gui } = this.parts;
-    if (gui.covers(point)) {
-      const options = gui.optionsAt(point, {
-        game: timeline.game,
-        slots: timeline.shownInventory,
-        shift,
-        seat: timeline.seat,
-        selectedSlot: chosen.slot,
-        selectedSpell: chosen.spell,
-        player: timeline.player,
-        clicks: timeline.pending,
-        look: (yaw) => this.parts.views.active.faceYaw(yaw),
-      });
-      return options;
-    }
-    const selected = chosen.item;
-    const { display } = this.parts;
-    const role = SEAT_ROLES[timeline.seat];
-    // the client doesn't list the player's own model
-    const targets = this.parts.views.active
-      .targetsAt(point, timeline.game, { player: timeline.player })
-      .filter(
-        (target) => target.kind !== "player" || timeline.game.participants[target.index]?.player !== timeline.player,
-      );
-    const options = menuOptions(timeline.game, targets, this.tileAt(point), {
-      viewer: timeline.player,
-      selected,
-      collapseGroundItems: display.collapseGroundItems,
-      calledEgg: display.highlightCalledEgg
-        ? heardItem(timeline.game, timeline.player, display.callAlwaysVisible)
-        : null,
-      healerInfo: display.showHealerMenuInfo ? display : null,
-      attackOption: attackOptionFor(role, display.npcAttackOptions),
-      canOperate: (target) => roleOperates(role, target),
-    });
-    if (chosen.spell !== null && isNpcSpell(chosen.spell)) {
-      return npcSpellOptions(timeline.game, targets, chosen.spell, {
-        healerInfo: display.showHealerMenuInfo ? display : null,
-      });
-    }
-    // alchemy only targets items, so the game view just offers walking
-    if (chosen.spell !== null) {
-      return options.filter((option) => option.command?.type === "walk");
-    }
-    return shift ? shiftWalk(options) : options;
-  }
-
-  private chosen(): Chosen {
-    const { current, spell } = this.parts.selection;
-    return { slot: current?.slot ?? null, item: current?.item ?? null, spell };
-  }
-
-  // the tile under the point, unless the client's interface covers it
-  private tileAt(point: Point): Tile | null {
-    const { views, gui } = this.parts;
-    return gui.covers(point) ? null : views.active.tileAt(point);
+  /** Returns the press an event stands for, in the view's own pixels. */
+  pressOf(event: PointerEvent): Press {
+    return { point: this.pointIn(event), button: event.button, shift: event.shiftKey, time: event.timeStamp };
   }
 
   // in the view's own pixels, which Stretched Mode scales on the page

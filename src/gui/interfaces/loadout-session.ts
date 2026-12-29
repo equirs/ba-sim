@@ -54,6 +54,11 @@ export class LoadoutSession {
     this.window.release(this.dropAt(point, at));
   }
 
+  /** Lets go of the held item where it was. */
+  cancel(): void {
+    this.window.release(null);
+  }
+
   // the place a drop on the point moves an item to, where anywhere off the side panel's slots removes it
   private dropAt(point: Point, at: LoadoutView): LoadoutPlace | null {
     const part = this.partAt(point, at);

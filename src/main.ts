@@ -249,7 +249,7 @@ function showReplayedClicks(progress: number, now: number): void {
   const upcoming = clock.isStopped && game.ticks === 0 ? [] : timeline.upcoming;
   const after = clock.isPaused ? [] : timeline.afterUpcoming;
   for (const click of replayed.update(game.ticks, progress, upcoming, after)) {
-    const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.optionsWith.bind(hover) };
+    const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.finder.with };
     clientGui.showReplayedClick(click, scene, { game, slots, seat, player }, now);
   }
 }

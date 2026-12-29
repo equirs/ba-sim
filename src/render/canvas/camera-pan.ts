@@ -45,12 +45,17 @@ export class CameraPan {
         this.last = null;
       }
       if (this.last !== null) {
-        this.idle = 0;
         const scale = cssScale(canvas);
-        camera.pan((event.clientX - this.last.x) / scale.x, (event.clientY - this.last.y) / scale.y);
+        this.drag((event.clientX - this.last.x) / scale.x, (event.clientY - this.last.y) / scale.y);
         this.last = { x: event.clientX, y: event.clientY };
       }
     });
+  }
+
+  /** Pans by a drag of the given canvas pixels. */
+  drag(dx: number, dy: number): void {
+    this.idle = 0;
+    this.camera.pan(dx, dy);
   }
 
   /**

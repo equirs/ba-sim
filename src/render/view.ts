@@ -321,6 +321,10 @@ export interface GameView {
   targetOutline(target: OutlineTarget, frame: Pick<Frame, "game" | "player" | "progress">): Point[] | null;
   /** Zooms by mouse wheel notches, in when positive. */
   zoom(notches: number): void;
+  /** Resizes the scene by a factor, e.g. 2 as two fingers spread to twice their distance. */
+  magnify(factor: number): void;
+  /** Moves the camera by a drag in canvas pixels, which turns the 3D one and pans the top-down one. */
+  dragCamera(dx: number, dy: number): void;
   /** Returns the camera's turn in radians, clockwise from north looking down. */
   cameraYaw(): number;
   /** Turns the camera to the yaw at once, in radians clockwise from north, keeping its pitch. */

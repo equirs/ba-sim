@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClientSize } from "./client-size";
-import { stretchedSizes } from "./stretched-mode";
+import { shrunkSizes, stretchedSizes } from "./stretched-mode";
 
 const options = { keepAspectRatio: false, integerScaling: false, scalingFactor: 50 };
 const fit: ClientSize = { sizing: "exact", width: null, height: null };
@@ -47,5 +47,24 @@ describe("stretchedSizes", () => {
       },
     );
     expect(sizes.stretched).toEqual({ width: 1200, height: 900 });
+  });
+});
+
+describe("shrunkSizes", () => {
+  it("fits the fixed client's height in a phone held sideways, filling the width", () => {
+    const { real, stretched } = shrunkSizes({ width: 844, height: 294 })!;
+    expect(real.height).toBe(503);
+    expect(real.width / real.height).toBeCloseTo(844 / 294, 2);
+    expect(stretched).toEqual({ width: 844, height: 294 });
+  });
+
+  it("fits the fixed client's width in a phone held upright, filling the height", () => {
+    const { real } = shrunkSizes({ width: 412, height: 690 })!;
+    expect(real.width).toBe(765);
+    expect(real.height).toBeGreaterThan(503);
+  });
+
+  it("leaves an area with room for the client alone", () => {
+    expect(shrunkSizes({ width: 765, height: 503 })).toBeNull();
   });
 });
