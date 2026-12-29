@@ -1,6 +1,7 @@
 import type { Clip, ClipName } from "../model-animations";
 import { faceAlphas, fades, posedVertices } from "./frame-pose";
-import type { ClipTable, RigSequences } from "./rig-data";
+import { rigBlends } from "./rig-blends";
+import type { ClipTable, Frame, RigSequences } from "./rig-data";
 import { toTiles, type MergedRig } from "./rig-merge";
 
 const CYCLE_SECONDS = 0.02;
@@ -12,11 +13,11 @@ const CYCLE_SECONDS = 0.02;
 export function rigClips(rig: MergedRig, table: ClipTable, sequences: RigSequences): Partial<Record<ClipName, Clip>> {
   const posed = new Map<number, Float32Array>();
   const framemap = (id: number) => sequences.framemaps[id]!;
+  const pose = (frame: Frame) => toTiles(posedVertices(rig.target, frame, framemap(frame.framemap)));
   const vertices = (id: number) => {
     let frame = posed.get(id);
     if (frame === undefined) {
-      const { framemap: map } = sequences.frames[id]!;
-      frame = toTiles(posedVertices(rig.target, sequences.frames[id]!, framemap(map)));
+      frame = pose(sequences.frames[id]!);
       posed.set(id, frame);
     }
     return frame;
@@ -37,6 +38,7 @@ export function rigClips(rig: MergedRig, table: ClipTable, sequences: RigSequenc
         posedFrames ??= sequence.frames.map(vertices);
         return posedFrames;
       },
+      blends: rigBlends(sequence, table, sequences, pose),
       seconds: sequence.lengths.reduce((sum, length) => sum + length, 0) * CYCLE_SECONDS,
       ...(alphas === null ? {} : { alphas }),
     };

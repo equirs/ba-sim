@@ -50,14 +50,17 @@ export type ExportedAnimations = Partial<
 /** The movement poses a sequence is baked over. */
 export type BlendPose = "stand" | "walk" | "run";
 
+/** Returns the vertices of a sequence's frame over a movement clip's frame. */
+export type Blend = (frame: number, poseFrame: number) => Float32Array;
+
 export interface Clip {
   /** The cache's sequence id, which matches a worn cape's clips to a loadout's. */
   readonly sequence?: number;
   readonly lengths: readonly number[];
   readonly frames: readonly Float32Array[];
   readonly seconds: number;
-  /** A sequence the client plays over movement: its frames over each pose's, by sequence frame, then pose frame. */
-  readonly blends?: Partial<Record<BlendPose, readonly (readonly Float32Array[])[]>>;
+  /** A sequence the client plays over movement has a blend for each movement clip that changes how it looks. */
+  readonly blends?: Partial<Record<ClipName, Blend>> | undefined;
   /** Each frame's face opacities, from 0 to 1, for a clip that fades, e.g. a death. */
   readonly alphas?: readonly Float32Array[];
 }
@@ -85,9 +88,10 @@ export function toClips(exported: ExportedAnimations): Partial<Record<ClipName, 
 }
 
 function toBlends(blends: Partial<Record<BlendPose, number[][][]>>): NonNullable<Clip["blends"]> {
-  const converted: Partial<Record<BlendPose, readonly (readonly Float32Array[])[]>> = {};
+  const converted: Partial<Record<BlendPose, Blend>> = {};
   for (const [pose, rows] of Object.entries(blends)) {
-    converted[pose as BlendPose] = rows.map((row) => row.map((frame) => new Float32Array(frame)));
+    const frames = rows.map((row) => row.map((frame) => new Float32Array(frame)));
+    converted[pose as BlendPose] = (frame, poseFrame) => frames[frame]![poseFrame]!;
   }
   return converted;
 }
@@ -169,20 +173,15 @@ export class Animator {
     }
   }
 
-  private frameOf({ clip, seconds, loop, over }: Pose): Frame | null {
+  private frameOf(pose: Pose): Frame | null {
     const { clips } = this.animations;
+    const { over } = pose;
     const sequence = over === undefined ? undefined : clips[over.clip];
-    if (over !== undefined && sequence?.blends !== undefined) {
-      const poseName = blendPoseOf(clip);
-      const poseClip = clips[poseName];
-      const rows = sequence.blends[poseName];
-      if (poseClip !== undefined && rows !== undefined) {
-        return {
-          vertices: rows[frameAt(sequence, over.seconds, false)]![frameAt(poseClip, seconds, loop)]!,
-          alphas: null,
-        };
-      }
+    if (over !== undefined && sequence !== undefined) {
+      const vertices = this.blended(pose, sequence, over.seconds);
+      return vertices === null ? this.frameOf({ ...over, loop: false }) : { vertices, alphas: null };
     }
+    const { clip, seconds, loop } = pose;
     const found = clips[clip];
     if (found === undefined) {
       return null;
@@ -190,9 +189,20 @@ export class Animator {
     const index = frameAt(found, seconds, loop);
     return { vertices: found.frames[index]!, alphas: found.alphas?.[index] ?? null };
   }
+
+  // the sequence's frame over the pose's, or null when the sequence shows alone
+  private blended({ clip, seconds, loop }: Pose, sequence: Clip, played: number): Float32Array | null {
+    const name = sequence.blends?.[clip] === undefined ? blendPoseOf(clip) : clip;
+    const blend = sequence.blends?.[name];
+    const pose = this.animations.clips[name];
+    if (blend === undefined || pose === undefined) {
+      return null;
+    }
+    return blend(frameAt(sequence, played, false), frameAt(pose, seconds, loop));
+  }
 }
 
-// sidesteps show the walk's legs and turning the standing ones, since only three poses are baked
+// baked sequences show the walk's legs for sidesteps and the standing ones for turning, since only three poses are baked
 function blendPoseOf(clip: ClipName): BlendPose {
   if (clip === "run") {
     return "run";

@@ -70,18 +70,18 @@ interface Hands {
 // the clips the use plays, and what its sequence holds
 function clipsFor(rigs: RigManifest, played: RigSequences, { worn, use }: RigSpec): { table: ClipTable; hands: Hands } {
   const { clips } = rigs;
+  const weapon = worn.find((name) => clips.attacks[name] !== undefined);
+  const base: ClipTable = { ...clips.base };
+  if (weapon === "venator-bow") {
+    clips.sidesteps.forEach((name) => delete base[name]);
+    Object.assign(base, clips.venator);
+  }
   if (use === "worn") {
-    const weapon = worn.find((name) => clips.attacks[name] !== undefined);
-    const base: ClipTable = { ...clips.base };
-    if (weapon === "venator-bow") {
-      clips.sidesteps.forEach((name) => delete base[name]);
-      Object.assign(base, clips.venator);
-    }
     return { table: { ...base, ...(weapon === undefined ? clips.unarmed : clips.attacks[weapon]) }, hands: NO_HANDS };
   }
   const [name, id] = "action" in use ? [use.action, clips.actions[use.action]] : ["skillcape", clips.capes[use.emote]];
   const sequence = id === undefined ? undefined : played.sequences[id];
-  const table: ClipTable = id === undefined ? {} : { [name]: id };
+  const table: ClipTable = id === undefined ? {} : { ...base, [name]: id };
   return { table, hands: sequence === undefined ? NO_HANDS : { right: sequence.rightHand, left: sequence.leftHand } };
 }
 
