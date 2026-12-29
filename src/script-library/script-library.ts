@@ -13,8 +13,7 @@ export interface UserScript {
 export type Loader = (source: string) => ScriptInfo;
 
 /**
- * The built-in scripts and yours. Yours run natively in dev builds and in the sandbox otherwise, which loads only once
- * you have a script.
+ * The built-in scripts and yours. Yours run in the sandbox, which loads only once you have a script.
  */
 export class ScriptLibrary {
   private scripts: UserScript[] = [];
@@ -128,12 +127,8 @@ export class ScriptLibrary {
   }
 }
 
-/** Returns the loader for your scripts: native in dev builds, which alone include it, and the sandbox otherwise. */
+/** Returns the loader for your scripts, which runs them in the sandbox since they may come from other people. */
 export async function userScriptLoader(): Promise<Loader> {
-  if (import.meta.env.DEV) {
-    const { loadNativeScript } = await import("../scripting/sandbox/native-script");
-    return loadNativeScript;
-  }
   const { loadSandbox } = await import("../scripting/sandbox/sandbox");
   const sandbox = await loadSandbox();
   return (source) => sandbox.script(source);

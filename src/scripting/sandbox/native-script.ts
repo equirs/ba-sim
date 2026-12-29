@@ -10,8 +10,8 @@ type Require = (name: string) => unknown;
 let scriptModules: Readonly<Record<string, Exports>> | null = null;
 
 /**
- * Loads a script to run natively, for the dev build's own scripts and fast sweeps. Production builds never call this,
- * so shared scripts always run in the sandbox there.
+ * Loads a script to run natively, for tests that compare it with the sandbox. The page never calls this, since a script
+ * could reach everything on it.
  */
 export function loadNativeScript(source: string): ScriptInfo {
   if (!import.meta.env.DEV) {

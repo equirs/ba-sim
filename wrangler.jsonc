@@ -3,7 +3,7 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist" },
   "routes": [{ "pattern": "basim.app", "custom_domain": true }],
-  // the art's host only allows basim.app, so these addresses would show plain art
+  // keeps basim.app as the site's only address
   "workers_dev": false,
   "preview_urls": false
 }

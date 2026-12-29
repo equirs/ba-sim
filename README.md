@@ -87,9 +87,8 @@ npm run build      # typechecks and builds the site into dist/
 npm run deploy     # builds the site and deploys it to Cloudflare (only I can do this)
 ```
 
-The game's art isn't shared in this repo. Local copies can load it from `assets.basim.app`, which only allows Vite's 
-default ports: 5173 for `npm run dev`, 4173 for `npm run preview`. The sim is still usable in 2D without any of
-the proprietary assets.
+The game's art isn't shared in this repo. Local copies load it from `assets.basim.app`. The sim is still usable in 2D
+without any of the proprietary assets.
 
 ## Contributing
 
