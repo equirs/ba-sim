@@ -1,5 +1,6 @@
 import { at, record, recordHits, recordRegen, subjectName } from "../../log/wave-log";
 import type { Game } from "../../game";
+import { scrolls } from "../../player/scroll-order";
 import { npcCanSee } from "../../map/line-of-sight";
 import { HEALER_POISON } from "../../health/poison";
 import { deathTick } from "../npc-death";
@@ -188,6 +189,9 @@ function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
       game.message("You have been poisoned!", target.player);
     }
     poison.poison(HEALER_POISON, game.ticks);
+    if (scrolls(game, target.player)) {
+      game.schedule.dropShrinkBox();
+    }
   }
   return true;
 }

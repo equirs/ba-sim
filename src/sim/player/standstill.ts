@@ -1,6 +1,7 @@
 import type { Game } from "../game";
 import { STALLS } from "../wave/stalls";
 import type { Player } from "./player";
+import { scrolls } from "./scroll-order";
 
 /**
  * Returns whether the player's activity keeps them in place on the tick, now or later. A stall that keeps their
@@ -23,6 +24,5 @@ export function standsStill(game: Game, player: Player, tick: number): boolean {
 
 // whether a hit or poisoning came due since the stall started, or a call change for the scroller
 function eventDue(game: Game, player: Player, startedOn: number, tick: number): boolean {
-  const { scroller } = game.participants.find((participant) => participant.player === player) ?? { scroller: false };
-  return player.health.holdsHit(startedOn, tick) || (scroller && game.schedule.holdsCallChange(tick));
+  return player.health.holdsHit(startedOn, tick) || (scrolls(game, player) && game.schedule.holdsCallChange(tick));
 }

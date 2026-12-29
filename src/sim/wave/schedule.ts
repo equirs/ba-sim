@@ -33,9 +33,14 @@ export class WaveSchedule {
   private callChangeOn: number | null = null;
   private guaranteedInStall = false;
   private brokenOn: number | null = null;
+  private opensShrinkBox = false;
 
-  /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
-  stall(from: number, ticks: number): void {
+  /**
+   * Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. The shrink-me-quick's opens its message
+   * box at the end, unless the stall held something that closes it.
+   */
+  stall(from: number, ticks: number, opensShrinkBox = false): void {
+    this.opensShrinkBox = opensShrinkBox;
     if (from > this.stalledThrough) {
       this.guaranteedInStall = false;
       this.stallStart = from;
@@ -133,6 +138,7 @@ export class WaveSchedule {
       this.brokenOn = tick;
       return;
     }
+    this.dropShrinkBox();
     this.guaranteedInStall ||= this.interfaces.guaranteed;
     this.interfaces.breakQueued(this.guaranteedInStall);
   }
@@ -141,6 +147,7 @@ export class WaveSchedule {
    * Clears every interface, as a ranged attack on its way to the scroller does each tick, unless a stall holds it off.
    */
   clearForShot(tick: number): void {
+    this.dropShrinkBox();
     if (!this.isStalled(tick)) {
       this.interfaces.clear();
     }
@@ -152,6 +159,7 @@ export class WaveSchedule {
    */
   landShot(tick: number, firedOn: number): void {
     if (this.frozen(tick)) {
+      this.dropShrinkBox();
       this.interfaces.clearQueuedThrough(firedOn);
       return;
     }
@@ -159,6 +167,11 @@ export class WaveSchedule {
       this.interfaces.close();
     }
     this.brokenOn = tick;
+  }
+
+  /** Keeps a shrink-me-quick's message box from staying open once its stall ends, as anything held by the stall does. */
+  dropShrinkBox(): void {
+    this.opensShrinkBox = false;
   }
 
   private frozen(tick: number): boolean {
@@ -185,6 +198,10 @@ export class WaveSchedule {
     if (this.interfaces.orbPending) {
       this.brokenOn = tick;
     }
+    if (this.opensShrinkBox && !callChange) {
+      this.interfaces.openShrinkBox();
+    }
+    this.dropShrinkBox();
     if (this.interfaces.process()) {
       return { spawn: false, callChange };
     }

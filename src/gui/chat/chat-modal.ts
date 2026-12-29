@@ -11,7 +11,7 @@ import type { GuiFrame } from "../gui-frame";
 import { scrollerInterfaceOf } from "../interfaces/main-modals";
 import { drawRockOptions, rockOptionsAt } from "../interfaces/rock-options";
 import { ROCK_LINES, rockDialogOf } from "../../sim/items/pet-rock";
-import { NOTE_SECOND_TEXT, PRAYER_TEXT, TABLET_SECOND_TEXT } from "../interfaces/scroller-interface-texts";
+import { NOTE_SECOND_TEXT, PRAYER_TEXT, SHRINK_TEXT, TABLET_SECOND_TEXT } from "../interfaces/scroller-interface-texts";
 
 /** The interface the player has open over the chat, if any. */
 export type ChatModal =
@@ -40,11 +40,14 @@ export function chatModalOf(game: Game, player: Player): ChatModal | null {
   return box === null ? null : { kind: "dialog", box };
 }
 
-// the scroller's open message box: a prayer's, or a forcing item's second
+// the scroller's open message box: a prayer's, the shrink's, or a forcing item's second
 function scrollerDialogOf(game: Game, player: Player): DialogBox | null {
   const open = scrollerInterfaceOf(game, player);
   if (open?.kind === "prayer") {
     return { text: PRAYER_TEXT };
+  }
+  if (open?.kind === "shrink") {
+    return { text: SHRINK_TEXT };
   }
   if (open?.kind !== "second") {
     return null;

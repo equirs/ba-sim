@@ -43,5 +43,10 @@ export const NOTE_SECOND_TEXT = "The rest of the note has been destroyed by the 
 /** The item box (193) the tablet's second opens, beside the word translations stuck to it. */
 export const TABLET_SECOND_TEXT = "As you finish reading, you spot a note stuck to the back<br>of the tablet.";
 
+/** The message box (229) the shrink-me-quick opens as its stall ends. */
+export const SHRINK_TEXT =
+  "The potion tastes vile, but seems to have no effect. You will need to<br>" +
+  "be standing in a magically prepared area for this to work.";
+
 /** The message box (229) BA opens for a prayer click. */
 export const PRAYER_TEXT = "The barbarians forbid the use of prayer in their arena as they don't value such methods!";

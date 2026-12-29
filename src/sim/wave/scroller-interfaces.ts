@@ -2,12 +2,12 @@ import type { ForcingItem } from "../items/items";
 
 /**
  * An interface on the scroller: a forcing item's first (e.g. the note itself), the second it queues when the scroller
- * closes the first (e.g. "The rest of the note has been destroyed by the fire."), BA's prayer message box, or the pet
- * rock's chat interface, assumed to hold checks like the others.
+ * closes the first (e.g. "The rest of the note has been destroyed by the fire."), BA's prayer message box, the
+ * shrink-me-quick's message box, or the pet rock's chat interface, assumed to hold checks like the others.
  */
 export interface ScrollerInterface {
-  readonly kind: "first" | "second" | "prayer" | "pet-rock";
-  /** The forcing item that opened it, or null for a prayer's box or the pet rock's chat interface. */
+  readonly kind: "first" | "second" | "prayer" | "shrink" | "pet-rock";
+  /** The forcing item that opened it, or null for the rest. */
   readonly item: ForcingItem | null;
 }
 
@@ -17,6 +17,7 @@ interface QueuedInterface extends ScrollerInterface {
 }
 
 const PRAYER_BOX: ScrollerInterface = { kind: "prayer", item: null };
+const SHRINK_BOX: ScrollerInterface = { kind: "shrink", item: null };
 const PET_ROCK: ScrollerInterface = { kind: "pet-rock", item: null };
 
 /**
@@ -124,6 +125,12 @@ export class ScrollerInterfaces {
   openPetRock(): void {
     this.close();
     this.current = PET_ROCK;
+  }
+
+  /** Opens the shrink-me-quick's message box, ahead of the queue. */
+  openShrinkBox(): void {
+    this.close();
+    this.current = SHRINK_BOX;
   }
 
   /** Opens BA's prayer message box, or queues one for each click while the scroller is busy. */

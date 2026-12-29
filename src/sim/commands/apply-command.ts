@@ -33,6 +33,15 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
   if (STALLS[name]?.facesSouth) {
     player.appearance.face(tile(player.position.x, player.position.y - 1));
   }
+  playStallAnimation(game, player, name, moving);
+  if (scroller) {
+    game.scrollerStall = name;
+    game.schedule.closeInterface();
+    game.schedule.stall(game.ticks, ticks, STALLS[name]?.opensShrinkBox);
+  }
+}
+
+function playStallAnimation(game: Game, player: Player, name: StallName, moving: boolean): void {
   const animation = STALLS[name]?.animation;
   const cape = player.equipment.get("cape")?.kind;
   if (animation !== undefined) {
@@ -40,11 +49,6 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
   } else if (cape !== undefined && capeStall(player) === name) {
     // the wave stalls from the click, but the emote starts once the player stands still
     player.appearance.playCapeEmote(cape, moving ? game.ticks + 1 : game.ticks);
-  }
-  if (scroller) {
-    game.scrollerStall = name;
-    game.schedule.closeInterface();
-    game.schedule.stall(game.ticks, ticks);
   }
 }
 

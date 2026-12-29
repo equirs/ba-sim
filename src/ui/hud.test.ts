@@ -32,13 +32,13 @@ describe("side panel info", () => {
     while (game.ticks < 9) {
       game.tick();
     }
-    pushStall(input, main, "shrink");
+    pushStall(input, main, "nuffs-study");
     game.tick();
-    expect(nextCheckText(game)).toBe("7.8s");
-    while (game.ticks < 13) {
+    expect(nextCheckText(game)).toBe("7.2s");
+    while (game.ticks < 12) {
       game.tick();
     }
-    expect(nextCheckText(game)).toBe("13.8s");
+    expect(nextCheckText(game)).toBe("13.2s");
   });
 
   it("shows a dot for each interface, and at least two", () => {

@@ -214,7 +214,8 @@ export type Command =
   /**
    * Drinks a potion dose or the shrink-me-quick. Divine potions cost 10 hitpoints and last for the rest of the wave:
    * super combat boosts attack, strength and defence, and ranging boosts ranged. The shrink-me-quick stalls for 3 ticks
-   * and keeps the player walking, unless a hit, poisoning or call change comes due.
+   * and keeps the player walking, unless a hit, poisoning or call change comes due. The scroller's stall ends with a
+   * message box, which holds spawn checks until something closes it.
    */
   | { readonly type: "drink"; readonly slot: number }
   /** Studies Nuff's certificate, which stalls for 2 ticks and keeps the player walking as the shrink-me-quick does. */

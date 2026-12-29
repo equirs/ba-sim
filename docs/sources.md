@@ -435,6 +435,8 @@ Times are seconds into the wave unless they say ticks.
 - `breakInterface`: While the scroller is frozen it breaks the front of the queue instead, any interface but a
   guaranteed one: once the note's and tablet's seconds were both queued in the stall, one of them always stays (player
   report, 2026-11-27 and 2026-12-09).
+- `dropShrinkBox`: the box opened and closed on the same tick after call changes, hits and poison held by the stall
+  (RuneLite logs, 2026-12-23 to 2026-12-29). A penance death or cannon event doing the same is assumed.
 - `landShot`: While the scroller is frozen, prayers clicked after the shot was fired stay queued (RuneLite logs,
   2026-12-23).
 - `advance`: A call change clears the scroller's open and queued interfaces, but not the queue of a frozen scroller
@@ -452,6 +454,8 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/wave/scroller-interfaces.ts
 
+- `openShrinkBox`: opened 3 ticks after the drink took effect and stayed until a click or Space. One left open from +9 to
+  +19 of a wave held the first spawns until the tick it closed (RuneLite logs, 2026-12-29).
 - `ScrollerInterfaces`: The scroller's open interface and the queue behind it, which holds the wave's spawn checks while
   either has one (RuneLite logs, 2026-11-19).
 - `breakOpen`: A broken first still queues its second (RuneLite logs, 2026-11-06 and 2026-12-23).

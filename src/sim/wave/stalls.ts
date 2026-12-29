@@ -19,6 +19,8 @@ export interface Stall {
   readonly keepsDestination?: true;
   /** Whether the bank PIN pad opens again on the stall's last tick. */
   readonly reopensPinPad?: true;
+  /** Whether the stall ends with the shrink-me-quick's message box. */
+  readonly opensShrinkBox?: true;
   /** Which combat timer blocks it, if any. Skillcapes use the emotes' one. */
   readonly outOfCombat?: keyof typeof COMBAT_BLOCK_TICKS;
   /** Whether the player turns to face south, as the diary cape's emote makes them. */
@@ -33,7 +35,7 @@ export const STALLS: Readonly<Partial<Record<StallName, Stall>>> = {
   "mind-shield": { keepsDestination: true },
   "elemental-shield": { keepsDestination: true },
   commorb: { outOfCombat: "item", animation: "scan" },
-  shrink: { keepsDestination: true, animation: "shrink" },
+  shrink: { keepsDestination: true, opensShrinkBox: true, animation: "shrink" },
   "nuffs-study": { keepsDestination: true },
   "book-of-egg": { animation: "preach" },
   "uri-emote": { animation: "uri", outOfCombat: "emote" },

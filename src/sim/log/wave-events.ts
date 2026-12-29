@@ -3,7 +3,11 @@ import type { ScrollerInterface } from "../wave/scroller-interfaces";
 import { itemName } from "./target-label";
 import { record } from "./wave-log";
 
-const INTERFACE_NAMES = { prayer: "prayer message box", "pet-rock": "pet rock dialog" } as const;
+const INTERFACE_NAMES = {
+  prayer: "prayer message box",
+  shrink: "shrink-me-quick message box",
+  "pet-rock": "pet rock dialog",
+} as const;
 
 /** Logs the wave's current calls, one per role that hears one. */
 export function recordCalls(game: Game): void {
@@ -31,7 +35,7 @@ export function watchInterfaces(game: Game): void {
 }
 
 function interfaceName({ kind, item }: ScrollerInterface): string {
-  if (kind === "prayer" || kind === "pet-rock") {
+  if (kind !== "first" && kind !== "second") {
     return INTERFACE_NAMES[kind];
   }
   return `${kind} interface of the ${item === null ? "item" : itemName(item)}`;
