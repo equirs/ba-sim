@@ -269,6 +269,23 @@ export class ViewInput {
     }
   }
 
+  /**
+   * Clicks a held item once the inventory closes (e.g. with a function key), without waiting for the release. One being
+   * dragged is let go instead. This runs every frame, since a cast can also change tabs.
+   */
+  clickHiddenItem(): void {
+    const { gui } = this.parts;
+    const { drag } = gui;
+    if (drag.held === null || gui.openTab() === "inventory") {
+      return;
+    }
+    const dragging = drag.dragged !== null;
+    drag.cancel();
+    if (!dragging) {
+      this.clickHeldItem();
+    }
+  }
+
   // clicks the item pressed, wherever the release lands. Any click ends a selection, which the item may then take up
   private clickHeldItem(): void {
     this.parts.selection.clear();

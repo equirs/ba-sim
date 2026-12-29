@@ -274,6 +274,7 @@ function draw(now: number): void {
   loadingScreen.update(views.loadingThreeD, () => clientFileProgress.current());
   const { game, player } = timeline;
   const progress = clock.progress(now);
+  hover.clickHiddenItem();
   selection.sync(timeline.shownInventory);
   showReplayedClicks(progress, now);
   // recorded clicks show their destination as soon as they are made, as live ones do

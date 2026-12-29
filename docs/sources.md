@@ -1181,3 +1181,5 @@ the code doesn't show.
 - as in the client, a spell cast on items opens the inventory (client script 2617)
 - `heldOption`: an item released before it drags runs the option its press found, wherever the pointer is (decompiled
   client, in-game check).
+- `clickHiddenItem`: a held item clicks as soon as its tab closes, unless it's being dragged (decompiled client, player
+  report).

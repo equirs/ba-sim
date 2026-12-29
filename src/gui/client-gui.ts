@@ -356,7 +356,7 @@ export class ClientGui {
     return sidePanelLayout(this.display.clientLayout, this.size(), border);
   }
 
-  private openTab(): SideTab | null {
+  openTab(): SideTab | null {
     return this.tabs.open(this.panel());
   }
 }
