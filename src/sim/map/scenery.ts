@@ -5,6 +5,8 @@ import { sameTile, tile, type Tile } from "../tile";
 export interface Scenery extends SceneObject {
   /** The ops in the client's menu order, from the game cache. */
   readonly ops: readonly string[];
+  /** The only tile it can be operated from. Without one, any side works. */
+  readonly operatedFrom?: Tile;
 }
 
 export const HEALER_SPRING = "Healer spring";
@@ -13,7 +15,6 @@ type SceneryKind = Pick<Scenery, "id" | "name" | "ops" | "width" | "height">;
 
 // object ids, names and ops from the game cache; tiles and sizes from the client's scene dumps of both arenas
 const SPRING: SceneryKind = { id: 20150, name: HEALER_SPRING, ops: ["Drink-from", "Take-from"], width: 1, height: 1 };
-const HORN: SceneryKind = { id: 20247, name: "Horn of glory", ops: ["Call"], width: 2, height: 1 };
 const CAVE: SceneryKind = { id: 20237, name: "Penance cave", ops: ["Block"], width: 3, height: 2 };
 const LAVA: SceneryKind = { id: 20232, name: "Lava crater", ops: ["Dunk"], width: 1, height: 1 };
 const BIG_LAVA: SceneryKind = { ...LAVA, id: 20234, width: 2, height: 2 };
@@ -38,13 +39,25 @@ export const LADDER: Scenery = {
   width: 1,
   height: 1,
   tile: tile(21, 16),
+  operatedFrom: tile(21, 17),
+};
+
+export const HORN: Scenery = {
+  kind: "object",
+  id: 20247,
+  name: "Horn of glory",
+  ops: ["Call"],
+  width: 2,
+  height: 1,
+  tile: tile(49, 20),
+  operatedFrom: tile(51, 20),
 };
 
 /** The scenery with ops in every wave's arena. */
 export const SHARED_SCENERY: readonly Scenery[] = [
   ...placed(SPRING, "26,14 26,15 27,14 27,15"),
-  ...placed(HORN, "49,20"),
   ...placed(CAVE, "17,47 23,48 35,48 41,47"),
+  HORN,
   LADDER,
 ];
 

@@ -47,8 +47,8 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
   healerSpawn: tile(42, 45),
   blughRow: EAST_TRAP.y + 4,
   eastLimit: EAST_TRAP.x,
-  // (27, 32) is an open floor tile, confirmed in game
-  penanceBlocked: [...WEST_CANNON, ...EAST_CANNON, ...HORN_OF_GLORY, area(27, 32, 27, 32)],
+  // the last two areas are open floor tiles
+  penanceBlocked: [...WEST_CANNON, ...EAST_CANNON, ...HORN_OF_GLORY, area(27, 32, 27, 32), area(12, 36, 12, 37)],
   eggLaunchers: [tile(21, 34), tile(40, 34)],
   eggHoppers: [tile(22, 34), tile(41, 34)],
   scenery: SHARED_SCENERY,

@@ -38,6 +38,8 @@ Times are seconds into the wave unless they say ticks.
 - `DEFENDER_DISPENSER`: in game coordinates from the plugin logs, the same in every wave unless the layout below says
   otherwise
 - `eastLimit`: from BaSim; not yet seen in game logs
+- `penanceBlocked`: (27,32) is confirmed in game. (12,36) and (12,37) are from a player report (2026-12-29), not yet
+  confirmed in game, and are left open in wave 10, whose floor differs there.
 
 ### src/sim/cannon/cannon.ts
 
@@ -293,6 +295,10 @@ Times are seconds into the wave unless they say ticks.
 
 - `npcCanSee`: The sight line runs from the player to the NPC, as in BaSim's healer check, and walls make the two
   directions differ.
+
+### src/sim/map/scenery.ts
+
+- `operatedFrom`: the tiles of the horn of glory and the ladder (player report, 2026-12-29)
 
 ### src/sim/penance/combat-npcs/burns.ts
 

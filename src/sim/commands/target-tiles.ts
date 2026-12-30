@@ -13,7 +13,7 @@ import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import { findPath, pathToClosest } from "../player/pathing";
 import { tilesAroundObject, tilesNextTo, type Actor } from "../player/reach";
 import { sameTile, tile, type Tile } from "../tile";
-import type { Target, UseOn } from "./commands";
+import type { SceneObject, Target, UseOn } from "./commands";
 import { castNpc } from "./spell-cast";
 
 // a target's place in the world, which using an item on it shares with operating it
@@ -118,10 +118,10 @@ export function operableTiles(game: Game, target: Placed, lastTick = false): Til
   }
   switch (target.kind) {
     case "object":
-      return tilesAroundObject(game.map, target);
+      return objectTiles(game, target);
     case "scenery": {
       const object = sceneryAt(game.layout.scenery, target.tile);
-      return object === undefined ? [] : tilesAroundObject(game.map, object);
+      return object === undefined ? [] : objectTiles(game, object);
     }
     case "use":
       return usableTiles(game, target.on, lastTick);
@@ -133,6 +133,12 @@ export function operableTiles(game: Game, target: Placed, lastTick = false): Til
     default:
       return [standingTile(target)];
   }
+}
+
+function objectTiles(game: Game, object: SceneObject): Tile[] {
+  const scenery = sceneryAt(game.layout.scenery, object.tile);
+  const only = scenery?.id === object.id ? scenery.operatedFrom : undefined;
+  return only === undefined ? tilesAroundObject(game.map, object) : [only];
 }
 
 // Returns the tiles an item can be used on the target from. An egg launcher is an NPC, so items work on it from any

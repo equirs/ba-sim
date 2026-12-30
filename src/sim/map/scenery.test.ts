@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { tileTargets } from "../../render/click-targets";
 import { menuLabel, menuOptions } from "../../ui/menus/menu-options";
 import { arenaLayout } from "../arena-layout";
+import { operableTiles } from "../commands/target-tiles";
 import { tilesAroundObject } from "../player/reach";
 import { testGame } from "../test-game";
 import { sameTile, tile } from "../tile";
-import { LADDER, sceneryAt } from "./scenery";
+import { HORN, LADDER, sceneObjectOf, sceneryAt } from "./scenery";
 
 const MUSHROOM = tile(36, 17);
 
@@ -33,6 +34,15 @@ describe("scenery ops", () => {
       const options = menuOptions(game, tileTargets(game, LADDER.tile, game.defender), LADDER.tile);
       expect(options.map(menuLabel)).toEqual(["Climb-up Ladder", "Walk here", "Examine Ladder"]);
     }
+  });
+
+  it.each([
+    [HORN, tile(51, 20)],
+    [LADDER, tile(21, 17)],
+  ])("operates $name from one tile, as items used on it do", (object, from) => {
+    const { game } = testGame({ wave: 1 });
+    expect(operableTiles(game, { kind: "scenery", tile: object.tile, op: object.ops[0]! })).toEqual([from]);
+    expect(operableTiles(game, { kind: "use", item: "hammer", on: sceneObjectOf(object) })).toEqual([from]);
   });
 
   it("walks beside the object, then shows a message once the arrive delay passes", () => {
