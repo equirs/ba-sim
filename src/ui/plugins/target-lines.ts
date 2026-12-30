@@ -73,6 +73,8 @@ export function targetLines(game: Game, target: ClickTarget, context: MenuContex
       return { actions: [], examines: [examineOption("npc", HEALER, healerShown(game, target.id, context))] };
     case "runner":
       return { actions: [], examines: [examineOption("npc", RUNNER)] };
+    case "launcher-npc":
+      return { actions: [], examines: [examineOption("npc", LAUNCHER)] };
     case "player": {
       const shown = playerTarget(game, target.index);
       return { actions: [], lowered: PLAYER_OPTIONS.map((action) => ({ action, target: shown, command: null })) };
@@ -131,6 +133,9 @@ export function useOptions(game: Game, target: ClickTarget, item: ItemKind, cont
           : { kind: "use", item, on },
     },
   });
+  if (target.kind === "launcher-npc") {
+    return [];
+  }
   if (target.kind !== "ground-items") {
     return [line(target, shownTarget(game, target, context))];
   }
@@ -153,7 +158,7 @@ const NAMED: Readonly<Record<Named, MenuTarget>> = {
   "attacker-dispenser": { name: ATTACKER_MACHINE, kind: "object" },
   hopper: { name: HOPPER, kind: "object" },
   converter: { name: CONVERTER, kind: "object" },
-  launcher: { name: LAUNCHER, kind: "npc" },
+  launcher: { name: LAUNCHER, kind: "object" },
   runner: { name: RUNNER, kind: "npc" },
 };
 const COMBAT_NAMES: Readonly<Record<CombatKind, string>> = { fighter: "Penance Fighter", ranger: "Penance Ranger" };

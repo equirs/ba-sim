@@ -40,7 +40,7 @@ export default healerScript({
   role: "healer",
   waves: [3],
   formats: ["DuoAtt"],
-  codes: [{ text: "W3 (24)\n1 6 1", end: 42.0 }],
+  codes: [{ text: "W3 (24)\n1 6 1\n0 0 3", end: 42.0 }],
   *run(h) {
     expectFood(h, W3_EARLIES_FOODS);
     h.keepCalling();

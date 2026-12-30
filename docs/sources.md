@@ -1204,6 +1204,11 @@ the code doesn't show.
 
 - `hopperState`: Logs don't show the varbit, so the limits for partly full and full are a guess.
 
+### src/render/three/arena/egg-launchers.ts
+
+- `launcherClickables`: all 129 logged Shoot clicks were on the object. The NPC on top of it can only be examined (player
+  report).
+
 ### src/render/three/effects/alch-graphics.ts
 
 - `GRAPHIC_HEIGHT`: the graphic's height above the caster's feet in tiles, which no log has recorded yet

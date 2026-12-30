@@ -283,6 +283,8 @@ export type ClickTarget =
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "runner"; readonly id: number }
   | { readonly kind: "launcher"; readonly tile: Tile }
+  /** The NPC on top of a launcher, which can only be examined. */
+  | { readonly kind: "launcher-npc"; readonly tile: Tile }
   | { readonly kind: "hopper"; readonly tile: Tile }
   | { readonly kind: "converter" }
   | { readonly kind: "attacker-dispenser" }

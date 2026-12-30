@@ -39,6 +39,22 @@ describe("actor menus", () => {
     expect(options[1]!.command).toEqual({ type: "examine", kind: "npc", name: "Penance Runner" });
   });
 
+  it("shoots the launcher but only examines the NPC on it", () => {
+    const { game } = testGame();
+    const at = tile(21, 34);
+    const npc = { kind: "launcher-npc", tile: at } as const;
+    const options = menuOptions(game, [npc, { kind: "launcher", tile: at }], at);
+    expect(options.map(menuLabel)).toEqual([
+      "Shoot Egg launcher",
+      "Walk here",
+      "Examine Egg launcher",
+      "Examine Egg launcher",
+    ]);
+    expect(options.slice(2).map(({ target }) => target?.kind)).toEqual(["npc", "object"]);
+    expect(menuOptions(game, [npc], at).map(menuLabel)).toEqual(["Walk here", "Examine Egg launcher"]);
+    expect(menuOptions(game, [npc], at, { selected: "hammer" })).toEqual([]);
+  });
+
   it("places Attack by the setting", () => {
     const { game } = testGame({ spawnCombatNpcs: true });
     const actions = (attackOption: AttackOption) =>

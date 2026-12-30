@@ -34,7 +34,7 @@ export class EggLaunchers {
     private readonly animations: CacheAnimations,
   ) {}
 
-  /** Makes the launchers' bases clickable too when the region's scene dump has their shape. */
+  /** Makes the launchers' bases take the clicks when the region's scene dump has their shape. */
   useSceneDump(dump: SceneDump | undefined): void {
     this.baseShape = dump === undefined ? undefined : objectGeometry(dump, EGG_LAUNCHER_BASE_ID);
     this.group.remove(...this.bases);
@@ -63,12 +63,9 @@ export class EggLaunchers {
       }
     });
     this.placeBases(eggLaunchers, terrain);
-    // the launchers come first, since a replayed click lands on a target's first mesh
-    const meshes = [...this.launchers.map(({ mesh }) => mesh).slice(0, eggLaunchers.length), ...this.bases];
-    this.clickables = meshes.map((mesh, i) => ({
-      mesh,
-      target: { kind: "launcher", tile: eggLaunchers[i % eggLaunchers.length]! },
-    }));
+    this.clickables = eggLaunchers.flatMap((tile, i) =>
+      launcherClickables(tile, this.launchers[i]!.mesh, this.bases[i]),
+    );
   }
 
   private placeBases(tiles: readonly Tile[], terrain: Terrain): void {
@@ -91,6 +88,17 @@ export class EggLaunchers {
     }
     return { clip: "stand", seconds: now, loop: true };
   }
+}
+
+// only the base operates the launcher, and the NPC on it stands in without one
+function launcherClickables(tile: Tile, npc: Mesh, base: Mesh | undefined): Clickable[] {
+  const launcher = { kind: "launcher", tile } as const;
+  return base === undefined
+    ? [{ mesh: npc, target: launcher }]
+    : [
+        { mesh: npc, target: { kind: "launcher-npc", tile } },
+        { mesh: base, target: launcher },
+      ];
 }
 
 // which way a launcher turns: to its last shot's target until the egg lands, north before any shot, else where it was

@@ -172,7 +172,6 @@ function sectionKey(target: UseOn): "npcs" | "players" | "objects" | "items" {
       return "items";
     case "healer":
     case "runner":
-    case "launcher":
     case "fighter":
     case "ranger":
       return "npcs";

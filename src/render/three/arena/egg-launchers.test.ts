@@ -31,14 +31,23 @@ function clickables(dump?: SceneDump) {
 }
 
 describe("EggLaunchers", () => {
-  it("makes each launcher's base click as the launcher, after the launchers themselves", () => {
+  it("operates the launchers from their bases, and only examines the NPCs on them", () => {
     const { tiles, clickables: found } = clickables(DUMP);
-    expect(found.map(({ target }) => target)).toEqual([...tiles, ...tiles].map((tile) => ({ kind: "launcher", tile })));
-    found.forEach(({ mesh }, i) => expect(mesh.position).toEqual(Terrain.FLAT.tileCenter(tiles[i % tiles.length]!)));
+    expect(found.map(({ target }) => target)).toEqual(
+      tiles.flatMap((tile) => [
+        { kind: "launcher-npc", tile },
+        { kind: "launcher", tile },
+      ]),
+    );
+    found.forEach(({ mesh, target }, i) => {
+      expect(mesh.geometry instanceof BoxGeometry).toBe(target.kind === "launcher-npc");
+      expect(mesh.position).toEqual(Terrain.FLAT.tileCenter(tiles[Math.floor(i / 2)]!));
+    });
   });
 
-  it("only has the launchers without a scene dump", () => {
+  it("takes clicks on the launchers without a scene dump", () => {
     const { tiles, clickables: found } = clickables();
     expect(found).toHaveLength(tiles.length);
+    found.forEach(({ mesh }) => expect(mesh.geometry).toBeInstanceOf(BoxGeometry));
   });
 });

@@ -17,7 +17,7 @@ export default healerScript({
   role: "healer",
   waves: [2],
   formats: ["DuoAtt"],
-  codes: [{ text: "W2\n2 2 4", end: 36.0, swaps: [{ text: "W2\n2(14) 2(15) 4", firstEgg: "green-egg" }] }],
+  codes: [{ text: "W2\n2(14) 2(15) 4\nspacing is only for g2", end: 36.0 }],
   *run(h) {
     expectFood(h, W2_EARLIES_FOODS);
     h.keepCalling();
