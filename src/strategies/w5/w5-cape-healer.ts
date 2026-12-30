@@ -1,5 +1,5 @@
 import { healerScript, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
+import { chebyshev, letLand, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
 import { lastTypedTime } from "ba-sim/utils/calls";
 import {
   finishHealers,
@@ -121,6 +121,8 @@ function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
   const callEnd = callFortyFiveEnd(h, play);
   yield* eachTick(callEnd, playCode(h, play, swap ? SWAP : NO_SWAP));
   yield* eachTick(callEnd, h.waitUntilTime(CAPE_END));
+  // a food you stepped up for still counts as the call changes, so see it land first
+  yield* letLand(h);
   callEnd(true);
 }
 

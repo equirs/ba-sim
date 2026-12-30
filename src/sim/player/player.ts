@@ -6,6 +6,7 @@ import type { EggItem, PotionKind, WeaponKind } from "../items/items";
 import type { CollisionMap } from "../map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "../tile";
+import type { PoisonCheck } from "../wave/food-calls";
 import type { Trap } from "../wave/trap";
 import type { BonesState } from "../items/jogre-bones";
 import type { DestroyConfirm } from "../items/destroy-confirm";
@@ -61,6 +62,8 @@ export class Player {
   feltOrbOn: number | null = null;
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
+  /** The call that the pending poisoned food was checked against, from the turn the player got next to the healer. */
+  poisonCheck: PoisonCheck | null = null;
   /** The NPC the player last cast a spell at or attacked, which their red clicks keep from pathing under them. */
   castAt: NpcRef | null = null;
   /** The tick of the player's last interact click (a red click), or null once a walk or an inventory click ends it. */

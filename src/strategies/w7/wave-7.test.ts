@@ -23,7 +23,7 @@ describe("W7 X", () => {
     const leftOn = notes.find(({ label }) => label === "left the 54s for healer 6")?.tick;
     expect(leftOn).toBe(waveTick(60.0));
     expect(fedOn(5).filter((tick) => tick > leftOn!)).toEqual([]);
-    expect(fedOn(6).filter((tick) => tick > leftOn!).length).toBe(4);
+    expect(fedOn(6).filter((tick) => tick > leftOn!).length).toBe(5);
   });
 
   it("has the healer feed the reserves on time before a 24s that follows an attacker out west", () => {

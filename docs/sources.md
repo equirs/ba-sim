@@ -260,6 +260,11 @@ Times are seconds into the wave unless they say ticks.
 - `seesItem`: the defender's dropped food never showed to teammates, minutes later (in-game test, 2026-12-24). The
   healer's food is assumed the same, and logs and other tradeable items keep the 100 ticks.
 
+### src/sim/items/healer-actions.ts
+
+- `checkPendingFood`: the call check comes before the arrive delay (player report), so food clicked at 29.4 that steps the
+  healer player next to the healer at 30.0 lands at 30.6 and still counts. No log has a food with those times.
+
 ### src/sim/items/healing-vial.ts
 
 - `DOSE_HEALS`: the wiki's Healing vial page.

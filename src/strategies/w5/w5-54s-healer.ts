@@ -183,8 +183,8 @@ function besideOf(h: HealerApi, target: Tile): Tile {
   return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
 }
 
-// If the food misses 30.0, try again for 30.6, though it only counts if the healer has pid over the scroller. Wrong
-// food does no damage.
+// If the food misses 30.0, try again for 30.6. It counts if you got next to the healer at 30.0, or if you have pid over
+// the scroller. Wrong food does no damage.
 // Second call food would poison the same up to 32.4, but leaves the 36s with 6 foods for a 60.0 end.
 function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
   if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK + TICK / 2) {

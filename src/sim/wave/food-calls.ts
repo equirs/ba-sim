@@ -1,5 +1,18 @@
-import type { Food } from "../items/items";
+import type { Game } from "../game";
+import type { Food, PoisonFood } from "../items/items";
 import type { Player } from "../player/player";
+
+/** The call that a poisoned food was checked against, its place in the wave's calls, and the tick of the check. */
+export interface PoisonCheck {
+  readonly call: PoisonFood;
+  readonly callIndex: number;
+  readonly on: number;
+}
+
+/** Returns a check against the current call. */
+export function checkPoison(game: Game): PoisonCheck {
+  return { call: game.poisonCall, callIndex: game.callStarts.length - 1, on: game.ticks };
+}
 
 interface OldCall {
   readonly food: Food;

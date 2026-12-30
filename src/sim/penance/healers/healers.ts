@@ -6,6 +6,7 @@ import type { HealerCounts } from "../../waves";
 import { Healer } from "./healer";
 import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
 import { PenanceGroup } from "../penance-group";
+import { checkPoison, type PoisonCheck } from "../../wave/food-calls";
 
 /** A food a healer ate, by the healer's spawn order and the call's index. */
 export interface HealerFood {
@@ -51,12 +52,12 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
     this.alive++;
   }
 
-  /** Feeds the healer the called food, and logs it under the current call. */
-  feed(game: Game, healer: Healer): void {
-    record(game, healer, `eats ${itemName(game.poisonCall)}`, "item");
+  /** Feeds the healer the called food, and logs it under the call it was checked against. */
+  feed(game: Game, healer: Healer, { call, callIndex }: PoisonCheck = checkPoison(game)): void {
+    record(game, healer, `eats ${itemName(call)}`, "item");
     healer.eatFood(game.ticks);
     recordHits(game, healer);
-    this.foods.push({ healer: healer.id, tick: game.ticks, call: game.callStarts.length - 1 });
+    this.foods.push({ healer: healer.id, tick: game.ticks, call: callIndex });
   }
 
   /** Kills the healer, whose death took effect on the tick given (e.g. a tick back for an overkill). */

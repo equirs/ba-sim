@@ -161,25 +161,26 @@ describe("W5 54s", () => {
   });
 
   // sweeps never miss the 30.0 food, so this moves the 24s out of reach just before it lands
-  function missThirtyFood(game: Game): void {
-    if (game.ticks === waveTick(29.4)) {
-      const healer = game.healers.list.find(({ id }) => id === 4)!;
-      healer.position = tile(healer.position.x - 3, healer.position.y);
-    }
+  function missThirtyFood(tiles: number): (game: Game) => void {
+    return (game) => {
+      if (game.ticks === waveTick(29.4)) {
+        const healer = game.healers.list.find(({ id }) => id === 4)!;
+        healer.position = tile(healer.position.x - tiles, healer.position.y);
+      }
+    };
   }
 
-  it("gives the 24s a second call food after missing the 30.0 food, which the reds still bring in by 54.0", () => {
+  it("gives the 24s a second call food after missing the 30.0 and 30.6 foods, which the reds still bring in by 54.0", () => {
     const first = { ...options, seed: 4, pidOrder: "scroller-first" } as const;
-    const result = play(first, ["s", "s", "s", "s", "s"], missThirtyFood);
+    const result = play(first, ["s", "s", "s", "s", "s"], missThirtyFood(5));
     expect(result.notes.map((note) => note.label)).toContain(
       "missed the 30.0 food, so the 24s took a second call food",
     );
     expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
   });
 
-  it("lands a missed 30.0 food at 30.6 when the healer acts before the scroller, ending by 54.0", () => {
-    const last = { ...options, seed: 1, pidOrder: "scroller-last" } as const;
-    const result = play(last, ["s", "s", "s", "s", "s"], missThirtyFood);
+  it.each(["scroller-first", "scroller-last"] as const)("lands a missed 30.0 food at 30.6, %s", (pidOrder) => {
+    const result = play({ ...options, seed: 1, pidOrder }, ["s", "s", "s", "s", "s"], missThirtyFood(3));
     expect(result.notes.map((note) => note.label)).toContain("landed the 24s's last first call food at 30.6");
     expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
   });

@@ -5,7 +5,9 @@ import type { Healer } from "../penance/healers/healer";
 import { holdsVial } from "./healing-vial";
 import { ITEM_NAMES, POISON_FOODS, type HealerStock, type PoisonFood } from "./items";
 import type { Player } from "../player/player";
-import { reachActor } from "../player/reach";
+import { interfaceHoldsAction } from "../player/interfaces";
+import { isNextTo, reachActor } from "../player/reach";
+import { checkPoison } from "../wave/food-calls";
 
 const FOOD_TAKE_AMOUNT = 5;
 
@@ -49,13 +51,30 @@ export function tryFeed(game: Game, player: Player, target: Extract<Target, { ki
   reachActor(game, player, healer, () => feed(game, player, healer, target.food));
 }
 
+/**
+ * Checks the call for food whose player ends their turn next to the healer. The game does this before the arrive delay,
+ * so the food can land a tick later, after a call change, and still count for the old call.
+ */
+export function checkPendingFood(game: Game, player: Player): void {
+  const target = player.interaction;
+  const healer = target?.kind === "healer" ? game.healers.living(target.id) : undefined;
+  const checks =
+    healer !== undefined && !interfaceHoldsAction(game, player) && isNextTo(player.position, healer.position);
+  player.poisonCheck = checks ? checkPoison(game) : null;
+}
+
 function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): void {
+  const now = checkPoison(game);
+  const check = player.poisonCheck?.on === game.ticks - 1 ? player.poisonCheck : now;
   player.interaction = null;
   player.stop();
   player.inventory.remove(food);
-  game.horns.tryOut(player, food, game.poisonCall, POISON_FOODS);
-  if (food === game.poisonCall) {
-    game.healers.feed(game, healer);
+  // food checked against the old call says nothing about the new one
+  if (check.callIndex === now.callIndex) {
+    game.horns.tryOut(player, food, check.call, POISON_FOODS);
+  }
+  if (food === check.call) {
+    game.healers.feed(game, healer, check);
   } else {
     game.message("<col=ef1020>That's the wrong type of poisoned food to use! Penalty!</col>", player);
   }

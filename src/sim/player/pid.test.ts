@@ -11,13 +11,14 @@ import { waveTick } from "../../ba-sim/core/time";
 
 const WRONG_FOOD = "<col=ef1020>That's the wrong type of poisoned food to use! Penalty!</col>";
 
-// a standing healer player next to a healer, on the tick before the call changes
-function atCallChange(pidOrder: PidOrder) {
+// a standing healer player next to a healer, on the tick before the call changes by default
+function atCallChange(pidOrder: PidOrder, tick = FIRST_CALL_CHANGE - 1) {
   const { game } = testGame({ pidOrder, healerControl: { all: { roam: "stay", prefer: ["healer"] } } });
   game.defender.position = tile(16, 16);
   game.addPlayer(tile(17, 16), "attacker", new InputQueue(), { scroller: true });
-  const player = game.addPlayer(tile(43, 44), "healer", new InputQueue());
-  while (game.ticks < FIRST_CALL_CHANGE - 1) {
+  const input = new InputQueue();
+  const player = game.addPlayer(tile(43, 44), "healer", input);
+  while (game.ticks < tick) {
     game.tick();
   }
   const target = game.healers.list[0]!;
@@ -27,7 +28,7 @@ function atCallChange(pidOrder: PidOrder) {
   target.lastSprayed = "runner";
   target.nextSearchOn = Infinity;
   player.position = tile(43, 39);
-  return { game, player, target };
+  return { game, player, input, target };
 }
 
 // lands the food on the tick the call changes, and returns the hitpoints it cost apart from poison
@@ -53,6 +54,25 @@ describe("the scroller's turn on a call change", () => {
     const seat = atCallChange("scroller-first");
     expect(feedOnCallChange(seat.game, seat, seat.game.poisonCall)).toBe(0);
     expect(seat.game.messages.at(-1)!.text).toBe(WRONG_FOOD);
+  });
+
+  it.each([
+    { clickTime: 29.4, pidOrder: "scroller-first", ate: true },
+    { clickTime: 29.4, pidOrder: "scroller-last", ate: true },
+    { clickTime: 30.0, pidOrder: "scroller-first", ate: false },
+    { clickTime: 30.0, pidOrder: "scroller-last", ate: true },
+  ] as const)("counts first call food after a step, clicked at $clickTime $pidOrder: $ate", (sample) => {
+    const { game, player, input, target } = atCallChange(sample.pidOrder, waveTick(sample.clickTime));
+    player.position = tile(43, 41);
+    const food = game.poisonCall;
+    player.inventory.add(food);
+    input.push({ type: "interact", target: { kind: "healer", id: target.id, food } });
+    game.tick();
+    expect(player.inventory.count(food)).toBe(1);
+    // the arrive delay ends
+    game.tick();
+    expect(player.inventory.count(food)).toBe(0);
+    expect(target.foodsEaten).toBe(sample.ate ? 1 : 0);
   });
 
   it("changes the call by the end of the tick either way", () => {

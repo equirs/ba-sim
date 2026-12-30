@@ -10,6 +10,7 @@ import { attackAfterMove } from "../combat/attack-target";
 import { applyCommand, ruleOf, type Click } from "./command-rules";
 import { isMove, type Command } from "./commands";
 import { finishActivity } from "../items/defender-actions";
+import { checkPendingFood } from "../items/healer-actions";
 import { closeDestroyConfirm, finishDestroy } from "../items/destroy-confirm";
 import type { Game, Participant } from "../game";
 import { healAfterMove, landsBeforeClicks, tryInteract } from "./interactions";
@@ -185,6 +186,7 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
   if (!landed) {
     movePlayer(game, player);
   }
+  checkPendingFood(game, player);
 }
 
 // moves a player whose stall lets them walk, and finishes the activity on its last tick
