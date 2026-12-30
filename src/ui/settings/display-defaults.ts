@@ -13,7 +13,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   labelGroundItems: true,
   labelDefenderFood: true,
   labelCollectorEggs: true,
-  labelSingleItems: false,
+  labelSingleItems: true,
   highlightCalledFood: true,
   highlightCallOption: true,
   highlightAttackStyle: true,
