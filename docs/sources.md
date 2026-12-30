@@ -319,8 +319,12 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/penance/combat-npcs/burns.ts
 
-- `DAMAGE`: a burn deals 10 damage over 40 ticks and up to 5 stack (OSRS Wiki); 1 damage every 4 ticks is a stand-in
-- `Burns`: each burn keeps its own timer (in-game test, 2026-12-30)
+- `DURATION`: a burn deals 10 damage over 40 ticks and up to 5 stack (OSRS Wiki). Both burns logged to their end dealt 1
+  on their first tick and every 4 after it, 10 times (2026-12-30).
+- `Burns`: all of an NPC's burns land as one splat every 4 ticks, from the tick the first starts (OSRS Wiki; log,
+  2026-12-30: 1 on the spec's landing tick, then 2 every 4 ticks)
+- `start`: one that starts on a beat misses it, which fits the wiki's 10, 19, 20 or 29 burn damage from a spec
+- burn kills take effect a tick later (log, 2026-12-30: one kill, on an NPC that stood still)
 
 ### src/sim/penance/combat-npcs/combat-ai.ts
 

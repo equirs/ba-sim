@@ -1,32 +1,43 @@
-// a burn deals 10 damage over 40 ticks and up to 5 stack; 1 damage every 4 ticks is a stand-in
-const DAMAGE = 10;
+const DURATION = 40;
 const INTERVAL = 4;
 const MAX_STACK = 5;
 
 interface Burn {
-  nextOn: number;
-  left: number;
+  readonly start: number;
+  /** Whether the burn started the beat, which it deals damage on at once. */
+  readonly first: boolean;
 }
 
-/** The burns on a fighter or ranger, e.g. from Burning barrage. */
+/** The burns on a fighter or ranger, e.g. from Burning barrage. They all deal their damage on one 4-tick beat. */
 export class Burns {
   private list: Burn[] = [];
+  private beatStart = 0;
 
-  /** Starts a burn, unless 5 are already burning. Its first damage lands 4 ticks later. */
+  /**
+   * Starts a burn, unless 5 are already burning. The first starts the beat and deals damage on the same tick. The rest
+   * join from the next beat, so one started on a beat deals 9 damage instead of 10.
+   */
   start(tick: number): void {
+    this.expire(tick);
+    const first = this.list.length === 0;
+    if (first) {
+      this.beatStart = tick;
+    }
     if (this.list.length < MAX_STACK) {
-      this.list.push({ nextOn: tick + INTERVAL, left: DAMAGE });
+      this.list.push({ start: tick, first });
     }
   }
 
-  /** Returns how many burns deal their 1 damage on the tick, and drops the burns that finish. */
-  tick(tick: number): number {
-    const due = this.list.filter((burn) => burn.nextOn === tick);
-    for (const burn of due) {
-      burn.left--;
-      burn.nextOn += INTERVAL;
+  /** Returns the burns' damage on the tick: 1 for each that is burning, on every beat. */
+  damageOn(tick: number): number {
+    this.expire(tick);
+    if ((tick - this.beatStart) % INTERVAL !== 0) {
+      return 0;
     }
-    this.list = this.list.filter((burn) => burn.left > 0);
-    return due.length;
+    return this.list.filter((burn) => burn.first || burn.start < tick).length;
+  }
+
+  private expire(tick: number): void {
+    this.list = this.list.filter((burn) => tick < burn.start + DURATION);
   }
 }

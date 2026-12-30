@@ -83,8 +83,9 @@ function fight(game: Game, npc: CombatNpc, target: Player): void {
 }
 
 function takeBurns(game: Game, npc: CombatNpc): void {
-  for (let burns = npc.burns.tick(game.ticks); burns > 0; burns--) {
-    npc.takeHit(1, game.ticks, BURN);
+  const damage = npc.burns.damageOn(game.ticks);
+  if (damage > 0 && npc.hitpoints > 0) {
+    npc.takeHit(damage, game.ticks, BURN);
     recordHits(game, npc);
   }
 }

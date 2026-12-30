@@ -42,8 +42,8 @@ export function hitLands(npc: HitTaker, tick: number): boolean {
 /** A poison tick, which lands in the NPC's own turn. */
 export const POISON: HitCause = { style: "poison", by: null, npcTurn: true };
 
-/** A burn's damage, which lands in the NPC's own turn as poison does. */
-export const BURN: HitCause = { style: "burn", by: null, npcTurn: true };
+/** A burn's damage, whose kills take effect a tick later as a player's do. */
+export const BURN: HitCause = { style: "burn", by: null };
 
 /** Poison a player dealt at once (e.g. food, a green egg's landing). */
 export const DEALT_POISON: HitCause = { style: "poison", by: null };
