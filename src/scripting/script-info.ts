@@ -6,6 +6,7 @@ import type {
   Params,
   ParamValues,
   PlayerApi,
+  TutorialSlide,
 } from "../ba-sim/core/api";
 import type { AttackerScript, CollectorScript, DefenderScript, HealerScript, RoleScript, ScriptSteps } from "./script";
 import type { Role } from "../sim/game";
@@ -36,6 +37,11 @@ export const SCRIPT_HELPERS: Readonly<Record<Role, string>> = {
   defender: "defenderScript",
   healer: "healerScript",
 };
+
+/** Returns the tutorials a script lists, if any. */
+export function listedTutorials({ tutorials }: Pick<ScriptInfo, "tutorials">): readonly TutorialSlide[] {
+  return (typeof tutorials === "function" ? tutorials() : tutorials) ?? [];
+}
 
 /** Returns the parameter defaults with the overrides applied. */
 export function paramValues<P extends Params>(

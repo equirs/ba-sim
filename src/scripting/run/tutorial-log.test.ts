@@ -39,6 +39,12 @@ describe("script tutorials", () => {
     expect([show(1), show(1, { anchor: "bottom-left" })].map(({ anchor }) => anchor)).toEqual(["top", "bottom-left"]);
   });
 
+  it("takes options from the slide, and the call's over them", () => {
+    const slide = { ...SLIDE, ticks: 5, anchor: "left" };
+    expect(show(1, undefined, slide)).toMatchObject({ to: 6, anchor: "left" });
+    expect(show(1, { ticks: 2 }, slide)).toMatchObject({ slide: SLIDE, to: 3, anchor: "left" });
+  });
+
   it("defaults a point's label and color", () => {
     const { points } = show(1, { points: [{ at: { kind: "tile", tile: tile(3, 4) }, color: "red" }] });
     expect(points).toEqual([{ at: { kind: "tile", tile: tile(3, 4) }, label: "", color: "#ffff00" }]);

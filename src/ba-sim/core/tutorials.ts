@@ -22,29 +22,6 @@ export interface TutorialConditions {
 }
 
 /**
- * A tutorial's text, which the tutorial browser also lists.
- *
- * @category Tutorials
- */
-export interface TutorialSlide {
-  readonly title: string;
-  /**
-   * The text, with a blank line between paragraphs. Write a link that opens in a new tab as `[text](https://...)`, e.g.
-   * to credit the strat's creator, and bold text as `**text**`.
-   */
-  readonly body: string;
-  /** A side note, which shows on its own card on the left. It takes links and bold text too. */
-  readonly tip?: string;
-  /**
-   * Fills in the conditions that the browser's "Show in sim" searches for a seed with. Use it if few waves show the
-   * slide.
-   */
-  readonly conditions?: TutorialConditions;
-  /** Keeps the slide out of the tutorial browser, e.g. for a note on which wave shows the real tutorial. */
-  readonly simOnly?: boolean;
-}
-
-/**
  * Something a tutorial points at. NPCs are named by the ids of the script's views.
  *
  * @category Tutorials
@@ -79,7 +56,11 @@ export interface TutorialPoint {
  */
 export type TutorialAnchor = "top" | "left" | "bottom-left";
 
-/** @category Tutorials */
+/**
+ * How a tutorial shows over the game.
+ *
+ * @category Tutorials
+ */
 export interface TutorialOptions {
   /** How many ticks it shows for, from the last finished one, or from tick 1 before the wave starts. 3 by default. */
   readonly ticks?: number;
@@ -90,4 +71,27 @@ export interface TutorialOptions {
   readonly points?: readonly TutorialPoint[];
   /** A tile whose line of sight shows in red, in place of the one marked in the game view. */
   readonly los?: Tile;
+}
+
+/**
+ * A tutorial's text, which the tutorial browser also lists, and how it shows over the game.
+ *
+ * @category Tutorials
+ */
+export interface TutorialSlide extends TutorialOptions {
+  readonly title: string;
+  /**
+   * The text, with a blank line between paragraphs. Write a link that opens in a new tab as `[text](https://...)`, e.g.
+   * to credit the strat's creator, and bold text as `**text**`.
+   */
+  readonly body: string;
+  /** A side note, which shows on its own card on the left. It takes links and bold text too. */
+  readonly tip?: string;
+  /**
+   * Fills in the conditions that the browser's "Show in sim" searches for a seed with. Use it if few waves show the
+   * slide.
+   */
+  readonly conditions?: TutorialConditions;
+  /** Keeps the slide out of the tutorial browser, e.g. for a note on which wave shows the real tutorial. */
+  readonly simOnly?: boolean;
 }

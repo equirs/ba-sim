@@ -42,7 +42,9 @@ const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
 
 /** Returns the metadata of a script's default export, or throws if it isn't a script info. */
 export function checkMetadata(value: unknown): ScriptMetadata {
-  const info = (typeof value === "object" && value !== null ? value : {}) as Fields;
+  const fields = (typeof value === "object" && value !== null ? value : {}) as Fields;
+  const listed = fields.tutorials;
+  const info: Fields = typeof listed === "function" ? { ...fields, tutorials: listed() as unknown } : fields;
   const problems = RULES.filter(([, passes]) => !passes(info)).map(([needs]) => needs);
   if (problems.length > 0) {
     throw new Error(`A script's default export needs ${problems.join(", ")}`);

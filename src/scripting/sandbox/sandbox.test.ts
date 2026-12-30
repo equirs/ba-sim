@@ -7,7 +7,7 @@ import { HealerApi, HealerClicks } from "../api/healer-api";
 import { GameView } from "../views/game-view";
 import { PlayerView } from "../views/player-view";
 import { PlayerApi } from "../api/player-api";
-import { scriptOf, type ScriptInfo } from "../script-info";
+import { listedTutorials, scriptOf, type ScriptInfo } from "../script-info";
 import { recordedCommands, recordWave, ScriptedGame, type Recording } from "../run/scripted-game";
 import { ATTACKER_MEMBERS, COLLECTOR_MEMBERS, DEFENDER_MEMBERS, HEALER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
@@ -273,6 +273,17 @@ describe("sandbox", () => {
     expect(defender.shown).toMatchObject([{ from: 1, to: 4, points: [{ at: { kind: "player", index } }] }]);
     game.dispose();
     expect(() => sandbox.script(listed.replace(`[${slide}]`, "[{}]"))).toThrow(/tutorials/);
+  });
+
+  it("lists tutorials declared below the script", () => {
+    const listed = defenderOnly("d.showTutorial(OPENING);").replace(
+      "waves: [1],",
+      "waves: [1], tutorials: () => [OPENING],",
+    );
+    const source = `${listed}\nconst OPENING = { title: "Opening", body: "Stock up." };`;
+    expect(sandbox.script(source).tutorials).toEqual([{ title: "Opening", body: "Stock up." }]);
+    expect(listedTutorials(loadNativeScript(source))).toEqual([{ title: "Opening", body: "Stock up." }]);
+    expect(() => sandbox.script(source.replace("() => [OPENING]", "() => [{}]"))).toThrow(/tutorials/);
   });
 
   it("stops a script that yields something other than commands", () => {

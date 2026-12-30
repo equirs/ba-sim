@@ -15,12 +15,12 @@ export const RUN_UP_TUTORIAL: TimedTutorial = {
       "You can click on the west cannon ramp to start your pathing, then click to start moving north once you're far enough west.\n\n" +
       "The green tiles are safe. Don't move into the red highlighted zone.",
     tip: LOS_TIP,
+    anchor: "left",
+    los: HEALER_SPAWN,
+    points: [
+      { at: { kind: "tile", tile: tile(24, 30) }, color: SAFE_COLOR },
+      { at: { kind: "tile", tile: tile(25, 30) }, color: SAFE_COLOR },
+      { at: { kind: "tile", tile: tile(26, 30) }, color: SAFE_COLOR },
+    ],
   },
-  anchor: "left",
-  los: HEALER_SPAWN,
-  points: [
-    { at: { kind: "tile", tile: tile(24, 30) }, color: SAFE_COLOR },
-    { at: { kind: "tile", tile: tile(25, 30) }, color: SAFE_COLOR },
-    { at: { kind: "tile", tile: tile(26, 30) }, color: SAFE_COLOR },
-  ],
 };

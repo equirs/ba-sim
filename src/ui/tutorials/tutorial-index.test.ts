@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PRESETS } from "../../strategies/catalog";
 import { presetWave } from "../../scripting/preset";
+import { listedTutorials } from "../../scripting/script-info";
 import { playOut } from "../../scripting/run/wave-run";
 import type { GameOptions } from "../../sim/game-options";
 import type { HealerRoam } from "../../sim/penance/healers/healer-control";
@@ -24,7 +25,7 @@ describe("tutorialIndex", () => {
   it("lists a seat's slides by strat in the presets' order", () => {
     const [first] = tutorialIndex(PRESETS, "defender");
     expect(first).toMatchObject({ preset: { wave: 1, name: "Standard" } });
-    expect(first!.slides[0]).toBe(w1StandardDef.tutorials![0]);
+    expect(first!.slides[0]).toBe(listedTutorials(w1StandardDef)[0]);
     expect(presetSeats(PRESETS)).toContain("2nd attacker");
   });
 
@@ -33,7 +34,7 @@ describe("tutorialIndex", () => {
     for (const preset of PRESETS.filter((each) => Object.values(each.seats).some(({ script }) => script.tutorials))) {
       for (const seed of [1, 2, 3, 4]) {
         for (const { seat, shown } of playOut(options(preset.wave, seed), presetWave(preset)).tutorials) {
-          const listed = (preset.seats[seat]?.script.tutorials ?? []).map(({ title }) => title);
+          const listed = listedTutorials(preset.seats[seat]!.script).map(({ title }) => title);
           const slides = shown.filter(({ slide }) => !slide.simOnly);
           slides.forEach(({ slide }) => expect(listed).toContain(slide.title));
         }

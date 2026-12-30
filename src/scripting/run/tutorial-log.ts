@@ -46,13 +46,14 @@ export function isSlide(value: unknown): value is TutorialSlide {
 
 /**
  * Returns the tutorial a script's call shows from the tick on, or from tick 1 if the wave hasn't started. `resolve`
- * turns its targets into the game's own. Throws if an argument isn't what the call takes.
+ * turns its targets into the game's own. The options override the slide's. Throws if an argument isn't what the call
+ * takes.
  */
 export function shownTutorial(tick: number, slide: unknown, options: unknown, resolve: ResolveTarget): ShownTutorial {
   if (!isSlide(slide)) {
     throw new Error("a tutorial needs a title and a body, and any tip has to be text");
   }
-  const { ticks = DEFAULT_TICKS, dim, anchor = "top", points = [], los } = fieldsOf(options);
+  const { ticks = DEFAULT_TICKS, dim, anchor = "top", points = [], los } = { ...slide, ...fieldsOf(options) } as Fields;
   if (!Array.isArray(points)) {
     throw new Error("a tutorial's points need to be a list");
   }

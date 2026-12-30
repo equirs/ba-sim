@@ -93,7 +93,10 @@ for (const [path, kind] of Object.entries(members)) {
 }
 
 let steps = null;
-globalThis.__meta = () => JSON.stringify(info);
+globalThis.__meta = () => {
+  const tutorials = info?.tutorials;
+  return JSON.stringify(typeof tutorials === "function" ? { ...info, tutorials: tutorials() } : info);
+};
 globalThis.__start = (values) => {
   steps = info.run(api, JSON.parse(values));
 };
@@ -120,7 +123,7 @@ export interface GuestProgram {
  * and builds the API object from the members, each reaching the host through `__host`. The last leaves these hooks on
  * the global object for the host:
  *
- * - `__meta()` returns the script info's JSON, which leaves out `run`
+ * - `__meta()` returns the script info's JSON, with its listed tutorials but without `run`
  * - `__start(values)` starts the script's `run` on the API object, with the parameter values' JSON
  * - `__step()` runs the script to its next yield and returns `{ done, value, waited }` as JSON, where `waited` holds the
  *   stack and step id if the script started waiting on an API step

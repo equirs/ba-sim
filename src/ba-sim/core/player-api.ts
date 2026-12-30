@@ -183,16 +183,17 @@ export interface PlayerApi {
   unmark(at: Tile): void;
   /**
    * Shows a tutorial over the game view of whoever plays or watches this seat, replacing any it already shows. The
-   * script keeps playing. List the slide in the script info's `tutorials` too, so the tutorial browser offers it.
+   * script keeps playing. List the slide in the script info's `tutorials` too, so the tutorial browser offers it. The
+   * options override the slide's own.
    *
    * @example
    * ```ts
-   * const opening = { title: "Opening", body: "Stock before you move." };
-   * d.showTutorial(opening, {
-   *   ticks: 5,
-   *   dim: true,
+   * const opening: TutorialSlide = {
+   *   title: "Opening",
+   *   body: "Stock before you move.",
    *   points: [{ at: { kind: "dispenser" }, label: "Stock here" }],
-   * });
+   * };
+   * d.showTutorial(opening, { ticks: 5, dim: true });
    * ```
    *
    * @category Notes, marks and tutorials

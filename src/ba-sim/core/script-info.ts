@@ -75,28 +75,29 @@ interface ScriptInfoBase<P extends Params> {
    */
   readonly params?: P;
   /**
-   * The tutorials the script can show, in order, for the tutorial browser.
+   * The tutorials the script can show, in order, for the tutorial browser. Return them from a function to declare them
+   * below the script.
    *
    * @example
    * ```ts
    * import { defenderScript } from "ba-sim";
-   *
-   * const OPENING = { title: "Opening", body: "Stock before you move.\n\nStrat by [Henke](https://example.com)." };
    *
    * export default defenderScript({
    *   id: "my-defender",
    *   name: "My defender",
    *   role: "defender",
    *   waves: [1],
-   *   tutorials: [OPENING],
+   *   tutorials: () => [OPENING],
    *   *run(d) {
    *     d.showTutorial(OPENING);
    *     yield* d.stock();
    *   },
    * });
+   *
+   * const OPENING = { title: "Opening", body: "Stock before you move.\n\nStrat by [Henke](https://example.com)." };
    * ```
    */
-  readonly tutorials?: readonly TutorialSlide[];
+  readonly tutorials?: readonly TutorialSlide[] | (() => readonly TutorialSlide[]);
 }
 
 /** @category Entry points */
