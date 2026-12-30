@@ -48,7 +48,7 @@ describe("W5 54s", () => {
 
   it("has the healer type the end after a 51p that misses 51.0, which the main holds the check to", () => {
     const typed: string[] = [];
-    const result = play({ ...options, seed: 243 }, [], (game) => {
+    const result = play({ ...options, seed: 7 }, [], (game) => {
       for (const { tick, from, channel, text } of game.messages) {
         const seat = game.participants.find(({ player }) => player === from)?.seat;
         if (tick === game.ticks && channel === "friends" && seat === "healer") {

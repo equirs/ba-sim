@@ -101,7 +101,6 @@ export const COMMAND_RULES: CommandRules = {
   remove: {
     atOnce: false,
     closes: "always",
-    dropsInteraction: true,
     apply: ({ game, player }, { slot }) => takeOff(game, player, slot),
   },
   "toggle-spec": { atOnce: false, closes: "never", apply: ({ player }) => toggleSpec(player) },

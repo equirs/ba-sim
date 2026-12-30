@@ -118,11 +118,43 @@ describe("fighters and rangers", () => {
       expect(fighter.attackedOn).toBe(game.ticks);
     });
 
+    it("stays under its target when the side it picks is blocked", () => {
+      const { game, player } = waveWithFighters();
+      runTo(game, 10);
+      const fighter = game.combat.fighter.list[0]!;
+      const others = game.participants.filter((participant) => participant.player !== player);
+      const { x, y } = player.position;
+      fighter.position = player.position;
+      fighter.target = player;
+      // players on all four sides
+      const sides = [tile(x, y + 1), tile(x, y - 1), tile(x + 1, y), tile(x - 1, y)];
+      others[0]!.player.position = sides[0]!;
+      sides.slice(1).forEach((side) => game.addPlayer(side, "attacker", new InputQueue()));
+      game.tick();
+      expect(fighter.position).toEqual(player.position);
+      expect(fighter.attackedOn).toBeNull();
+    });
+
     it("steps off a diagonal on the x axis before attacking", () => {
       const { game, fighter } = aimed(tile(23, 43));
       expect(fighter.position).toEqual(tile(24, 43));
       expect(fighter.attackedOn).toBe(game.ticks);
     });
+  });
+});
+
+describe("a ranger on its target", () => {
+  it("steps off without shooting, and shoots a tick later", () => {
+    const { game, player } = waveWithFighters();
+    runTo(game, 10);
+    const ranger = game.combat.ranger.list[0]!;
+    ranger.position = player.position;
+    ranger.target = player;
+    game.tick();
+    expect(chebyshev(ranger.position, player.position)).toBe(1);
+    expect(ranger.attackedOn).toBeNull();
+    game.tick();
+    expect(ranger.attackedOn).toBe(game.ticks);
   });
 });
 

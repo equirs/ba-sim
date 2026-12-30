@@ -1,6 +1,16 @@
 import { blocksPenance } from "../arena-layout";
 import type { Game } from "../game";
+import type { Rng } from "../rng";
 import { sameTile, tile, type Tile } from "../tile";
+
+/**
+ * Returns a random tile north, south, east or west of the tile, which penance step to from their target's own tile. It
+ * can be blocked, and they stay put that tick if so.
+ */
+export function randomSide(rng: Rng, { x, y }: Tile): Tile {
+  const sides = [tile(x, y + 1), tile(x, y - 1), tile(x + 1, y), tile(x - 1, y)];
+  return sides[rng.nextInt(sides.length)]!;
+}
 
 /**
  * Returns the tile one step toward the destination: across first, then up or down. The vertical step needs both the

@@ -57,6 +57,8 @@ export class Player {
   readonly drunkOn = new Map<PotionKind, number>();
   /** The first tick the player can drink another potion. */
   nextPotionOn = 0;
+  /** The tick the player last felt a locator orb. */
+  feltOrbOn: number | null = null;
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
   /** The NPC the player last cast a spell at or attacked, which their red clicks keep from pathing under them. */

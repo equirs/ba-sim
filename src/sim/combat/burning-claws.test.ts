@@ -29,7 +29,7 @@ function clawed() {
 }
 
 describe("burning claws", () => {
-  it("spec for 35% with three hits on one tick, each starting a burn of 1 every 4 ticks", () => {
+  it("spec for 35% with two hits and a third a tick later, each starting a burn of 1 every 4 ticks", () => {
     const { game, input, player, fighter } = clawed();
     input.push({ type: "toggle-spec" });
     input.push(ATTACK);
@@ -39,17 +39,18 @@ describe("burning claws", () => {
     player.interaction = null;
     game.tick();
     const landed = game.ticks;
+    game.tick();
     expect(fighter.hits.map(({ tick, style }) => ({ tick, style }))).toEqual(
-      Array.from({ length: 3 }, () => ({ tick: landed, style: "damage" })),
+      [landed, landed, landed + 1].map((tick) => ({ tick, style: "damage" })),
     );
     expect(fighter.hitpoints).toBeGreaterThan(3);
-    while (game.ticks < landed + 4) {
+    const burns: { amount: number; tick: number }[] = [];
+    while (game.ticks < landed + 5) {
       game.tick();
+      const now = fighter.hits.filter(({ style, tick }) => style === "burn" && tick === game.ticks);
+      burns.push(...now.map(({ amount, tick }) => ({ amount, tick })));
     }
-    const burns = fighter.hits.filter(({ style }) => style === "burn");
-    expect(burns.map(({ amount, tick }) => ({ amount, tick }))).toEqual(
-      Array.from({ length: 3 }, () => ({ amount: 1, tick: landed + 4 })),
-    );
+    expect(burns).toEqual([landed + 4, landed + 4, landed + 5].map((tick) => ({ amount: 1, tick })));
   });
 
   it("kill with a burn on the tick it lands", () => {

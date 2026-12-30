@@ -177,6 +177,18 @@ describe("forcing kit", () => {
     expect(game.schedule.interfaces.queued).toEqual([]);
   });
 
+  it("feels the locator orb once a tick", () => {
+    const { game, input, player } = main("stone-tablet");
+    const feel = { type: "feel", slot: player.inventory.slots.indexOf("locator-orb") } as const;
+    input.push(feel);
+    input.push(feel);
+    game.tick();
+    expect(player.health.hits).toHaveLength(1);
+    input.push(feel);
+    game.tick();
+    expect(player.health.hits).toHaveLength(2);
+  });
+
   it("hold a check past a stall only when read before it", () => {
     // a Herblore cape clicked at 18.0 holds the 24.0 check through 26.4
     const checkAfterCape = (readAt: number) => {

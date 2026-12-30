@@ -112,7 +112,7 @@ Times are seconds into the wave unless they say ticks.
 - the first bounce lands with the hit, and the second a tick later (logs: 8 of 8)
 - `darkBowRoll`: Descent of Darkness (wiki) raises the max hit by 30% and deals at least 5, even on a miss.
 - `darkBowRoll`: When its arrows land is unlogged, so they keep a normal shot's delays.
-- `burningBarrage`: Burning barrage's three hits land together (player report)
+- `burningBarrage`: the third hit lands a tick after the first two (logs: 18 of 18 specs whose target survived them)
 
 ### src/sim/combat/burning-claw-spec.test.ts
 
@@ -160,11 +160,13 @@ Times are seconds into the wave unless they say ticks.
 
 - the click alone interacts, even if the player clicks off before casting (def guide)
 - `emote`: Plays an emote, which clears the destination as the stalls' emotes do (player report)
+- `feelOrb`: once a tick, however often it's clicked (in-game test, 2026-12-30)
 
 ### src/sim/commands/command-rules.ts
 
 - `dropsInteraction`: Drops the interaction the player is walking to but keeps the path, e.g. a horn call on the way to
   the dispenser leaves the take unclicked (player report)
+- `remove`: taking gear off from the equipment tab keeps the interaction (in-game test, 2026-12-30)
 
 ### src/sim/commands/interactions.test.ts
 
@@ -318,6 +320,7 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/penance/combat-npcs/burns.ts
 
 - `DAMAGE`: a burn deals 10 damage over 40 ticks and up to 5 stack (OSRS Wiki); 1 damage every 4 ticks is a stand-in
+- `Burns`: each burn keeps its own timer (in-game test, 2026-12-30)
 
 ### src/sim/penance/combat-npcs/combat-ai.ts
 
@@ -331,8 +334,12 @@ Times are seconds into the wave unless they say ticks.
   nobody within 15 tiles)
 - idle walks roll like the healers' (logs, 2026-12-16: 0.149 of fighter and 0.122 of ranger idle ticks)
 - logs show attacks on the step-in tick (fighters 132 of 135 from distance 2, rangers 19 of 23 from 7)
-- `stepOffTarget`: a random side (logs: 3 west, 1 east, 4 south, 3 north), and no attack until the next tick, with one
-  ready (logs, 2026-12-30: 11 of 11, where 14 of 16 walk-ins attacked at once)
+- `fight`: a fighter on its target's tile steps off without attacking until the next tick, with an attack ready (logs,
+  2026-12-30: 11 of 11, where 14 of 16 walk-ins attacked at once)
+- `fight`: rangers do the same. None of 1,860 logged shots came from the target's own tile, and 4 of 5 stacked rangers
+  stepped off. The fifth stood beside a wall and stepped off a tick later.
+- `fight`: a blocked side keeps them there that tick (logs: 22 of 22 moved with all four sides open, 10 of 12 with one
+  blocked, 3 of 6 with two)
 - diagonal fighters step on the x axis (logs: 45 of 46)
 
 ### src/sim/penance/combat-npcs/combat-npc.ts
@@ -383,6 +390,8 @@ Times are seconds into the wave unless they say ticks.
 - `heldByRedClick`: Returns whether the NPC can't path this tick: a player who last cast at it stands under it while red
   clicking (the def guide's "Red clicks"). Mod Kieren described the same rule on Reddit in October 2022: an NPC stands
   still while its target tries to interact with anything, if it's the last NPC they interacted with.
+- `heldByRedClick`: fighters follow it too (logs: 2 of 2 with two fighters on the player's tile, where only the last one
+  attacked stayed). One player had arrived, with an egg pickup still pending. Rangers are assumed to match.
 - `castAtAfter`: Casts and attacks set it; feeding or using an item on another NPC clears it (player report)
 
 ### src/sim/penance/roam.ts

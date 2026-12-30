@@ -103,10 +103,30 @@ describe("red clicks", () => {
     expect(defender.castAt).toBeNull();
   });
 
-  it("ends on a walk click", () => {
-    const { game, input, healer, defender } = underHealer(true);
-    defender.redClickedOn = null;
-    input.push({ type: "walk", target: EGG });
+  it("holds a fighter under the player who last attacked it, until their pickup lands", () => {
+    const { game } = testGame({ spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
+    const { defender } = game;
+    tickUntil(game, SPAWN_CHECK);
+    const fighter = game.combat.fighter.list[0]!;
+    fighter.target = defender;
+    fighter.position = OPEN_FLOOR;
+    defender.position = OPEN_FLOOR;
+    defender.castAt = { kind: "fighter", id: fighter.id };
+    game.ground.add({ kind: "red-egg", tile: OPEN_FLOOR, good: true });
+    startInteraction(game, defender, { ...TAKE_EGG, tile: OPEN_FLOOR });
+    game.tick();
+    expect(defender.interaction).toBeNull();
+    expect(fighter.position).toEqual(OPEN_FLOOR);
+    expect(fighter.attackedOn).toBeNull();
+    game.tick();
+    expect(sameTile(fighter.position, OPEN_FLOOR)).toBe(false);
+  });
+
+  it("ends the tick after a walk click", () => {
+    const { game, input, healer } = underHealer(true);
+    input.push({ type: "walk", target: OPEN_FLOOR });
+    game.tick();
+    expect(healer.position).toEqual(OPEN_FLOOR);
     game.tick();
     expect(sameTile(healer.position, OPEN_FLOOR)).toBe(false);
   });

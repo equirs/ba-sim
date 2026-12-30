@@ -4,7 +4,7 @@ import { scrolls } from "../../player/scroll-order";
 import { npcCanSee } from "../../map/line-of-sight";
 import { HEALER_POISON } from "../../health/poison";
 import { deathTick } from "../npc-death";
-import { penanceStep } from "../penance-step";
+import { penanceStep, randomSide } from "../penance-step";
 import type { Rng } from "../../rng";
 import type { Runner } from "../runners/runner";
 import { chebyshev, sameTile, tile, type Tile } from "../../tile";
@@ -209,10 +209,10 @@ function targetTile(target: HealerTarget): Tile {
  * the target's own tile steps off in a random direction.
  */
 function closestAdjacentTile(game: Game, from: Tile, to: Tile): Tile {
-  const around = [tile(to.x, to.y + 1), tile(to.x, to.y - 1), tile(to.x + 1, to.y), tile(to.x - 1, to.y)];
   if (sameTile(from, to)) {
-    return around[game.healerRng.nextInt(around.length)]!;
+    return randomSide(game.healerRng, to);
   }
+  const around = [tile(to.x, to.y + 1), tile(to.x, to.y - 1), tile(to.x + 1, to.y), tile(to.x - 1, to.y)];
   const distance = (t: Tile) => (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
   return around.reduce((best, t) => (distance(t) < distance(best) ? t : best));
 }

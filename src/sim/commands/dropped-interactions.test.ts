@@ -42,6 +42,15 @@ describe("inventory clicks on the way to an action", () => {
     }
   });
 
+  it("keep the action for a piece of gear taken off", () => {
+    const setup = stockWith((at) => {
+      at.defender.equipment.wear("infernal-max-cape");
+      return { type: "remove", slot: "cape" };
+    });
+    expect(setup.game.defender.equipment.get("cape")).toBeNull();
+    expect(setup.game.defender.inventory.count("tofu")).toBeGreaterThan(0);
+  });
+
   it("let an action due to land that tick land first", () => {
     const { game, input } = testGame();
     game.defender.inventory.add("worms");

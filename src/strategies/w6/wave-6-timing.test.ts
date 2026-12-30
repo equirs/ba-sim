@@ -73,7 +73,7 @@ describe("57s wave 6 lure", () => {
     // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
     for (const [seed, thirtySixSpawn] of [
       [25, 36.0],
-      [69, 42.0],
+      [470, 42.0],
     ] as const) {
       let firstStall: number | null = null;
       const spawns = new Map<number, number>();

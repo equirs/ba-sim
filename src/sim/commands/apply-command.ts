@@ -83,11 +83,15 @@ export function readItem(game: Game, player: Player, slot: number, scroller: boo
   }
 }
 
-/** Feels the locator orb in the slot, which splats the player for 0 in BA and closes the scroller's next interface. */
+/**
+ * Feels the locator orb in the slot, which splats the player for 0 in BA and closes the scroller's next interface. It
+ * works once a tick.
+ */
 export function feelOrb(game: Game, player: Player, slot: number, scroller: boolean): void {
-  if (player.inventory.slots[slot] !== "locator-orb") {
+  if (player.inventory.slots[slot] !== "locator-orb" || player.feltOrbOn === game.ticks) {
     return;
   }
+  player.feltOrbOn = game.ticks;
   player.health.queue({ amount: 0, landsOn: game.ticks, style: "damage", fromOrb: true });
   if (scroller) {
     game.schedule.feelOrb();

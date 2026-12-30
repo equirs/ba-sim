@@ -187,14 +187,19 @@ function slash({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
 }
 
-// Burning barrage's three hits land together. With "Always max hit" each one burns.
+// Burning barrage lands two hits, then one the tick after. With "Always max hit" each one burns.
 function burningBarrage(game: Game, rolls: AttackRolls, npc: CombatNpc): Swing[] {
   const { rng } = game.attacks;
   const max = game.options.alwaysMaxHit === true;
   const { hits, burnChance } = max
     ? maxBurningClawSpecDamage(rolls.maxHit)
     : burningClawSpecDamage(rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
-  return hits.map((damage) => ({ npc, damage, delay: 0, burns: burnChance > 0 && (max || rng.next() < burnChance) }));
+  return hits.map((damage, i) => ({
+    npc,
+    damage,
+    delay: i < 2 ? 0 : 1,
+    burns: burnChance > 0 && (max || rng.next() < burnChance),
+  }));
 }
 
 /**
