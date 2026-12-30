@@ -10,15 +10,13 @@ import { goesForFood, runnerFood } from "../penance/runner-food";
 import { headsForTrapFood } from "../penance/runner-moves";
 import { keepsLastEgg } from "./shooting";
 import { CANNON_RANGE, RUNNER_HUNT_RANGE } from "../../mechanics";
-import { luredTo } from "../penance/healer-targets";
+import { healerCouldHeal, wanders } from "./wandering-runner";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
 // with the reds left.
 
 // a runner this close to the trap food with no food to walk to has crashed there
 const CRASHED_WITHIN = 8;
-// an unlured healer this close to a runner can retarget it
-const HEALER_NEAR = 7;
 
 // roughly how long a runner in hunt range of the trap food takes to die there
 const BACK_FROM_NEAR = 6.0;
@@ -44,13 +42,17 @@ function diesAtTrap(p: PlayerApi, runner: RunnerView): boolean {
 
 /**
  * Returns a living runner that the trap won't kill by about 87.0: one that crashed by the trap with no food to walk to,
- * or one walking to food away from it, e.g. leftovers on the mainstack. A fresh runner on its way in doesn't count.
+ * one walking to food away from it, e.g. leftovers on the mainstack, or a last one that wanders. A fresh runner on its
+ * way in doesn't count.
  */
 export function strayRunner(p: PlayerApi): RunnerView | undefined {
   const stray = (runner: RunnerView) =>
-    !runner.dying &&
-    !diesAtTrap(p, runner) &&
-    (goesForFood(runner) ? !headsForTrapFood(p, runner) : chebyshev(runner.position, NORTH_OF_TRAP) <= CRASHED_WITHIN);
+    (p.game.runnersToSpawn === 0 && wanders(p, runner)) ||
+    (!runner.dying &&
+      !diesAtTrap(p, runner) &&
+      (goesForFood(runner)
+        ? !headsForTrapFood(p, runner)
+        : chebyshev(runner.position, NORTH_OF_TRAP) <= CRASHED_WITHIN));
   return p.game.runners.find(stray);
 }
 
@@ -62,14 +64,6 @@ function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
   const flying = runner.eggHits.reduce((sum, { damage }) => sum + damage, 0);
   const inRange = chebyshev(runner.position, EAST_LAUNCHER) <= CANNON_RANGE;
   return nearest?.id === runner.id && inRange && !healerCouldHeal(p, runner) && flying < runner.hitpoints;
-}
-
-/** Returns whether an unlured healer is close enough to target the runner and heal it. Lured healers stay lured. */
-export function healerCouldHeal(p: PlayerApi, runner: RunnerView): boolean {
-  return p.game.healers.some(
-    (healer) =>
-      !healer.dying && chebyshev(healer.position, runner.position) <= HEALER_NEAR && luredTo(p, healer) === null,
-  );
 }
 
 // whether a click sent now lands during the main's stall, which holds the egg count, so shots don't use up eggs

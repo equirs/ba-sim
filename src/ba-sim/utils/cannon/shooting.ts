@@ -6,6 +6,7 @@ import { leftoversOutlive, LONGEST_FLIGHT_TICKS, WORTH_EGGS_TICKS } from "./left
 import { launcherTarget } from "./launcher-target";
 import { runnerShotCalled, runnerShotsEach, runnerTarget, outlivesTrap } from "./runner-shot";
 import { TICK } from "../../core/time";
+import { redAim, shootAt, wandererShotDue } from "./wandering-runner";
 
 /**
  * Returns the color of egg to fire: red if any are loaded, else green, else none.
@@ -69,18 +70,18 @@ function healerAlive({ game }: PlayerApi): boolean {
 }
 
 /**
- * Waits for the scroller's stall, then shoots the healers until it's about to end.
+ * Waits for the scroller's stall, then shoots the healers until it's about to end. A wandering last runner comes first.
  *
  * @category Stalled shots
  */
 export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
   yield* p.waitUntil(() => clickLandsInStall(p) || !healerAlive(p), Infinity);
-  while (clickLandsInStall(p) && healerAlive(p)) {
+  for (let aim = redAim(p, launcher); aim !== null && clickLandsInStall(p); aim = redAim(p, launcher)) {
     const egg = loadedEgg(p);
     if (egg === null) {
       return;
     }
-    yield* p.shoot(launcher, egg, "healer");
+    yield* shootAt(p, launcher, egg, aim);
   }
 }
 
@@ -99,14 +100,15 @@ export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
 export function* shootOnTimes(p: PlayerApi, launcher: Tile, times: readonly number[]): ScriptSteps {
   for (const at of times.filter((time) => time >= p.time - TICK / 2)) {
     yield* p.waitUntilTime(at);
-    if (!healerAlive(p)) {
+    const aim = redAim(p, launcher);
+    if (aim === null) {
       return;
     }
     const egg = loadedEgg(p);
     if (!p.me.launcherOpen && p.me.idle) {
       yield* p.send(p.clicks.openLauncher(launcher));
     } else if (egg !== null && p.me.launcherOpen && clickLandsInStall(p)) {
-      yield* p.shoot(launcher, egg, "healer");
+      yield* shootAt(p, launcher, egg, aim);
     }
   }
 }
@@ -255,7 +257,7 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
       state.runnerShot = state.runnerShots >= runnerShotsEach(p, launcher);
     } else if (healerShotDue(p, plan, state, clickInKnownStall(p, plan))) {
       const held = clickInKnownStall(p, plan);
-      const fired = yield* fireRed(p, launcher, "healer");
+      const fired = yield* fireRed(p, launcher, wandererShotDue(p, launcher) ? "runner" : "healer");
       state.healersShot += fired && !held ? 1 : 0;
     } else {
       yield* p.wait();
@@ -265,17 +267,18 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
 }
 
 /**
- * Fires reds at the nearest healer whenever one is loaded. Stops once the wave's healers are dead, or the reds run out
- * after the scroller's first stall. The last red waits for that stall (see {@link keepsLastEgg}).
+ * Fires reds at the nearest healer whenever one is loaded, or at a last runner that wanders. Stops once the wave's
+ * healers are dead, or the reds run out after the scroller's first stall. The last red waits for that stall (see
+ * {@link keepsLastEgg}).
  *
  * @category Shooting
  */
 export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
-  const living = () => p.game.healers.some(({ dying }) => !dying);
   const sawStall = stallSeen(p);
   while (p.game.healersKilled < p.game.healersTotal && !redsSpent(p, sawStall())) {
     const free = sawStall() || !keepsLastEgg(p, "red");
-    yield* living() && p.game.eggsLoaded("red") > 0 && free ? p.shoot(launcher, "red", "healer") : p.wait();
+    const aim = redAim(p, launcher);
+    yield* aim !== null && p.game.eggsLoaded("red") > 0 && free ? shootAt(p, launcher, "red", aim) : p.wait();
   }
 }
 
@@ -308,8 +311,8 @@ export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): Scr
       yield* c.send(c.clicks.loadHopper(hopper));
       yield* c.waitUntil(() => c.me.count("red-egg") < reds || c.game.healersKilled >= c.game.healersTotal);
     } else {
-      const living = c.game.healers.some(({ dying }) => !dying);
-      yield* living && c.game.eggsLoaded("red") > 0 && free ? c.shoot(launcher, "red", "healer") : c.wait();
+      const aim = redAim(c, launcher);
+      yield* aim !== null && c.game.eggsLoaded("red") > 0 && free ? shootAt(c, launcher, "red", aim) : c.wait();
     }
   }
 }

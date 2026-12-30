@@ -8,8 +8,8 @@ import {
   type Tile,
 } from "ba-sim";
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
-import { canShootRunner } from "ba-sim/utils/cannon";
-import { slowMultiClick, stockAtStart } from "ba-sim/utils/defender";
+import { canShootRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { killLeftoverRunners, slowMultiClick, stockAtStart, strandedRunners } from "ba-sim/utils/defender";
 import { followsMe, checkHiddenAtSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import { cannonReady, runnerShotCalled, stackArrival } from "ba-sim/presets";
 import {
@@ -68,8 +68,15 @@ export default defenderScript({
     yield* d.take(WEST_LOGS, "logs");
     yield* waitAndRepairNorth(d, firstCall);
     yield* executeSecondCall(d);
+    yield* d.waitUntilTime(LEFTOVERS_FROM);
+    yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, LEFTOVERS_FROM), Infinity);
+    yield* killLeftoverRunners(d);
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
+
+// the latest multi is over by now
+const LEFTOVERS_FROM = 66.0;
 
 const SHIR_MAINSTACK_FOOD = 5;
 // 4 east of shir mainstack
@@ -302,14 +309,12 @@ function multiStepOff(d: DefenderApi): Tile {
   return fromTheSouth ? NORTH_MULTI_STEP_OFF : MULTI_STEP_OFF;
 }
 
-// If a runner is still alive once the trap is empty, it can be shot. Wait for the last runner to die, the wave counts
-// as lost if you're done with an empty trap.
+// If a runner is still alive once the trap is empty, it can be shot.
 function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
   const living = () => d.game.runners.filter(({ dying }) => !dying);
   const spent = () => d.game.traps.east.charges === 0 && living().length > 0;
-  yield* d.waitUntil(() => living().length === 0 || spent());
+  yield* d.waitUntil(() => living().length === 0 || spent() || d.time >= LEFTOVERS_FROM);
   if (spent() && !runnerShotCalled(d)) {
     callShootRunner(d, "called shoot runner for the empty trap");
   }
-  yield* d.waitUntil(() => living().length === 0);
 }

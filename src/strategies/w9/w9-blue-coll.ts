@@ -1,7 +1,13 @@
 import { collectorScript, tile, type CollectorApi, type EggItem, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, sameTile, TICK, eachTick } from "ba-sim/utils/basics";
 import { heardChat, NUFF_CALL } from "ba-sim/utils/calls";
-import { groundEggs, launcherTarget, EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
+import {
+  groundEggs,
+  launcherTarget,
+  EAST_SIDE_CANNON,
+  fetchEggsForLeftovers,
+  lastRunnerWanders,
+} from "ba-sim/utils/cannon";
 import { deathTick, livingHealer, poisonTracker, regenOn, type PoisonTracker } from "ba-sim/utils/penance";
 import {
   badBlue,
@@ -42,8 +48,9 @@ export default collectorScript({
     );
     // still calls after the last click, e.g. checking for a zombie after the shot
     yield* eachTick(chat.check, c.waitUntil(chat.settled, Infinity));
-    // every kill is planned up to here
-    yield* c.waitUntilTime(PLANNED_END);
+    // every kill is planned up to here, but a runner 9 that wanders needs reds. don't pull an rp off the platform
+    const needsReds = () => lastRunnerWanders(c) && rpOnMe(c) === undefined;
+    yield* c.waitUntil(() => c.time >= PLANNED_END - TICK / 2 || needsReds(), Infinity);
     yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });

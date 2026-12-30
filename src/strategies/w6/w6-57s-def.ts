@@ -1,6 +1,7 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { stopWhen } from "ba-sim/utils/basics";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { midStart } from "ba-sim/utils/defender";
+import { killLeftoverRunners, midStart, strandedRunners } from "ba-sim/utils/defender";
 import { checkHiddenAtSpawn } from "ba-sim/utils/penance";
 import { LURE } from "ba-sim/presets";
 import {
@@ -49,9 +50,15 @@ export default defenderScript({
     yield* restockTrapFood(d);
     yield* d.walkTo(EAST_CANNON);
     yield* shootDuringStall(d, EAST_LAUNCHER);
+    // if coll's reds don't kill a stray runner, feed it
+    yield* stopWhen(() => strandedRunners(d, LEFTOVERS_FROM), shootLeftovers(d, EAST_SIDE_CANNON));
+    yield* killLeftoverRunners(d);
     yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
+
+// coll has shot two loads of eggs by now
+const LEFTOVERS_FROM = 90.0;
 
 /** Drop the last runner's trap food nw of trap, or west of it if the runner is w. */
 function* restockTrapFood(d: DefenderApi): ScriptSteps {

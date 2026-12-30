@@ -9,7 +9,7 @@ const run = (seed: number) => play({ ...presetWave(preset("Standard", 9)), depth
 
 describe("the healer's x call", () => {
   it("has the main cape over the call change when the healers need more of the called food", () => {
-    const caped = run(4).notes.find(({ label }) => label === CAPED);
+    const caped = run(112).notes.find(({ label }) => label === CAPED);
     expect(caped).toBeDefined();
     expect(caped!.tick).toBeGreaterThan(waveTick(87.0));
   });

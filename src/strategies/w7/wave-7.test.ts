@@ -33,6 +33,11 @@ describe("W7 X", () => {
     const wentOn = notes.find(({ label }) => label === "went west for the 24s")!.tick;
     expect(fedOn(4).at(-1)).toBeGreaterThan(wentOn);
   });
+
+  it("shoots a last runner that wanders instead of finding the trap food", () => {
+    const { waveEndTick } = play({ ...options, seed: 5, maxTicks: waveTick(120) }, ["w", "s", "w", "w", "w", "w"]);
+    expect(waveEndTick).toBeLessThanOrEqual(waveTick(72.0));
+  });
 });
 
 // plays the wave, and returns its notes and the ticks each healer ate on

@@ -248,4 +248,9 @@ describe("60s wave 6 defender", () => {
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).not.toBeNull();
   });
+
+  it("feeds runners that outlive the multikill", () => {
+    const wave = { ...presetWave(preset("60s")), depth: 1, attackersPotted: true, maxTicks: 250, seed: 74 };
+    expect(play(wave, ["w", "w", "e", "w", "w", "w"]).waveEndTick).not.toBeNull();
+  });
 });

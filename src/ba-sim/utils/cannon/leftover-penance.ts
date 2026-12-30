@@ -3,7 +3,7 @@ import { chebyshev } from "../../core/tile";
 import { calledRunnerUnseen } from "../calls/late-runner";
 import { launcherTarget } from "./launcher-target";
 import { runnerTarget } from "./runner-shot";
-import { healerCouldHeal } from "./stray-runner";
+import { healerCouldHeal, wandererOutOfView, wandererShotDue } from "./wandering-runner";
 import { poisonEstimate } from "../penance/poison";
 import { headsForTrapFood } from "../penance/runner-moves";
 import { deathAfterEstimate } from "../penance/reserves";
@@ -28,12 +28,13 @@ export function healersOrRunnersLeft({ game }: PlayerApi): boolean {
 
 /**
  * Returns whether a healer in view or a runner would outlive the given ticks without more eggs. Healers out of view
- * don't count, since the launcher can't reach them. Runners out of view only count if the defender called them, since
- * the player may have missed their death.
+ * don't count, since the launcher can't reach them. Runners out of view only count if the defender called them or they
+ * just wandered off, since the player may have missed their death.
  */
 export function leftoversOutlive(p: PlayerApi, ticks: number): boolean {
   const lives = (healer: HealerView) => !healer.dying && expectedDeath(p, healer) > p.game.tick + ticks;
-  return p.game.healers.some(lives) || calledRunnerUnseen(p) || p.game.runners.some((runner) => strays(p, runner));
+  const unseen = calledRunnerUnseen(p) || wandererOutOfView(p);
+  return p.game.healers.some(lives) || unseen || p.game.runners.some((runner) => strays(p, runner));
 }
 
 /**
@@ -78,12 +79,15 @@ function strays(p: PlayerApi, runner: RunnerView): boolean {
 }
 
 /**
- * Returns what to aim a red from the launcher at, or null for nothing. That's the healer it would hit if any leftover
- * outlives the egg's flight, or else a stray runner that no healer could heal.
+ * Returns what to aim a red from the launcher at, or null for nothing. A wandering runner comes first, then the healer
+ * it would hit if any leftover outlives the egg's flight, then a stray runner that no healer could heal.
  */
 export function leftoverAim(p: PlayerApi, launcher: Tile): EggAim | null {
   if (!leftoversOutlive(p, LONGEST_FLIGHT_TICKS)) {
     return null;
+  }
+  if (wandererShotDue(p, launcher)) {
+    return "runner";
   }
   const healer = launcherTarget(p, launcher);
   if (healer !== undefined && flyingDamage(healer) < healer.hitpoints) {

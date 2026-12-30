@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../../sim/wave/schedule";
 import { recordWave } from "../../scripting/run/scripted-game";
-import { defenderScript } from "../../ba-sim/core/scripts";
+import { collectorScript, defenderScript } from "../../ba-sim/core/scripts";
 import { scriptOf } from "../../scripting/script-info";
 import { stopWhen } from "../../ba-sim/utils/basics/each-tick";
+import blueCollector from "./w9-blue-coll";
 import blueDefender from "./w9-blue-def";
 import { presetWave } from "../../scripting/preset";
 import { permutations, play, sweep, type SweepResult } from "../../scripting/run/sweep";
@@ -64,11 +65,25 @@ describe("Blue wave 9", () => {
     spawnCombatNpcs: true,
   };
 
-  // the trap breaks after the staggered healers die, and the defender feeds the runners left
-  it("has the defender feed runners left after the trap breaks", () => {
+  it("has the team shoot the runner left after the trap breaks", () => {
     const recording = recordWave(brokenTrap, options);
     expect(recording.allRunnersDead).toBe(true);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(109.2);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(90.6);
+  });
+
+  it("has the defender feed the runner left after the trap breaks if the collector brings no more reds", () => {
+    const plan = collectorScript({
+      ...blueCollector,
+      id: "test-blue-coll-no-finish",
+      *run(c, values) {
+        yield* stopWhen(() => c.time >= 73.2, blueCollector.run(c, values));
+      },
+    });
+    const recording = recordWave(brokenTrap, {
+      ...options,
+      scripts: { ...options.scripts, collector: scriptOf(plan) },
+    });
+    expect(recording.allRunnersDead).toBe(true);
   });
 
   // the Blue defender's plan without its finish, as it ended before the finish came in
@@ -117,6 +132,20 @@ describe("Blue wave 9 without a zombie", () => {
     expect(called).toBe(true);
     expect(lured).toBe(true);
     expect(waveEndTick).not.toBeNull();
+  });
+
+  it("shoots a last runner that finds the mainstack eaten once the others die", () => {
+    const wave = {
+      ...presetWave(preset("Blue", 9)),
+      depth: 1,
+      attackersPotted: true,
+      seed: 1798647416656,
+      maxTicks: waveTick(120),
+    };
+    const { deathTicks, waveEndTick } = play(wave, []);
+    expect(deathTicks[7]).toBe(waveTick(73.8));
+    expect(deathTicks[8]).toBeLessThanOrEqual(waveTick(81));
+    expect(waveEndTick).toBeLessThanOrEqual(waveTick(90));
   });
 });
 

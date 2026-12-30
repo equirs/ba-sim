@@ -3,6 +3,7 @@ import type { EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../../c
 import { sameTile, tile } from "../../core/tile";
 import { EAST_CANNON, EAST_LAUNCHER } from "../../tiles";
 import { launcherTarget } from "../../utils/cannon/launcher-target";
+import { redAim, shootAt } from "../../utils/cannon/wandering-runner";
 import { stepOffRunnerPaths } from "../../utils/movement/moving";
 import { keepOffDefender, keepOffDefendersTile } from "../../utils/movement/phasing";
 import { heardChat } from "../../utils/calls/chat-calls";
@@ -116,7 +117,7 @@ const DAMAGING_EGGS: readonly EggColor[] = ["red", "green"];
 
 /**
  * Open the launcher and keep it open, shoot from the first tick of main's next stall once the 8th is out. Reds hit the
- * nearest healer, which should be the 8th if everyone else is off the north side.
+ * nearest healer, which should be the 8th if everyone else is off the north side. A last runner that wanders comes first.
  * Don't shoot after the stall while main is forcing, it breaks their interface.
  */
 export function* shootDuringCape(p: PlayerApi): ScriptSteps {
@@ -126,11 +127,13 @@ export function* shootDuringCape(p: PlayerApi): ScriptSteps {
   }
   for (;;) {
     const color = loaded();
-    if (color === undefined || !healersLeft(p) || !stalled(p)) {
+    const aim = redAim(p, EAST_LAUNCHER);
+    if (color === undefined || aim === null || !stalled(p)) {
       return;
     }
+    const outOfRange = aim === "healer" && launcherTarget(p, EAST_LAUNCHER) === undefined;
     // shots are free during the stall, so shoot even if the target is about to die
-    yield* launcherTarget(p, EAST_LAUNCHER) === undefined ? p.wait() : p.shoot(EAST_LAUNCHER, color, "healer");
+    yield* outOfRange ? p.wait() : shootAt(p, EAST_LAUNCHER, color, aim);
   }
 }
 

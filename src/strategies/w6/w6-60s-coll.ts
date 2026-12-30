@@ -1,9 +1,11 @@
 import { collectorScript, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
-import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
+import { chebyshev, sameTile, stopWhen, waveTick } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import {
+  EAST_SIDE_CANNON,
   eggsHeld,
   eggsToEastCannon,
+  fetchEggsForLeftovers,
   launcherTarget,
   loadReds,
   nearestEgg,
@@ -34,9 +36,13 @@ export default collectorScript({
     }
     yield* eggsToEastCannon(c, []);
     yield* loadReds(c, EAST_HOPPER);
-    yield* shootReds(c);
+    yield* stopWhen(() => c.time >= LEFTOVERS_FROM, shootReds(c));
+    yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
+
+// the latest multi is over by now
+const LEFTOVERS_FROM = 66.0;
 
 const SEARCH_RADIUS = 6;
 // eggs west of here are out of healer spawn los
