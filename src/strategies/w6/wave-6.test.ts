@@ -210,7 +210,7 @@ describe("60s wave 6", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
     const result = play({ ...random, seed: 18 }, ["s", "e", "w", "s", "s", "s"]);
     expect(result.notes.map((note) => note.label)).toContain("called shoot runner for the empty trap");
-    expect(result.waveEndTick).toBe(waveTick(66.6));
+    expect(result.waveEndTick).toBe(waveTick(67.2));
   });
 
   it("steps south for the multikill, which leaves a last east runner's way to the stack clear", () => {

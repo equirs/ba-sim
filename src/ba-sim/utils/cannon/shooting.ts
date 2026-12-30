@@ -1,7 +1,7 @@
 import type { EggAim, EggColor, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
-import { chebyshev, sameTile } from "../../core/tile";
+import { chebyshev } from "../../core/tile";
 import { outlivesPoison } from "../penance/poison";
-import { EAST_LAUNCHER, WEST_CANNON, WEST_LAUNCHER } from "../../tiles";
+import { EAST_LAUNCHER, WEST_LAUNCHER } from "../../tiles";
 import { leftoversOutlive, LONGEST_FLIGHT_TICKS, WORTH_EGGS_TICKS } from "./leftover-penance";
 import { launcherTarget } from "./launcher-target";
 import { runnerShotCalled, runnerShotsEach, runnerTarget, outlivesTrap } from "./runner-shot";
@@ -123,15 +123,6 @@ export function* fireWhenReady(p: PlayerApi, egg: EggColor, at: EggAim): ScriptS
   while (p.me.idle && p.me.launcherOpen && p.game.eggsLoaded(egg) > 0) {
     yield* p.send(p.clicks.fire(egg, at));
   }
-}
-
-/**
- * Returns whether the defender isn't on the west cannon tile yet, meant to be checked at 34.8. A defender who gets
- * there later opens the launcher after 36.0 and shoots a tick late. This stands in for the defender calling it in chat.
- */
-export function defenderLateToWestCannon({ game }: PlayerApi): boolean {
-  const [defender] = game.players("defender");
-  return defender !== undefined && !sameTile(defender.position, WEST_CANNON);
 }
 
 // fires one red from the launcher, opening it first, and returns whether the shot went off

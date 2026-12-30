@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
-import { chebyshev, TICK } from "ba-sim/utils/basics";
+import { chebyshev, TICK, typedTime, waveTick } from "ba-sim/utils/basics";
 import { waitForChattedEgg } from "ba-sim/utils/calls";
 import { fireWhenReady } from "ba-sim/utils/cannon";
 import { killLeftoverRunners } from "ba-sim/utils/defender";
@@ -117,7 +117,7 @@ function* repairThenLauncher(d: DefenderApi, jogreBones: boolean): ScriptSteps {
   yield* d.repair();
   // without the items, just run there and shoot a tick late
   if (!jogreBones || d.me.count("jogre-bones") === 0) {
-    yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
+    yield* openWestLauncher(d);
     return;
   }
   // burning bones steps you 1w along y = 36, saves a tick to the launcher
@@ -127,7 +127,19 @@ function* repairThenLauncher(d: DefenderApi, jogreBones: boolean): ScriptSteps {
   yield* d.wait();
   yield* d.send(...d.clicks.use("jogre-bones", "tinderbox"));
   yield* d.wait();
+  yield* openWestLauncher(d);
+}
+
+// ticks from arriving until the launcher is open
+const LAUNCHER_OPENS_TICKS = 2;
+
+// if you'll get there too late for 36.0, call when you can shoot, e.g. "36.6"
+function* openWestLauncher(d: DefenderApi): ScriptSteps {
   yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
+  const shot = d.tick + d.ticksToArrive() + LAUNCHER_OPENS_TICKS;
+  if (shot > waveTick(GREEN_SHOT)) {
+    d.chat(typedTime(shot));
+  }
 }
 
 // first runner e or blocked w

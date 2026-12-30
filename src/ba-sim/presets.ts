@@ -78,7 +78,6 @@ export { nearsEastCannonWall, healerOnMe } from "./utils/cannon/cannon-cues";
 export { redsCalledFor, collectorRedShots, redsCall } from "./utils/cannon/red-calls";
 export { holdsForRezonedRp, redTargets, type RedTargets } from "./utils/cannon/rp-sidestep";
 export { cannonReady, runnerShotCalled, stackArrival } from "./utils/cannon/runner-shot";
-export { defenderLateToWestCannon } from "./utils/cannon/shooting";
 export { earliesRedsUntilCannon } from "./utils/defender/earlies";
 export { follows } from "./utils/defender/east-relure";
 export { LURE } from "./utils/defender/mid-start";

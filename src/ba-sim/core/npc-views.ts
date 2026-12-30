@@ -48,7 +48,7 @@ export interface RunnerView {
   readonly dying: boolean;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;
-  /** Whether its death already counted, as a zombie's from a blue egg does. */
+  /** Whether its death already counted. A zombie from a blue egg keeps this. */
   readonly deathCounted: boolean;
   /** How long it has stood still. A dying runner dies at 3. */
   readonly ticksStandingStill: number;

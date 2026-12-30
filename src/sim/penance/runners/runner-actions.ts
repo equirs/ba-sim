@@ -12,10 +12,10 @@ const ESCAPE_TICKS = 3;
 /** What happened to a runner's target this tick. */
 export type FoodOutcome = "lost" | "ateGood" | "ateBad" | null;
 
-/** Starts a free movement unless the runner has food left to walk to or died eating. */
+/** Starts a free movement unless the runner has food left to walk to or is dying from the trap. */
 export function startFreeMovement(game: Game, runner: Runner, busy: boolean): void {
   // a runner that eats here hard crashes into a free movement
-  if (!runner.dying && (runner.target === null || busy)) {
+  if (!runner.trapKill && (runner.target === null || busy)) {
     const rolled = runner.freeMovements.length;
     runner.destination = freeMovementDestination(game, runner);
     const direction = runner.freeMovements[rolled] ?? "for the cave";

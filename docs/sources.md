@@ -70,6 +70,12 @@ Times are seconds into the wave unless they say ticks.
 
 - `WRONG_EGG_DAMAGE`: a wrong egg's splat lands a tick after the pickup (logs)
 
+### src/sim/cannon/egg-targets.ts
+
+- `searchOrder`: the last penance to enter its zone comes first (61 of 65 logged pairs in one zone). Zones go in the
+  same order as a runner's food search, east before north (player report). The 4 clean logged pairs in different zones
+  fit, but none were northwest against southeast.
+
 ### src/sim/cannon/shoot.ts
 
 - `FULL_NAMES`: Only explosive shows in logs
@@ -96,7 +102,7 @@ Times are seconds into the wave unless they say ticks.
 
 - `bounceTargets`: a bounce takes the npc that entered its 8x8 zone last, east zones first and the higher index on a tie.
   This fits 94 of 99 logged choices, where a random pick gives 40. Two of the misses had a wall in the way, and one shot
-  came before the scroller's turn spawned an npc. Whether north or east zones go first is assumed to match red eggs.
+  came before the scroller's turn spawned an npc. That east zones come before north ones is assumed to match red eggs.
 - `killsFirst`: the second bounce never returned to a first target the shot killed while others were in reach (logs: 8 of
   8). With no others there was no second bounce (24 of 25).
 - `reaches`: all 179 logged bounces had line of sight, and none crossed a wall in 5 shots beside one (2026-12-30)
@@ -416,6 +422,9 @@ Times are seconds into the wave unless they say ticks.
 
 - `advanceHunt`: the hunt timer pauses while no player renders the runner, and the core timer runs on (player report,
   2026-12-16)
+- `dieFromEggs`: the kill counts a tick after the hit (logs: 3 of 3), even if the runner was walking: Red 2 and Red 3 end
+  on the 36.0 and 42.0 checks with no forcing (player report). The animation waits for 3 ticks of standing still, on 9
+  of 9 walking runners. None of 28 logged runners that eggs killed said "Urghhh!".
 - `idle`: a dying runner keeps its timers going without acting, which shows once a blue makes it a zombie (footage)
 
 ### src/sim/penance/runners/runner-movement.ts
@@ -429,6 +438,10 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/penance/runners/runner.ts
 
+- `actsBeforeDeath`: 14 of 15 logged runners that one egg or green poison killed while standing still died a tick later.
+  All 9 walking ones took a step on the tick of the kill, and none after it. All 3 with a 0 after the kill died at once.
+- `actsBeforeDeath`: two reds together aren't overkill. On W3 Earlies, reds clicked at 30.0 land together and the runner
+  steps to (36,43) to die (footage).
 - `regenerate`: 1 hitpoint every 100 ticks, from a tick after the spawn as for fighters. A runner hit for 3 took another 3
   289 ticks later and showed 2 of 5 left, and one hit for 3 died to a 3 after 16 ticks with its regen between (logs,
   2026-12-30). Blue eggs delaying it is assumed from the other penance.

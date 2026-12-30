@@ -5,9 +5,9 @@ import { stepRunner } from "./runner-movement";
 import { eatOrLoseFood, escapeIfAtCave, startFreeMovement } from "./runner-actions";
 import type { RunnerTimers } from "./runner-timers";
 import { isRendered, tryTarget } from "./targeting";
-import { DEATH_ANIMATION_TICKS } from "../npc-death";
+import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
 
-// a dying runner dies once it has stood still this long
+// a runner dying from the trap dies once it has stood still this long
 const DEATH_STILL_TICKS = 3;
 
 /**
@@ -28,9 +28,9 @@ export function tickRunner(game: Game, runner: Runner): void {
     runner.despawnIn--;
     // a leaving runner's timers only count, which a blue egg's setback undoes
     timers.shift(1);
-  } else if (runner.dying) {
+  } else if (runner.dying && !runner.actsBeforeDeath(game.ticks)) {
     idle(game, runner, timers);
-  } else if (timers.coreRunsNextTick && escapeIfAtCave(game, runner)) {
+  } else if (!runner.dying && timers.coreRunsNextTick && escapeIfAtCave(game, runner)) {
     timers.shift(1);
   } else {
     act(game, runner, timers);
@@ -89,14 +89,32 @@ function idle(game: Game, runner: Runner, timers: RunnerTimers): void {
 }
 
 function tickDeath(game: Game, runner: Runner): void {
+  if (runner.trapKill) {
+    tickTrapDeath(game, runner);
+  } else if (!runner.actsBeforeDeath(game.ticks)) {
+    dieFromEggs(game, runner);
+  }
+}
+
+function tickTrapDeath(game: Game, runner: Runner): void {
   if (runner.ticksStandingStill >= DEATH_STILL_TICKS) {
-    game.runners.kill(game, runner);
-    runner.diedOn = game.ticks;
     runner.say("Urghhh!", game.ticks);
-    record(game, runner, "dies", "life");
     // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
-    runner.despawnIn = runner.diedThisTick ? 3 : 2;
-    runner.animatesOn = game.ticks + runner.despawnIn - DEATH_ANIMATION_TICKS;
+    die(game, runner, runner.diedThisTick ? 1 : 0);
   }
   runner.diedThisTick = false;
+}
+
+// counts the kill at once, though its death animation waits until it has stood still
+function dieFromEggs(game: Game, runner: Runner): void {
+  const now = game.ticks;
+  die(game, runner, deathAnimationTick(now, now - runner.ticksStandingStill) - now);
+}
+
+function die(game: Game, runner: Runner, animatesIn: number): void {
+  game.runners.kill(game, runner);
+  runner.diedOn = game.ticks;
+  runner.animatesOn = game.ticks + animatesIn;
+  runner.despawnIn = animatesIn + DEATH_ANIMATION_TICKS;
+  record(game, runner, "dies", "life");
 }

@@ -1,7 +1,7 @@
 import { collectorScript, tile, type EggColor, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
-import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
+import { chebyshev, waveTick } from "ba-sim/utils/basics";
+import { lastTypedTime } from "ba-sim/utils/calls";
 import { FIGHTER_EGG_SIDES, fireWhenReady, groundEggs, takeEggs } from "ba-sim/utils/cannon";
-import { defenderLateToWestCannon } from "ba-sim/presets";
 import {
   BY_THE_FIGHTER_SPAWN,
   COLLECTOR_CONVERTER,
@@ -59,8 +59,6 @@ function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggC
 }
 
 const GREEN_SHOT = 36.0;
-// def is on the west cannon tile by now if it can shoot at 36.0
-const DEFENDER_CHECK = 34.8;
 
 function* convertedRed(c: CollectorApi): ScriptSteps {
   yield* blockWestRunner(c);
@@ -70,10 +68,8 @@ function* convertedRed(c: CollectorApi): ScriptSteps {
   const reds = c.me.count("red-egg");
   c.chat(reds === 0 ? "abort" : `${reds}r`);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
-  // if def is late, shoot a tick late so the shots land together
-  yield* c.waitUntilTime(DEFENDER_CHECK);
-  const late = defenderLateToWestCannon(c);
-  yield* c.waitUntilTime(late ? GREEN_SHOT + TICK : GREEN_SHOT);
+  // a late def calls when it can shoot, e.g. "36.6". shoot then too so the shots land together
+  yield* c.waitUntil(() => c.tick >= waveTick(lastTypedTime(c, "defender") ?? GREEN_SHOT), Infinity);
   yield* fireWhenReady(c, "red", "runner");
 }
 

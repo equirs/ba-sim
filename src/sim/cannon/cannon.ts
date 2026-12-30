@@ -1,6 +1,6 @@
 import { record, recordHits } from "../log/wave-log";
 import type { Game } from "../game";
-import { DEALT_POISON, damageBy } from "../penance/hits";
+import { DEALT_POISON, damageBy, hitLands } from "../penance/hits";
 import { GREEN_DAMAGE } from "../penance/healers/healer";
 import type { Player } from "../player/player";
 import { eggFlightTicks, HOPPER_CAP, RED_DAMAGE, SPLASH_RADIUS } from "../../ba-sim/mechanics";
@@ -172,7 +172,7 @@ export class Cannon {
     const near = penance(game).filter(
       (npc) =>
         npc !== target &&
-        !npc.dying &&
+        (!npc.dying || lostHitpointsOn(npc, game.ticks)) &&
         !npc.stun.holds(game.ticks) &&
         chebyshev(npc.position, target.position) <= SPLASH_RADIUS,
     );
@@ -184,6 +184,10 @@ export class Cannon {
       recordHits(game, npc);
     }
   }
+}
+
+function lostHitpointsOn(npc: EggTarget, tick: number): boolean {
+  return npc.hitpoints === 0 && hitLands(npc, tick);
 }
 
 function penance(game: Game): EggTarget[] {

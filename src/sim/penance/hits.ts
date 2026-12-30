@@ -35,7 +35,7 @@ export function recordHit(npc: HitTaker, amount: number, tick: number, cause: Hi
 }
 
 /** Returns whether a hit lands: on hitpoints left, or as a 0 after the killing hit on the same tick. */
-export function hitLands(npc: HitTaker, tick: number): boolean {
+export function hitLands(npc: { readonly hitpoints: number; readonly hits: readonly Hit[] }, tick: number): boolean {
   return npc.hitpoints > 0 || npc.hits.at(-1)?.tick === tick;
 }
 

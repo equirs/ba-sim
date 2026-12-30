@@ -41,6 +41,32 @@ describe("earlies wave 3", () => {
   });
 });
 
+describe("a late defender on green in earlies wave 3", () => {
+  const collector = ["green-egg"] as const satisfies readonly EggItem[];
+  const team = { ...presetWave(preset("Earlies", 3)), attackersPotted: true, forcedCalls: { collector } };
+  const options = { ...team, seed: 1, depth: 1, maxTicks: 120 };
+
+  it.each([
+    { first: "e", bonesKit: false, calls: ["36.6"] },
+    { first: "s", bonesKit: false, calls: [] },
+    { first: "e", bonesKit: true, calls: [] },
+  ])("types $calls after a first $first runner, with jogre bones $bonesKit", ({ first, bonesKit, calls }) => {
+    const typed = new Set<string>();
+    play({ ...options, bonesKit }, [first], (game) => {
+      const times = game.messages.filter(({ from, text }) => from === game.defender && /^\d/.test(text));
+      times.forEach(({ text }) => typed.add(text));
+    });
+    expect([...typed]).toEqual(calls);
+  });
+
+  it.each(["e", "w"])("still ends at 42.0 without jogre bones, with a first runner that goes %s", (first) => {
+    for (const result of sweep({ ...options, bonesKit: false, prefix: [first] })) {
+      expect(result.failures).toEqual([]);
+      expect(result.waveEndTick).toBe(waveTick(42.0));
+    }
+  });
+});
+
 describe("eggless wave 3", () => {
   const options = { ...presetWave(preset("Eggless", 3)), depth: 1, maxTicks: 120, attackersPotted: true };
 

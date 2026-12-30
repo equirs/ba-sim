@@ -67,13 +67,13 @@ function isLeaving(npc: EggTarget): boolean {
   return "despawnIn" in npc && npc.despawnIn !== null;
 }
 
-/** Orders NPCs as an area search finds them: north zones, then east zones, then the last to enter its zone. */
+/** Orders NPCs as an area search finds them: east zones, then north zones, then the last to enter its zone. */
 export function searchOrder<T extends EggTarget>(game: Game, near: readonly T[]): T[] {
   return [...near].sort((a, b) => {
     const zoneA = zoneOf(a.position);
     const zoneB = zoneOf(b.position);
     return (
-      zoneB.y - zoneA.y || zoneB.x - zoneA.x || game.zoneEntries.entryOf(b) - game.zoneEntries.entryOf(a) || b.id - a.id
+      zoneB.x - zoneA.x || zoneB.y - zoneA.y || game.zoneEntries.entryOf(b) - game.zoneEntries.entryOf(a) || b.id - a.id
     );
   });
 }

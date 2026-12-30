@@ -8,11 +8,17 @@ import {
   switchTo,
   tag,
 } from "ba-sim/utils/attacker";
-import { chebyshev, TICK } from "ba-sim/utils/basics";
-import { guessOrder, heardChat, readCallFromGuesses, styleReader, waitForEggToTell } from "ba-sim/utils/calls";
+import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
+import {
+  guessOrder,
+  heardChat,
+  lastTypedTime,
+  readCallFromGuesses,
+  styleReader,
+  waitForEggToTell,
+} from "ba-sim/utils/calls";
 import { livingCombatNpc, spawnedAt } from "ba-sim/utils/penance";
 import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
-import { defenderLateToWestCannon } from "ba-sim/presets";
 import { RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 import { SPAWN_INTERVAL_TICKS } from "ba-sim/mechanics";
 
@@ -221,8 +227,6 @@ function waitsForSpawn(m: AttackerApi, fighters: Fighters): boolean {
 const BLOCK_AT = 28.8;
 const BLOCKED_SPAWN = 24.0;
 const SHRINK_AT = 36.0;
-// def is on the west cannon tile by now if it can shoot at 36.0
-const DEFENDER_CHECK = 34.8;
 
 function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): ScriptSteps {
   const ticksToBlock = () => Math.ceil(chebyshev(WEST_MOVEMENT_END, m.me.position) / 2);
@@ -242,23 +246,11 @@ function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): Scr
     );
     return;
   }
-  yield* fightFighters(m, fighters, () => m.time >= DEFENDER_CHECK);
-  // if def is late, so is the shot. shrink after it, and stall over the 42.0 check to give the 36s runner an extra tick
-  // to die
-  const late = defenderLateToWestCannon(m);
-  const shrinkAt = late ? SHRINK_AT + TICK : SHRINK_AT;
-  yield* fightFighters(m, fighters, () => m.time >= shrinkAt);
+  // a late def calls when it can shoot, e.g. "36.6". shrink then instead
+  yield* fightFighters(m, fighters, () => m.tick >= waveTick(lastTypedTime(m, "defender") ?? SHRINK_AT));
   // a shot during the shrink leaves its egg loaded, so 1 red can shoot twice
   if (collectorCalledOneRed(m)) {
     yield* m.stall("shrink");
-  }
-  if (late) {
-    yield* fightFighters(m, fighters, () => m.time >= END_CHECK - TICK);
-    if (m.me.canStall("mind-shield")) {
-      yield* m.stall("mind-shield");
-    } else {
-      m.note("no mind shield for the late defender's stall");
-    }
   }
   yield* endWithLobbyWalk(
     m,

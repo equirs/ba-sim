@@ -1,6 +1,7 @@
 import { Stun } from "../../cannon/stun";
 import type { GroundItem } from "../../items/ground-items";
-import { recordHit, type Hit, type HitCause } from "../hits";
+import { hitLands, recordHit, type Hit, type HitCause } from "../hits";
+import { deathTick } from "../npc-death";
 import type { Rng } from "../../rng";
 import { regenIsDue } from "../regen";
 import { RunnerTimers } from "./runner-timers";
@@ -76,13 +77,19 @@ export class Runner {
     return roll === 4 ? "west" : "east";
   }
 
-  /** Takes an egg's hit, which starts the same death as the trap's at 0 hitpoints. */
+  /**
+   * Takes an egg's hit. A hit after the killing one on the same tick shows a 0.
+   */
   takeHit(amount: number, tick: number, cause: HitCause): void {
-    if (this.hitpoints === 0) {
-      return;
+    if (hitLands(this, tick)) {
+      recordHit(this, amount, tick, cause);
+      this.dying ||= this.hitpoints === 0;
     }
-    recordHit(this, amount, tick, cause);
-    this.dying ||= this.hitpoints === 0;
+  }
+
+  /** Returns whether an egg killed it this tick without overkill, so it still acts and its death waits a tick. */
+  actsBeforeDeath(tick: number): boolean {
+    return this.hitpoints === 0 && !this.trapKill && (deathTick(this.hits, () => false) ?? tick) > tick;
   }
 
   /** Regenerates 1 hitpoint if it's due and the runner is hurt but not dying. Returns whether it did. */
@@ -139,9 +146,13 @@ export class Runner {
  * Returns the ticks a blue egg sets the runner's timers back: 1 while dying, then 1 or 2 on the first or second tick of
  * its death animation.
  */
-function blueSetback({ diedOn, dying, despawnIn }: Runner): number {
+function blueSetback({ diedOn, dying, despawnIn, trapKill }: Runner): number {
   if (diedOn === null) {
     return dying ? 1 : 0;
+  }
+  if (!trapKill) {
+    // its death animation can still be waiting for it to stand still
+    return Math.max(1, 3 - despawnIn!);
   }
   // the countdown reads 2 then 1 over the animation, after a 3 for a runner that died standing still
   return 3 - despawnIn!;

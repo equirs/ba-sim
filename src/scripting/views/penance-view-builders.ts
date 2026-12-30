@@ -30,7 +30,7 @@ export function viewRunner(game: Game, runner: Runner): RunnerView {
     eggHits: game.cannon.hitsOn(runner),
     dying: runner.dying,
     stunned: runner.stun.holds(game.ticks),
-    deathCounted: runner.deathCounted,
+    deathCounted: runner.deathCounted || runner.diedOn !== null,
     freeMovements: [...runner.freeMovements],
     spawnedOn: runner.spawnedOn,
   };

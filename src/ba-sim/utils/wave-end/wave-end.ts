@@ -9,7 +9,7 @@ import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 
 export { typedTime } from "../../core/time";
 
-// a dying runner's death counts once it has stood still for this many ticks
+// the death of a runner dying from the trap counts once it has stood still for this many ticks
 const RUNNER_DEATH_STILL_TICKS = 3;
 // how many of a freeze's last ticks a main with nothing queued spams prayers on, since each break only closes one
 const PRAYER_SPAM_TICKS = 2;
@@ -114,11 +114,8 @@ function countsDeadOn(healer: HealerView, hitpoints: number): number {
  */
 export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
   const now = m.game.tick;
-  // an egg kill counts once the runner has stood still, like a death on the trap
   const dies = (runner: RunnerView) =>
-    runner.deathCounted ||
-    (runner.dying && runner.ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
-    eggDeathTick(runner, now) <= now + ticks;
+    runner.deathCounted || (runner.dying && ticksToDeath(runner) <= ticks) || eggDeathTick(runner) <= now + ticks;
   return m.game.runners.every(dies);
 }
 
@@ -134,9 +131,7 @@ export function runnersDeathTick(m: PlayerApi): number {
     if (runner.deathCounted) {
       return now;
     }
-    return runner.dying
-      ? now + Math.max(0, RUNNER_DEATH_STILL_TICKS - runner.ticksStandingStill)
-      : eggDeathTick(runner, now);
+    return runner.dying ? now + ticksToDeath(runner) : eggDeathTick(runner);
   };
   return m.game.runners.reduce((last, runner) => Math.max(last, deathTick(runner)), now);
 }
@@ -153,20 +148,24 @@ export function combatDiesWithin(m: PlayerApi, ticks: number): boolean {
 }
 
 /**
- * Returns the tick that the runner's death counts from the eggs in flight to it, or Infinity if they don't kill it. It
- * starts dying on the tick the killing egg lands, and counts once it has stood still long enough, including that tick.
- * If the runner is walking, assumes it keeps walking until the egg lands.
+ * Returns the tick that the runner's death counts from the eggs in flight to it, or Infinity if they don't kill it. The
+ * death counts a tick after the killing egg lands, or at once if another egg hits it for 0 on that tick (overkill).
  */
-function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, now: number): number {
+function eggDeathTick({ eggHits, hitpoints }: RunnerView): number {
   let damage = 0;
-  for (const { landsOn, damage: hit } of [...eggHits].sort((a, b) => a.landsOn - b.landsOn)) {
+  const hits = [...eggHits].sort((a, b) => a.landsOn - b.landsOn);
+  for (const [i, { landsOn, damage: hit }] of hits.entries()) {
     damage += hit;
     if (damage >= hitpoints) {
-      const stillThen = ticksStandingStill > 0 ? ticksStandingStill + landsOn - now : 1;
-      return landsOn + Math.max(0, RUNNER_DEATH_STILL_TICKS - stillThen);
+      return hits[i + 1]?.landsOn === landsOn ? landsOn : landsOn + 1;
     }
   }
   return Infinity;
+}
+
+// the ticks until a dying runner's death counts, which is the next tick for one that eggs killed
+function ticksToDeath({ hitpoints, ticksStandingStill }: RunnerView): number {
+  return hitpoints === 0 ? 1 : Math.max(1, RUNNER_DEATH_STILL_TICKS - ticksStandingStill);
 }
 
 /**
@@ -300,8 +299,8 @@ function penanceInView({ game }: PlayerApi): boolean {
 }
 
 // a dying runner counts until its death does, since one that ate out of view still holds up the check
-function unkilled({ dying, deathCounted, ticksStandingStill }: RunnerView): boolean {
-  return !deathCounted && !(dying && ticksStandingStill >= RUNNER_DEATH_STILL_TICKS);
+function unkilled({ deathCounted }: RunnerView): boolean {
+  return !deathCounted;
 }
 
 /**

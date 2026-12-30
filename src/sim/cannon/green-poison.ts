@@ -1,4 +1,4 @@
-import { POISON } from "../penance/hits";
+import { DEALT_POISON, POISON } from "../penance/hits";
 import { GREEN_DAMAGE, Healer } from "../penance/healers/healer";
 import type { Runner } from "../penance/runners/runner";
 import type { EggTarget } from "./egg-targets";
@@ -52,7 +52,8 @@ export class GreenPoison {
       if (poison.nextOn !== tick) {
         continue;
       }
-      target.takeHit(GREEN_DAMAGE, tick, POISON);
+      // a runner killed by poison dies a tick later, unlike a healer
+      target.takeHit(GREEN_DAMAGE, tick, target instanceof Healer ? POISON : DEALT_POISON);
       hit.push(target);
       poison.nextOn = tick + intervalOf(target, runners);
       poison.hitSinceLanding = true;
