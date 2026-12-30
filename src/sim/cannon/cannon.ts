@@ -5,7 +5,7 @@ import { GREEN_DAMAGE } from "../penance/healers/healer";
 import type { Player } from "../player/player";
 import { eggFlightTicks, HOPPER_CAP, RED_DAMAGE, SPLASH_RADIUS } from "../../ba-sim/mechanics";
 import { chebyshev, type Tile } from "../tile";
-import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
+import { pickEggTarget, searchOrder, type EggAim, type EggTarget } from "./egg-targets";
 import { GreenPoison } from "./green-poison";
 
 export const EGG_COLORS = ["red", "green", "blue"] as const;
@@ -178,7 +178,7 @@ export class Cannon {
     );
     // a failed roll hits the rest for 0 as well
     let rolling = true;
-    for (const npc of splashOrder(game, near)) {
+    for (const npc of searchOrder(game, near)) {
       rolling &&= game.cannonRng.nextInt(SPLASH_ODDS) === 0;
       npc.takeHit(rolling ? SPLASH_DAMAGE : 0, game.ticks, damageBy(by));
       recordHits(game, npc);

@@ -1,5 +1,6 @@
 import type { PlayerApi, ScriptSteps } from "../../core/api";
 import { heardChat } from "../calls/chat-calls";
+import { regenOn } from "../penance/poison";
 
 // what a player calls once a healer heals a runner, so the main forces the wave end check until its late death
 const FORCE = "force";
@@ -8,8 +9,8 @@ export const FORCE_NOTE = "called force for a healed runner";
 
 /**
  * Runs the steps, then waits for the runners to die. Calls "force" in chat the first time the player sees a healer's
- * spray heal a runner. A runner was healed if it has more hitpoints than last tick's minus the eggs that landed, even
- * on a tick when an egg lands.
+ * spray heal a runner. A runner was healed if it has more hitpoints than last tick's, after regeneration and the eggs that
+ * landed.
  *
  * @category Narnias and runner heals
  */
@@ -19,7 +20,10 @@ export function* callForceOnRunnerHeal<T>(p: PlayerApi, steps: ScriptSteps<T>): 
   const watch = () => {
     const expected = last;
     last = new Map(p.game.runners.map(({ id, hitpoints, eggHits }) => [id, hitpoints - landedDamage(p, eggHits)]));
-    const healed = p.game.runners.some(({ id, hitpoints }) => hitpoints > (expected.get(id) ?? hitpoints));
+    const healed = p.game.runners.some((runner) => {
+      const before = expected.get(runner.id);
+      return before !== undefined && runner.hitpoints > before - regenOn(runner, p.game.tick);
+    });
     if (!called && healed) {
       called = true;
       p.note(FORCE_NOTE);

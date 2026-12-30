@@ -36,6 +36,7 @@ export const SPRITES = {
   chatTabHovered: 3052,
   chatTabSelected: 3053,
   chatTabSelectedHovered: 3054,
+  chatTabAlert: 3055,
   reportButton: 3057,
   reportButtonHovered: 3058,
   blockHitsplat: 1358,

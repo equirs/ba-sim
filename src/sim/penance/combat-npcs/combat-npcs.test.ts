@@ -3,7 +3,7 @@ import { InputQueue } from "../../controller";
 import { damageBy } from "../hits";
 import type { Player } from "../../player/player";
 import { testGame } from "../../test-game";
-import { tile } from "../../tile";
+import { chebyshev, tile } from "../../tile";
 
 function waveWithFighters() {
   const { game } = testGame({ spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
@@ -107,6 +107,14 @@ describe("fighters and rangers", () => {
     it("steps in and attacks on the same tick", () => {
       const { game, fighter } = aimed(tile(24, 44));
       expect(fighter.position).toEqual(tile(24, 43));
+      expect(fighter.attackedOn).toBe(game.ticks);
+    });
+
+    it("steps off its target's tile, and attacks a tick later", () => {
+      const { game, fighter } = aimed(tile(24, 42));
+      expect(chebyshev(fighter.position, tile(24, 42))).toBe(1);
+      expect(fighter.attackedOn).toBeNull();
+      game.tick();
       expect(fighter.attackedOn).toBe(game.ticks);
     });
 

@@ -8,28 +8,14 @@ import type { GuiCanvas, Size } from "../gui-canvas";
 import { drawScrollbar, type ScrollbarPlace } from "../scrollbar";
 import type { ChatScrollbar } from "./chat-scroll";
 import { SCROLLBAR_SPRITES, SPRITES } from "../sprites";
+import { drawTabBar, TAB_BAR, type ChatTabs } from "./chat-tab-bar";
 import type { TextRun } from "../../render/text-run";
 
 // the chatbox of the resizable classic layout (161.96, holding interface 162) against the bottom-left corner: the chat
 // above a bar of tab buttons
 /** The chatbox with its tab bar, against the bottom left of the view. */
 export const CHATBOX: Size = { width: 519, height: 165 };
-const TAB_BAR_HEIGHT = 23;
-const CHAT_HEIGHT = CHATBOX.height - TAB_BAR_HEIGHT;
-// the filter tabs (162.4 to 162.27), and the report button against the right edge (162.31)
-const TABS = [
-  { label: "All", state: null },
-  { label: "Game", state: "On" },
-  { label: "Public", state: "On" },
-  { label: "Private", state: "On" },
-  { label: "Channel", state: "On" },
-  { label: "Clan", state: "On" },
-  { label: "Trade", state: "On" },
-] as const;
-const TAB = { left: 3, pitch: 62, width: 56, height: 22 };
-const REPORT = { right: 3, width: 79, label: "Report" };
-const TAB_TEXT = "#ffffff";
-const TAB_STATE = "#00ff00";
+const CHAT_HEIGHT = CHATBOX.height - TAB_BAR.height;
 // the chat's frame inset from its edges (162.57), holding the message lines (162.59) and the input line (162.58)
 const FRAME = { x: 7, y: 6, width: CHATBOX.width - 14, height: CHAT_HEIGHT - 12 };
 const INPUT_HEIGHT = 16;
@@ -95,6 +81,8 @@ export interface ChatboxFrame {
   /** The text typed so far, which the input line shows. */
   readonly typed: string;
   readonly pointer: Point | null;
+  /** What the tab buttons show. The messages are the open tab's. */
+  readonly tabs: ChatTabs;
   readonly transparent: boolean;
   /** Whether each message starts with its wave time. */
   readonly messageTimes: boolean;
@@ -114,24 +102,29 @@ export interface ChatboxClicks {
   /** Whether a transparent chatbox lets clicks on its messages through. */
   readonly clickThrough: boolean;
   readonly scrollbarLeft: boolean;
+  /** Whether only the tab bar shows. */
+  readonly collapsed: boolean;
 }
 
 /**
  * Returns whether the chatbox covers the point, so clicks there don't reach the game view. Letting clicks through only
  * keeps them on its tab bar and scrollbar.
  */
-export function inChatbox(view: Size, point: Point, { clickThrough, scrollbarLeft }: ChatboxClicks): boolean {
+export function inChatbox(view: Size, point: Point, clicks: ChatboxClicks): boolean {
   const top = view.height - CHATBOX.height;
   if (point.x >= CHATBOX.width || point.y < top) {
     return false;
   }
-  const x = side(scrollbarLeft).scrollbarX;
+  if (clicks.collapsed || point.y >= view.height - TAB_BAR.height) {
+    return point.y >= view.height - TAB_BAR.height;
+  }
+  const x = side(clicks.scrollbarLeft).scrollbarX;
   const onScrollbar =
     point.x >= x &&
     point.x < x + SCROLLBAR.width &&
     point.y >= top + SCROLLBAR.y &&
     point.y < top + SCROLLBAR.y + SCROLLBAR.height;
-  return !clickThrough || point.y >= view.height - TAB_BAR_HEIGHT || onScrollbar;
+  return !clicks.clickThrough || onScrollbar;
 }
 
 /** Returns the chat's scrollbar against the side the setting puts it on. */
@@ -152,12 +145,19 @@ export function inChatLines(view: Size, point: Point): boolean {
   return point.x >= x && point.x < x + width && point.y >= top + FRAME.y && point.y < top + LINES.bottom;
 }
 
-/** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
+/**
+ * Draws the chatbox: the open tab's messages, newest at the bottom, and the player's input line above the tab bar. A
+ * collapsed one only shows its tab bar, unless an interface is open in it.
+ */
 export function drawChatbox(canvas: GuiCanvas, frame: ChatboxFrame): void {
   const { ctx, assets, view } = canvas;
   const top = view.height - CHATBOX.height;
   const transparent = frame.transparent && !frame.modalOpen;
   const style = transparent ? STYLES.transparent : STYLES.solid;
+  if (frame.tabs.filters.open === null && !frame.modalOpen) {
+    drawTabBar(canvas, frame.tabs, frame.pointer, transparent ? 0 : style.tabBarAlpha);
+    return;
+  }
   if (transparent) {
     drawTransparentBackground(ctx, top);
   } else {
@@ -166,7 +166,7 @@ export function drawChatbox(canvas: GuiCanvas, frame: ChatboxFrame): void {
   if (!frame.modalOpen) {
     drawChat(canvas, frame, style);
   }
-  drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, frame.pointer, style.tabBarAlpha);
+  drawTabBar(canvas, frame.tabs, frame.pointer, style.tabBarAlpha);
 }
 
 // the frame's messages, input line and scrollbar, with the divider over the input line on a solid chat
@@ -248,53 +248,6 @@ function drawTransparentBackground(ctx: CanvasRenderingContext2D, top: number): 
     fill(ctx, "#ffffff", [FRAME.x + segment * i, top + DIVIDER_Y, segment, 1]);
   }
   ctx.globalAlpha = 1;
-}
-
-function drawTabBar({ ctx, assets }: GuiCanvas, top: number, pointer: Point | null, barAlpha: number): void {
-  const sprite = (id: number) => assets.sprites.get(id)!;
-  const hovered = (x: number, width: number) =>
-    pointer !== null && pointer.x >= x && pointer.x < x + width && pointer.y >= top && pointer.y < top + TAB.height;
-  ctx.globalAlpha = barAlpha;
-  ctx.drawImage(sprite(SPRITES.chatTabBar), 0, top);
-  ctx.globalAlpha = 1;
-  TABS.forEach(({ label, state }, i) => {
-    const x = TAB.left + i * TAB.pitch;
-    const selected = i === 0;
-    const hover = hovered(x, TAB.width);
-    const button = selected
-      ? hover
-        ? SPRITES.chatTabSelectedHovered
-        : SPRITES.chatTabSelected
-      : hover
-        ? SPRITES.chatTabHovered
-        : SPRITES.chatTab;
-    ctx.drawImage(sprite(button), x, top);
-    drawTabLabel({ ctx, assets }, { x, y: top }, TAB.width, state === null ? [label] : [label, state]);
-  });
-  const reportX = CHATBOX.width - REPORT.right - REPORT.width;
-  ctx.drawImage(
-    sprite(hovered(reportX, REPORT.width) ? SPRITES.reportButtonHovered : SPRITES.reportButton),
-    reportX,
-    top,
-  );
-  drawTabLabel({ ctx, assets }, { x: reportX, y: top }, REPORT.width, [REPORT.label]);
-}
-
-// a button's lines centered on it in the small font, the first white and a second green, each a line's height apart
-function drawTabLabel(
-  { ctx, assets }: Pick<GuiCanvas, "ctx" | "assets">,
-  { x, y }: Point,
-  width: number,
-  lines: readonly string[],
-): void {
-  const font = assets.fonts.plain11;
-  const lineHeight = font.ascent;
-  const firstBaseline = y + Math.floor((TAB.height - lineHeight * lines.length) / 2) + font.ascent;
-  lines.forEach((line, i) => {
-    const color = i === 0 ? TAB_TEXT : TAB_STATE;
-    const left = x + Math.floor((width - font.width(line)) / 2);
-    font.draw(ctx, [{ text: line, color }], { x: left, y: firstBaseline + i * lineHeight });
-  });
 }
 
 function fill(

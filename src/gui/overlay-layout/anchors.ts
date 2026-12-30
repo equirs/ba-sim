@@ -1,6 +1,7 @@
 import type { Point } from "../../render/camera";
 import type { ClientLayout } from "../../render/view";
 import { CHATBOX } from "../chat/chatbox";
+import { TAB_BAR } from "../chat/chat-tab-bar";
 import type { Size } from "../gui-canvas";
 import type { Rect } from "../tabs/side-panel-layout";
 import { viewportSize } from "../viewport";
@@ -19,13 +20,14 @@ export interface Anchors {
 
 /**
  * Returns the anchors of the layout. The HUD container (164.15) matches the viewport container in the modern layout,
- * and is assumed to in the classic one.
+ * and is assumed to in the classic one. A collapsed chatbox leaves only its tab bar.
  */
-export function anchorsOf(canvas: Size, layout: ClientLayout): Anchors {
+export function anchorsOf(canvas: Size, layout: ClientLayout, chatCollapsed = false): Anchors {
+  const chat = chatCollapsed ? TAB_BAR : CHATBOX;
   return {
     canvas,
     hud: { x: 0, y: 0, ...viewportSize(canvas, layout) },
-    chat: { x: 0, y: canvas.height - CHATBOX.height, ...CHATBOX },
+    chat: { x: 0, y: canvas.height - chat.height, ...chat },
   };
 }
 

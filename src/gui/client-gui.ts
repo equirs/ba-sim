@@ -11,7 +11,6 @@ import { ItemDrag } from "../ui/input/item-drag";
 import { dragDelay, HeldKeys } from "../ui/input/anti-drag";
 import { itemOptions } from "../ui/menus/item-options";
 import { selectionText, type MenuOption } from "../ui/menus/menu-options";
-import { inChatbox } from "./chat/chatbox";
 import { Chat } from "./chat/chat";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat/chat-modal";
 import type { MainModal } from "./interfaces/main-modal-layouts";
@@ -79,7 +78,7 @@ export class ClientGui {
     storage: Storage | null,
   ) {
     this.contents = new TabContents(assets, storage);
-    this.chat = new Chat(display, () => this.size());
+    this.chat = new Chat(display, () => this.size(), storage);
     this.overlays = new PluginOverlays(storage);
     this.orbs = new Orbs(storage);
     this.canvas = document.createElement("canvas");
@@ -120,15 +119,11 @@ export class ClientGui {
   /** Returns whether the interface covers the point, so clicks there don't reach the game view. */
   covers(point: Point): boolean {
     const view = this.size();
-    const clicks = {
-      clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox && this.modal === null,
-      scrollbarLeft: this.display.chatScrollbarLeft,
-    };
     const tabOpen = this.openTab() !== null;
     return (
       this.loadout !== null ||
       inSidePanel(this.panel(), point, tabOpen) ||
-      inChatbox(view, point, clicks) ||
+      this.chat.covers(point, this.modal !== null) ||
       this.mainModalCovers(view, point) ||
       this.minimap.covers(view, point) ||
       this.orbs.covers(view, point)
@@ -193,7 +188,7 @@ export class ClientGui {
 
   /** Presses the chat's scrollbar at the point, if it shows there, and returns whether it does. */
   pressChatScrollbar(point: Point, now: number): boolean {
-    return this.modal === null && this.chat.scroll.press(point, now);
+    return this.modal === null && this.chat.pressScrollbar(point, now);
   }
 
   /** Scrolls the emotes tab as it resets at the wave's start, to the emote if one is given, else to the top. */
@@ -240,7 +235,7 @@ export class ClientGui {
     if (this.mainModalCovers(view, point)) {
       return this.pinPad.optionsAt(view, layout, point) ?? mainModalOptions(view, this.mainModal!, layout, point);
     }
-    if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
+    if (this.modal !== null && this.chat.covers(point, true) && this.chat.tabOptionsAt(point) === null) {
       return chatModalOptions(this.modal, game, view, point);
     }
     return null;
@@ -251,18 +246,23 @@ export class ClientGui {
     const { game, player, progress, pointer, yaw, destination } = frame;
     const view = this.size();
     startFrame(this.canvas, this.ctx, view);
-    this.gameViewLayer.draw(view, frame, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
+    this.gameViewLayer.draw(view, frame, {
+      ...this.display,
+      xpDrops: this.orbs.xpDrops.shown,
+      chatFilters: this.chat.filters,
+    });
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
     const now = performance.now();
     this.replay.update(now, this.tabs.reopenSpellbook(player, game.ticks));
     this.mainModal = drawGameViewModal(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
     this.pinPad.draw(canvas, player, this.display.clientLayout, this.menu.isOpen ? null : pointer);
-    this.overlays.draw(canvas, frame, this.display);
+    this.modal = chatModalOf(game, player);
+    const chatCollapsed = this.chat.isCollapsed(this.modal !== null);
+    this.overlays.draw(canvas, frame, { ...this.display, chatCollapsed });
     this.cross.draw(canvas, now);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination, range: this.display });
     const orbs = { hiding: this.display, role: SEAT_ROLES[frame.seat], withXpOrb: this.minimap.drawn() };
     this.orbs.draw(canvas, player, orbs, this.menu.isOpen ? null : pointer);
-    this.modal = chatModalOf(game, player);
     const livePointer = this.menu.isOpen ? null : pointer;
     this.chat.draw(canvas, frame, { livePointer, modalOpen: this.modal !== null, now });
     if (this.modal !== null) {
@@ -287,14 +287,15 @@ export class ClientGui {
     }
   }
 
-  // the options of the compass, an orb or a tab stone, or null off them. A tab's first option acts as a click on it
+  // the options of the compass, an orb, a tab stone or a chat tab, or null off them. A tab's first option acts as a
+  // click on it
   private fixedOptionsAt(view: Size, point: Point, click: InterfaceClick): MenuOption[] | null {
     if (this.minimap.onCompass(view, point)) {
       return compassOptions(click.look);
     }
     const tab = tabAt(this.panel(), point);
     const tabOptions = tab === null ? null : tabStoneOptions(tab, () => this.pressTabKey(tab));
-    return this.orbs.optionsAt(view, point, click.player) ?? tabOptions;
+    return this.orbs.optionsAt(view, point, click.player) ?? tabOptions ?? this.chat.tabOptionsAt(point);
   }
 
   private tabOptionsAt(tab: Exclude<SideTab, "inventory">, point: Point, click: InterfaceClick): MenuOption[] {

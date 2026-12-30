@@ -23,7 +23,7 @@ describe("W8 No X", () => {
   it("has the 2a dark bow a surviving 48s ranger again on its way to the safe zone", () => {
     let diedOn: number | null = null;
     let onSafeZone: number | null = null;
-    play({ ...options, seed: 26, maxTicks: waveTick(63.0) }, [], (game) => {
+    play({ ...options, seed: 18, maxTicks: waveTick(63.0) }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       const ranger = game.combat.ranger.list.find(({ spawnedOn }) => spawnedOn === waveTick(48.0));
       diedOn ??= ranger?.diedOn ?? null;

@@ -5,8 +5,8 @@ import type { Game } from "../game";
 import type { Arrow, WeaponKind } from "../items/items";
 import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
-import { BOUNCE_RANGE } from "../../ba-sim/mechanics";
 import { chebyshev } from "../tile";
+import { bounceTargets } from "./bounces";
 import { burningClawSpecDamage, maxBurningClawSpecDamage } from "./burning-claw-spec";
 import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";
 import { GEAR } from "./gear";
@@ -147,7 +147,7 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
     return [primary];
   }
   const bounce = { attackRoll: rolls.attackRoll, maxHit: Math.floor((rolls.maxHit * 2) / 3) };
-  const targets = bounceTargets(game, npc);
+  const targets = bounceTargets(game, npc, primary.damage >= npc.hitpoints);
   game.shots.push({ ...shot, kind: "venator", bounces: targets });
   // the first bounce lands with the hit, and the second a tick later
   return [
@@ -216,24 +216,6 @@ function roll(game: Game, { attackRoll, maxHit }: AttackRolls, npc: CombatNpc): 
   }
   const { rng } = game.attacks;
   return rollsHit(rng, attackRoll, npcDefenceRoll(npc.defenceLevel)) ? rollDamage(rng, maxHit) : 0;
-}
-
-// the newest spawn in reach of the last target, twice. A spawn check's ranger counts as newer than its fighter
-function bounceTargets(game: Game, from: CombatNpc): CombatNpc[] {
-  const targets: CombatNpc[] = [];
-  let last = from;
-  for (let i = 0; i < 2; i++) {
-    const near = [...game.combat.fighter.list, ...game.combat.ranger.list].filter(
-      (npc) => npc !== last && !npc.dying && chebyshev(npc.position, last.position) <= BOUNCE_RANGE,
-    );
-    if (near.length === 0) {
-      break;
-    }
-    // the rangers come last, so they win ties
-    last = near.reduce((newest, npc) => (npc.spawnedOn >= newest.spawnedOn ? npc : newest));
-    targets.push(last);
-  }
-  return targets;
 }
 
 /** Returns a bow's hit delay in ticks for the distance in tiles. */

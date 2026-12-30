@@ -60,8 +60,8 @@ export class OverlayArranger {
   }
 
   /** Starts a frame: places the snap corners for the canvas and layout. */
-  begin(canvas: Size, layout: ClientLayout, pointer: Point | null): void {
-    this.anchors = anchorsOf(canvas, layout);
+  begin(canvas: Size, layout: ClientLayout, pointer: Point | null, chatCollapsed = false): void {
+    this.anchors = anchorsOf(canvas, layout, chatCollapsed);
     this.pointer = pointer;
     this.lastDrawn = this.drawn;
     this.drawn = new Map();

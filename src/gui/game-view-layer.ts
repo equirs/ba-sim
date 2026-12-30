@@ -6,8 +6,13 @@ import type { GuiFrame } from "./gui-frame";
 import { drawBaWidget, type BaWidgetOptions } from "./interfaces/ba-widget";
 import type { MainModal } from "./interfaces/main-modal-layouts";
 import { drawMainModal, mainModalOf } from "./interfaces/main-modals";
+import type { ChatFilters } from "./chat/chat-filters";
 import { drawOverheadChat } from "./chat/overhead-chat";
 import { drawNpcOverheads, drawPlayerOverheads, drawPoisonInfo } from "./overlays/overheads";
+
+interface OverheadOptions extends DisplayOptions {
+  readonly chatFilters: ChatFilters;
+}
 
 /** The canvas under the tutorial card, with the overheads and the role interface. */
 export class GameViewLayer {
@@ -22,7 +27,7 @@ export class GameViewLayer {
     area.append(this.canvas);
   }
 
-  draw(view: Size, frame: GuiFrame, options: DisplayOptions & BaWidgetOptions): void {
+  draw(view: Size, frame: GuiFrame, options: OverheadOptions & BaWidgetOptions): void {
     startFrame(this.canvas, this.ctx, view);
     const canvas = { ctx: this.ctx, assets: this.assets, view };
     drawOverheads(canvas, frame, options);
@@ -31,12 +36,13 @@ export class GameViewLayer {
 }
 
 // draws the hitpoints bars, poison info and chat over the heads of npcs and players
-function drawOverheads(canvas: GuiCanvas, frame: GuiFrame, display: DisplayOptions): void {
+function drawOverheads(canvas: GuiCanvas, frame: GuiFrame, display: OverheadOptions): void {
   const { game, player, progress, npcAnchors } = frame;
   drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
   drawPlayerOverheads(canvas, frame.playerAnchors, { ticks: game.ticks + progress, viewer: player });
   drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: display });
-  drawOverheadChat(canvas, frame.playerAnchors, {
+  const chatting = [...frame.playerAnchors].filter(([other]) => display.chatFilters.showsOverhead(other, player));
+  drawOverheadChat(canvas, new Map(chatting), {
     messages: game.messages,
     viewer: player,
     ticks: game.ticks + progress,

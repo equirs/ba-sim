@@ -67,8 +67,8 @@ function isLeaving(npc: EggTarget): boolean {
   return "despawnIn" in npc && npc.despawnIn !== null;
 }
 
-/** Orders NPCs near a red egg for its splash: north zones, then east zones, then the last to enter its zone. */
-export function splashOrder(game: Game, near: readonly EggTarget[]): EggTarget[] {
+/** Orders NPCs as an area search finds them: north zones, then east zones, then the last to enter its zone. */
+export function searchOrder<T extends EggTarget>(game: Game, near: readonly T[]): T[] {
   return [...near].sort((a, b) => {
     const zoneA = zoneOf(a.position);
     const zoneB = zoneOf(b.position);

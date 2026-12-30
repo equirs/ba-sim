@@ -41,6 +41,7 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
         tick: game.ticks,
       });
       this.list.push(npc);
+      game.zoneEntries.update([npc], game.ticks);
       record(game, npc, `spawns at ${at(npc.position)}`, "life");
       this.alive++;
     }

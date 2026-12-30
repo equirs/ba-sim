@@ -24,8 +24,8 @@ function overlays(...specs: [string, SnapPosition, number][]): { list: ArrangedO
   return { list, at };
 }
 
-function frame(arranger: OverlayArranger, list: readonly ArrangedOverlay[]): void {
-  arranger.begin(CANVAS, "classic", null);
+function frame(arranger: OverlayArranger, list: readonly ArrangedOverlay[], chatCollapsed = false): void {
+  arranger.begin(CANVAS, "classic", null, chatCollapsed);
   arranger.drawStacked(ctx, list);
   arranger.drawMoved(ctx, list);
 }
@@ -54,6 +54,14 @@ describe("OverlayArranger", () => {
     frame(arranger, list);
     frame(arranger, list);
     expect(at.get("box")).toEqual({ x: 519 - 5 - PANEL.width, y: 700 - 165 - 5 - PANEL.height });
+  });
+
+  it("drops to just above the tab bar while the chatbox is collapsed", () => {
+    const { list, at } = overlays(["box", "above-chatbox-right", 0.25]);
+    const arranger = new OverlayArranger(null);
+    frame(arranger, list, true);
+    frame(arranger, list, true);
+    expect(at.get("box")).toEqual({ x: 519 - 5 - PANEL.width, y: 700 - 23 - 5 - PANEL.height });
   });
 
   it("takes presses only while managing", () => {

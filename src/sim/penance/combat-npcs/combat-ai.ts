@@ -1,6 +1,7 @@
 import { at, record, recordHits, subjectName } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { attackPlayer } from "../../health/penance-attacks";
+import type { Player } from "../../player/player";
 import { npcCanSee } from "../../map/line-of-sight";
 import { BURN } from "../hits";
 import { deathTick } from "../npc-death";
@@ -56,8 +57,16 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     step(game, npc, npc.destination);
     return;
   }
-  const target = npc.target;
-  npc.destination = target.position;
+  npc.destination = npc.target.position;
+  fight(game, npc, npc.target);
+}
+
+function fight(game: Game, npc: CombatNpc, target: Player): void {
+  if (npc.kind === "fighter" && sameTile(npc.position, target.position)) {
+    // it only attacks from the next tick
+    stepOffTarget(game, npc, target.position);
+    return;
+  }
   if (!canAttack(game, npc, target.position)) {
     approach(game, npc, target.position);
   }
@@ -89,15 +98,17 @@ function approach(game: Game, npc: CombatNpc, target: Tile): void {
   const { x, y } = npc.position;
   if (npc.kind === "ranger" || chebyshev(npc.position, target) > 1) {
     step(game, npc, target);
-  } else if (sameTile(npc.position, target)) {
-    // a fighter under its target steps to a random side
-    const sides = tilesNextTo(game.map, target);
-    if (sides.length > 0) {
-      step(game, npc, sides[game.combatRng.nextInt(sides.length)]!);
-    }
   } else if (!step(game, npc, tile(target.x, y))) {
     // diagonal fighters step on the x axis
     step(game, npc, tile(x, target.y));
+  }
+}
+
+// steps to a random side
+function stepOffTarget(game: Game, npc: CombatNpc, target: Tile): void {
+  const sides = tilesNextTo(game.map, target);
+  if (sides.length > 0) {
+    step(game, npc, sides[game.combatRng.nextInt(sides.length)]!);
   }
 }
 
@@ -108,6 +119,7 @@ function step(game: Game, npc: CombatNpc, to: Tile): boolean {
   }
   npc.position = next;
   npc.steppedOn = game.ticks;
+  game.zoneEntries.update([npc], game.ticks);
   record(game, npc, `moves to ${at(next)}`, "move");
   return true;
 }

@@ -70,13 +70,13 @@ export class PluginOverlays {
   }
 
   /** Draws the overlays under the interface: the panels in their snap corners, and those over the game view. */
-  draw(canvas: GuiCanvas, frame: GuiFrame, options: OverlayOptions): void {
+  draw(canvas: GuiCanvas, frame: GuiFrame, options: OverlayOptions & { readonly chatCollapsed: boolean }): void {
     const { game, player, playerAnchors, progress } = frame;
     if (options.showXpDrops) {
       const layout = { layout: options.clientLayout, showDamage: options.showXpDropDamage };
       drawXpDrops(canvas, { game, player, time: game.ticks + progress }, layout);
     }
-    this.arranger.begin(canvas.view, options.clientLayout, frame.pointer);
+    this.arranger.begin(canvas.view, options.clientLayout, frame.pointer, options.chatCollapsed);
     this.arranged = this.panels(canvas, frame, options);
     this.arranger.drawStacked(canvas.ctx, this.arranged);
     const anchor = playerAnchors.get(player);

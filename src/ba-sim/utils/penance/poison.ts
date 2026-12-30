@@ -92,12 +92,12 @@ export function deathTick(
 }
 
 /**
- * Returns the healer's regeneration on the tick as negative damage, for {@link deathTick}. Doesn't account for blue egg
- * stuns.
+ * Returns the penance's regeneration on the tick as negative damage, e.g. for {@link deathTick}. Doesn't account for
+ * blue egg stuns.
  *
  * @category Poison and deaths
  */
-export function regenOn({ spawnedOn }: HealerView, tick: number): number {
+export function regenOn({ spawnedOn }: { readonly spawnedOn: number }, tick: number): number {
   const from = spawnedOn + 1;
   return tick > from && (tick - from) % HEALER_REGEN_INTERVAL_TICKS === 0 ? -1 : 0;
 }

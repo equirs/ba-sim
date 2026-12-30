@@ -3,6 +3,7 @@ import { Burns } from "./burns";
 import { SPAWN_FACING } from "../facing";
 import { DEATH_ANIMATION_TICKS } from "../npc-death";
 import { hitLands, recordHit, type Hit, type HitCause } from "../hits";
+import { regenIsDue } from "../regen";
 import type { Player } from "../../player/player";
 import type { Tile } from "../../tile";
 
@@ -23,7 +24,6 @@ export function combatLevel(kind: CombatKind, wave: number): number {
 export const ATTACK_INTERVAL = 4;
 // an idle npc that gets hit waits half its attack interval before it attacks
 const FLINCH_TICKS = Math.floor(ATTACK_INTERVAL / 2);
-const REGEN_INTERVAL = 100;
 
 /** A penance fighter or ranger. */
 export class CombatNpc {
@@ -93,8 +93,7 @@ export class CombatNpc {
 
   /** Regenerates 1 hitpoint if it's due and the npc is hurt but alive. Returns whether it did. */
   regenerate(tick: number): boolean {
-    const due = tick > this.regenFrom && (tick - this.regenFrom) % REGEN_INTERVAL === 0;
-    if (!due || this.hitpoints === 0 || this.hitpoints === this.maxHitpoints) {
+    if (!regenIsDue(this.regenFrom, tick) || this.hitpoints === 0 || this.hitpoints === this.maxHitpoints) {
       return false;
     }
     this.hitpoints++;

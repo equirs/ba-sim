@@ -92,6 +92,15 @@ Times are seconds into the wave unless they say ticks.
 - `attackAfterMove`: Logs show attacks on the step-in tick, after both steps of a run (e.g. an msb at 6 tiles from 8
   away).
 
+### src/sim/combat/bounces.ts
+
+- `bounceTargets`: a bounce takes the npc that entered its 8x8 zone last, east zones first and the higher index on a tie.
+  This fits 94 of 99 logged choices, where a random pick gives 40. Two of the misses had a wall in the way, and one shot
+  came before the scroller's turn spawned an npc. Whether north or east zones go first is assumed to match red eggs.
+- `killsFirst`: the second bounce never returned to a first target the shot killed while others were in reach (logs: 8 of
+  8). With no others there was no second bounce (24 of 25).
+- `reaches`: all 179 logged bounces had line of sight, and none crossed a wall in 5 shots beside one (2026-12-30)
+
 ### src/sim/combat/attack.ts
 
 - `WRONG_STYLE_RECOIL`: a wrong-style attack splats the attacker for 2 a tick after it starts, before its hit lands
@@ -101,9 +110,6 @@ Times are seconds into the wave unless they say ticks.
 - `delay`: the venator's arrow takes a tick from any distance in its range (logs: about 150 shots)
 - `snapshot`: both arrows land on the tick of a normal shot's hit (log: one spec, from 1 tile)
 - the first bounce lands with the hit, and the second a tick later (logs: 8 of 8)
-- `bounceTargets`: a bounce takes the reachable npc with the highest index (Scim.GG: 23 of 26 choices; logs: 30 of 42,
-  where a random pick gives 18). A newer spawn had the higher index in 343 of 353 logged pairs, and a spawn check's
-  ranger is 1 above its fighter.
 - `darkBowRoll`: Descent of Darkness (wiki) raises the max hit by 30% and deals at least 5, even on a miss.
 - `darkBowRoll`: When its arrows land is unlogged, so they keep a normal shot's delays.
 - `burningBarrage`: Burning barrage's three hits land together (player report)
@@ -325,7 +331,8 @@ Times are seconds into the wave unless they say ticks.
   nobody within 15 tiles)
 - idle walks roll like the healers' (logs, 2026-12-16: 0.149 of fighter and 0.122 of ranger idle ticks)
 - logs show attacks on the step-in tick (fighters 132 of 135 from distance 2, rangers 19 of 23 from 7)
-- `sides`: a fighter under its target steps to a random side (logs: 3 west, 1 east, 4 south, 3 north)
+- `stepOffTarget`: a random side (logs: 3 west, 1 east, 4 south, 3 north), and no attack until the next tick, with one
+  ready (logs, 2026-12-30: 11 of 11, where 14 of 16 walk-ins attacked at once)
 - diagonal fighters step on the x axis (logs: 45 of 46)
 
 ### src/sim/penance/combat-npcs/combat-npc.ts
@@ -409,6 +416,9 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/penance/runners/runner.ts
 
+- `regenerate`: 1 hitpoint every 100 ticks, from a tick after the spawn as for fighters. A runner hit for 3 took another 3
+  289 ticks later and showed 2 of 5 left, and one hit for 3 died to a 3 after 16 ticks with its regen between (logs,
+  2026-12-30). Blue eggs delaying it is assumed from the other penance.
 - `animatesOn`: The tick its death animation starts, which logs put 2 ticks before it despawns.
 - `blueSetback`: Returns the ticks a blue egg sets the runner's timers back: 1 while dying, then 1 or 2 on the first or
   second tick of its death animation (comprehensive defender guide, BaSim).
@@ -887,10 +897,26 @@ the code doesn't show.
 
 ## Client interface and rendering
 
+### src/gui/chat/chat-alerts.ts
+
+- `ChatAlerts`: which messages make a tab flash, when it blinks, and that it stays blue until opened (client scripts 180,
+  182 and 192)
+
+### src/gui/chat/chat-filters.ts
+
+- `press`: clicking the open tab collapses the chatbox in the resizable layouts (client scripts 175 and 2823)
+- `tabOf`: which messages each tab shows (client script 193). Horn calls are public chat (RuneLite logs).
+- `shows`: which messages a filter hides, never the player's own (client script 90)
+
 ### src/gui/chat/chat-scroll.ts
 
 - `ARROW_STEP`: client scripts 32, 33 and 36: a held arrow scrolls 4 pixels each client cycle, and a wheel notch 45
 - `drag`: Moves a dragged thumb with the pointer (client script 35).
+
+### src/gui/chat/chat-tab-bar.ts
+
+- `chatTabOptions`: the buttons' right-click options (interface 162)
+- `FILTER_COLORS`: enum 3844
 
 ### src/gui/chat/chat-text.ts
 
@@ -907,6 +933,10 @@ the code doesn't show.
   scripts 908 and 922).
 - `clickThrough`: Whether a transparent chatbox lets clicks on its messages through (client script 923).
 - `interpolate`: the client script's interpolate for strip i of the chat's 20, as integer math
+
+### src/gui/chat/spam.ts
+
+- `SPAM`: the sim's messages that RuneLite logs with the type SPAM
 
 ### src/gui/gui-canvas.ts
 
@@ -993,7 +1023,8 @@ the code doesn't show.
 ### src/gui/overlay-layout/anchors.ts
 
 - `anchorsOf`: The HUD container (164.15) matches the viewport container in the modern layout's widget dumps, and is
-  assumed to in the classic one.
+  assumed to in the classic one. RuneLite's OverlayManager adds the chat area's height to the chatbox's top while the
+  chat is collapsed.
 - `toAbsolute`: Returns the canvas point of a position counted from the origins (RuneLite's convertOriginToAbsolute).
 
 ### src/gui/overlay-layout/overlay-arranger.ts

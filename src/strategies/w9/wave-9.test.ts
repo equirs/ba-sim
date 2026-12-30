@@ -68,7 +68,7 @@ describe("Blue wave 9", () => {
   it("has the team shoot the runner left after the trap breaks", () => {
     const recording = recordWave(brokenTrap, options);
     expect(recording.allRunnersDead).toBe(true);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(90.6);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(96.6);
   });
 
   it("has the defender feed the runner left after the trap breaks if the collector brings no more reds", () => {
@@ -113,14 +113,13 @@ describe("Blue wave 9", () => {
 
 describe("Blue wave 9 without a zombie", () => {
   it("has the collector lure the 8th healer once the main, who holds an rp, calls for it", () => {
-    // seed 95: the main holds the 30s, and the 2nd attacker is still cleaning up as the 8th spawns
     let called = false;
     let lured = false;
     const wave = {
       ...presetWave(preset("Blue", 9)),
       depth: 1,
       attackersPotted: true,
-      seed: 95,
+      seed: 48,
       maxTicks: waveTick(120),
     };
     const { waveEndTick } = play(wave, [], (game) => {
@@ -296,7 +295,7 @@ describe("W9 Standard", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 33, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 469, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

@@ -27,7 +27,7 @@ describe("W7 X", () => {
   });
 
   it("has the healer feed the reserves on time before a 24s that follows an attacker out west", () => {
-    const { notes, fedOn } = playFed({ ...options, seed: 125 });
+    const { notes, fedOn } = playFed({ ...options, seed: 6 });
     expect(fedOn(5)[0]).toBeLessThanOrEqual(waveTick(46.2));
     expect(fedOn(6)[0]).toBeLessThanOrEqual(waveTick(50.4));
     const wentOn = notes.find(({ label }) => label === "went west for the 24s")!.tick;

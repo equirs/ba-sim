@@ -16,6 +16,9 @@ const DEATH_STILL_TICKS = 3;
  */
 export function tickRunner(game: Game, runner: Runner): void {
   runner.previousPosition = runner.position;
+  if (runner.regenerate(game.ticks)) {
+    record(game, runner, "regenerates 1 HP", "combat");
+  }
   if (runner.stun.holds(game.ticks)) {
     return;
   }

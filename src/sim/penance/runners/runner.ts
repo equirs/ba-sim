@@ -2,6 +2,7 @@ import { Stun } from "../../cannon/stun";
 import type { GroundItem } from "../../items/ground-items";
 import { recordHit, type Hit, type HitCause } from "../hits";
 import type { Rng } from "../../rng";
+import { regenIsDue } from "../regen";
 import { RunnerTimers } from "./runner-timers";
 import type { Tile } from "../../tile";
 
@@ -28,6 +29,8 @@ export class Runner {
   /** The eggs' hits, for hitsplats. */
   readonly hits: Hit[] = [];
   spawnedOn = 0;
+  // regeneration starts counting this long after the spawn, which blue eggs push back
+  private regenDelay = 1;
   diedOn: number | null = null;
   /** The tick its death animation starts, 2 ticks before it despawns. */
   animatesOn: number | null = null;
@@ -82,6 +85,16 @@ export class Runner {
     this.dying ||= this.hitpoints === 0;
   }
 
+  /** Regenerates 1 hitpoint if it's due and the runner is hurt but not dying. Returns whether it did. */
+  regenerate(tick: number): boolean {
+    const hurt = this.hitpoints > 0 && this.hitpoints < this.maxHitpoints;
+    if (!hurt || this.dying || !regenIsDue(this.spawnedOn + this.regenDelay, tick)) {
+      return false;
+    }
+    this.hitpoints++;
+    return true;
+  }
+
   /** Heals to full, as a healer's spray does. A dying runner stays dying. */
   heal(): void {
     if (!this.dying) {
@@ -114,7 +127,7 @@ export class Runner {
     this.dying = false;
     this.trapKill = false;
     this.diedThisTick = false;
-    this.stun.start(tick);
+    this.regenDelay += this.stun.start(tick);
   }
 
   say(text: RunnerSpeech, tick: number): void {
