@@ -355,7 +355,9 @@ Times are seconds into the wave unless they say ticks.
   stepped off. The fifth stood beside a wall and stepped off a tick later.
 - `fight`: a blocked side keeps them there that tick (logs: 22 of 22 moved with all four sides open, 10 of 12 with one
   blocked, 3 of 6 with two)
-- diagonal fighters step on the x axis (logs: 45 of 46)
+- `approach`: a fighter diagonal to its target steps east or west, or stays put if that tile is blocked (player report).
+  Logs fit: 115 stepped that way and 51 stayed, all with the tile blocked by a wall or a player. None stepped north or
+  south.
 
 ### src/sim/penance/combat-npcs/combat-npc.ts
 

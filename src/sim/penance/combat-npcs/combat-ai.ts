@@ -99,23 +99,18 @@ function canAttack(game: Game, npc: CombatNpc, target: Tile): boolean {
 }
 
 function approach(game: Game, npc: CombatNpc, target: Tile): void {
-  const { x, y } = npc.position;
-  if (npc.kind === "ranger" || chebyshev(npc.position, target) > 1) {
-    step(game, npc, target);
-  } else if (!step(game, npc, tile(target.x, y))) {
-    // diagonal fighters step on the x axis
-    step(game, npc, tile(x, target.y));
-  }
+  // a diagonal fighter only steps east or west, and stays put if that tile is blocked
+  const sidestep = npc.kind === "fighter" && chebyshev(npc.position, target) === 1;
+  step(game, npc, sidestep ? tile(target.x, npc.position.y) : target);
 }
 
-function step(game: Game, npc: CombatNpc, to: Tile): boolean {
+function step(game: Game, npc: CombatNpc, to: Tile): void {
   const next = penanceStep(game, npc.position, to);
   if (sameTile(next, npc.position)) {
-    return false;
+    return;
   }
   npc.position = next;
   npc.steppedOn = game.ticks;
   game.zoneEntries.update([npc], game.ticks);
   record(game, npc, `moves to ${at(next)}`, "move");
-  return true;
 }
