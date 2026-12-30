@@ -60,14 +60,14 @@ function isDroppable(kind: ItemKind): boolean {
   return !["horn", "healer-horn", "collector-horn", "collection-bag"].includes(kind) && !asksToDestroy(kind);
 }
 
-/** Drops the item in the slot onto the player's tile. Food is good if it matches the current call. */
+/** Drops the item in the slot onto the player's tile. Food is good if it matches the player's call. */
 export function drop(game: Game, player: Player, slot: number): void {
   const kind = player.inventory.slots[slot];
   if (kind === null || kind === undefined || !isDroppable(kind)) {
     return;
   }
   player.inventory.takeFrom(slot);
-  const good = isFood(kind) && kind === game.call;
+  const good = isFood(kind) && kind === game.foodCalls.heldBy(player, game.call, game.ticks);
   game.ground.add({ kind, tile: player.position, good, dropped: { by: player, on: game.ticks } });
   record(game, player, `drops ${foodQuality({ kind, good })}${itemName(kind)} at ${at(player.position)}`, "item");
 }

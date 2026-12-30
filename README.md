@@ -1,6 +1,6 @@
 # BA Sim
 
-A free and open-source browser simulator for the Barbarian Assault minigame in Old School RuneScape. Hosted at
+A free and open source browser simulator for the Barbarian Assault minigame in Old School RuneScape. Hosted at
 [basim.app](https://basim.app).
 
 This is not a full OSRS engine or a private server. This is a fan-made project unaffiliated with Jagex. 

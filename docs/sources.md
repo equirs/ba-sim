@@ -487,6 +487,12 @@ Times are seconds into the wave unless they say ticks.
   through on the same tick. It allows a burst of about 4, then blocks all but one every 5 ticks (RuneLite logs of
   friends chat, 2026-12-28). No built-in script types that fast, so the sim leaves that limit out.
 
+### src/sim/wave/food-calls.ts
+
+- `heldBy`: first call food clicked at 30.6, which drops at 31.2, can still count for the first call depending on PID
+  (player report). That it takes a defender whose turn comes before the scroller's is an assumption, as other actions
+  work that way. No log has a food dropped on that tick.
+
 ### src/sim/wave/horn-calls.ts
 
 - `HornCalls`: A change blanks them all (logs show "- - -" until the partner calls).

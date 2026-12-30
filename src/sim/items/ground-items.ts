@@ -9,7 +9,7 @@ const PRIVATE_TICKS = 100;
 export interface GroundItem {
   readonly kind: ItemKind;
   readonly tile: Tile;
-  /** Whether food matched the call when it was dropped. Always false for other items. */
+  /** Whether food matched the dropper's call when it was dropped. Always false for other items. */
   readonly good: boolean;
   /** The player who dropped it and the tick they did, which hides it from the others (see {@link seesItem}). */
   readonly dropped?: { readonly by: Player; readonly on: number };

@@ -1,6 +1,7 @@
 import { recordCalls, watchInterfaces } from "./log/wave-events";
 import { record, recordMessage, WaveLog } from "./log/wave-log";
 import type { ChatChannel } from "./wave/chat";
+import { FoodCalls } from "./wave/food-calls";
 import type { ItemMachine } from "./commands/item-machines";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import type { XpGain } from "./combat/xp";
@@ -154,6 +155,7 @@ export class Game {
   scrollerStall: StallName | null = null;
   /** The food the healer calls for the defender. */
   call: Food;
+  readonly foodCalls = new FoodCalls();
   /** The food the defender calls for the healer. */
   poisonCall: PoisonFood;
   /** The first spawn check with every runner and healer dead, which a scroller's stall can push back. */
@@ -299,9 +301,9 @@ export class Game {
     landPlayerHits(this);
     const turns = this.turns.sorted(this.participants, this.ticks);
     const scroller = turns.find((seat) => seat.scroller) ?? turns[0];
-    for (const seat of turns) {
+    for (const [i, seat] of turns.entries()) {
       if (seat === scroller) {
-        this.runWaveEvents();
+        this.runWaveEvents(turns.slice(0, i));
       }
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
@@ -315,7 +317,7 @@ export class Game {
     this.updateNpcViews();
   }
 
-  private runWaveEvents(): void {
+  private runWaveEvents(actedFirst: readonly Participant[]): void {
     if (!this.schedule.holdsCannonEvents(this.ticks)) {
       this.cannon.runQueued();
     }
@@ -331,6 +333,7 @@ export class Game {
     if (callChange) {
       this.#callChangedOn = this.ticks;
       this.callStarts.push(this.ticks);
+      this.foodCalls.change(this.call, this.ticks, actedFirst);
       this.call = this.calls.defender.next();
       this.poisonCall = this.calls.healer.next();
       this.eggCall = this.calls.collector.next();
@@ -358,7 +361,7 @@ export class Game {
   }
 
   private updateNpcViews(): void {
-    const npcs = this.npcsBySpawn();
+    const npcs = npcsBySpawn(this.runners.list, this.healers.list);
     this.zoneEntries.update(npcs, this.ticks);
     for (const { player } of this.participants) {
       let view = this.npcViews.get(player);
@@ -373,9 +376,5 @@ export class Game {
   private allPenanceDead(): boolean {
     const { fighter, ranger } = this.combat;
     return [this.runners, this.healers, fighter, ranger].every(({ allDeadTick }) => allDeadTick !== null);
-  }
-
-  private npcsBySpawn(): (Runner | Healer)[] {
-    return npcsBySpawn(this.runners.list, this.healers.list);
   }
 }

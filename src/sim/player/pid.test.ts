@@ -7,6 +7,7 @@ import { Rng } from "../rng";
 import { FIRST_CALL_CHANGE } from "../wave/schedule";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
+import { waveTick } from "../../ba-sim/core/time";
 
 const WRONG_FOOD = "<col=ef1020>That's the wrong type of poisoned food to use! Penalty!</col>";
 
@@ -61,6 +62,31 @@ describe("the scroller's turn on a call change", () => {
       return game.poisonCall;
     });
     expect(calls[0]).toBe(calls[1]);
+  });
+});
+
+describe("defender food around a call change", () => {
+  // clicks the drop at the time, which applies a tick later, and returns whether the food counts as good
+  function clickDropAt(clickTick: number, pidOrder: PidOrder, food: "tofu" | "worms"): boolean {
+    const { game, input } = testGame({ pidOrder, forcedCalls: { defender: ["tofu", "worms"] } });
+    game.addPlayer(tile(17, 16), "attacker", new InputQueue(), { scroller: true });
+    while (game.ticks < clickTick) {
+      game.tick();
+    }
+    const { defender } = game;
+    defender.inventory.add(food);
+    input.push({ type: "drop", slot: defender.inventory.slots.indexOf(food) });
+    game.tick();
+    return game.ground.at(defender.position)[0]!.good;
+  }
+
+  it.each([
+    { pidOrder: "scroller-last", time: 30.6, first: true },
+    { pidOrder: "scroller-first", time: 30.6, first: false },
+    { pidOrder: "scroller-last", time: 31.2, first: false },
+  ] as const)("counts food clicked at $time with $pidOrder for the first call: $first", ({ pidOrder, time, first }) => {
+    expect(clickDropAt(waveTick(time), pidOrder, "tofu")).toBe(first);
+    expect(clickDropAt(waveTick(time), pidOrder, "worms")).toBe(!first);
   });
 });
 
