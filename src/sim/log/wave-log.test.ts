@@ -3,6 +3,7 @@ import { InputQueue } from "../controller";
 import type { Game } from "../game";
 import { damageBy } from "../penance/hits";
 import { testGame } from "../test-game";
+import { tickHealer } from "../penance/healers/healer-ai";
 import { tile } from "../tile";
 import { recordHits } from "./wave-log";
 
@@ -60,6 +61,17 @@ describe("wave log", () => {
     recordHits(game, healer);
     const hits = linesOn(game, 10).filter((line) => line.includes("damage"));
     expect(hits).toEqual([`6s healer takes 3 damage from Healer, ${healer.hitpoints} HP left`]);
+  });
+
+  it("doesn't take a hit from an egg for regeneration", () => {
+    const { game } = testGame();
+    runTo(game, 11);
+    const healer = game.healers.list[0]!;
+    healer.takeHit(3, game.ticks, damageBy(game.defender));
+    tickHealer(game, healer);
+    const lines = linesOn(game, 11);
+    expect(lines.some((line) => line.startsWith("6s healer takes 3"))).toBe(true);
+    expect(lines.filter((line) => line.includes("regenerates"))).toEqual([]);
   });
 
   it("names the NPC a click targets by its spawn time", () => {

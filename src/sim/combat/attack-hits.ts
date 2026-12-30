@@ -65,7 +65,7 @@ export class AttackHits {
       if (!overkill) {
         this.wrongHits += hit.correct ? 0 : 1;
         const idle = hit.npc.target === null;
-        hit.npc.retaliate(hit.by);
+        hit.npc.retaliate(hit.by, tick);
         if (idle) {
           record(game, hit.npc, `targets ${subjectName(game, hit.by)}`, "target");
         }

@@ -118,12 +118,17 @@ export function recordHits(game: Game, who: Exclude<LogSubject, string>): void {
   }
 }
 
-/** Logs the regeneration since it had the hitpoints given, on top of any hits taken since. Call it before the hits log. */
-export function recordRegen(game: Game, who: Player | Healer, before: number): void {
+/** Returns the hitpoints it would have without the tick's hits. */
+export function unhurtHitpoints(game: Game, who: Player | Healer): number {
   const { hits, hitpoints } = healthOf(who);
-  const taken = hits.filter(({ tick }) => tick === game.ticks).reduce((total, { amount }) => total + amount, 0);
-  if (hitpoints + taken > before) {
-    record(game, who, `regenerates ${hitpoints + taken - before} HP`, "combat");
+  return hits.filter(({ tick }) => tick === game.ticks).reduce((total, { amount }) => total + amount, hitpoints);
+}
+
+/** Logs the regeneration since its {@link unhurtHitpoints} were the ones given. Call it before the hits log. */
+export function recordRegen(game: Game, who: Player | Healer, before: number): void {
+  const regenerated = unhurtHitpoints(game, who) - before;
+  if (regenerated > 0) {
+    record(game, who, `regenerates ${regenerated} HP`, "combat");
   }
 }
 

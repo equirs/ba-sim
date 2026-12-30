@@ -24,13 +24,12 @@ describe("Blue wave 9", () => {
   });
 
   it("multikills a last west runner by 75.0 with the 2a, which takes until 76.2 without one", () => {
-    // on seed 1 the 2a leads the 42s healer to the platform instead
     const lastWest = "s s s s s s s s w".split(" ");
-    const withTwoA = play({ ...options, seed: 2 }, lastWest);
+    const withTwoA = play({ ...options, seed: 3 }, lastWest);
     expect(noted(withTwoA, "2a standing on trap food")).toBe(true);
     expect(end(withTwoA)).toBeCloseTo(75.0);
     const alone = play(
-      { ...options, seed: 2, scripts: { collector: options.scripts.collector, defender: options.scripts.defender } },
+      { ...options, seed: 3, scripts: { collector: options.scripts.collector, defender: options.scripts.defender } },
       lastWest,
     );
     expect(end(alone)).toBeCloseTo(76.2);
@@ -69,7 +68,7 @@ describe("Blue wave 9", () => {
   it("has the defender feed runners left after the trap breaks", () => {
     const recording = recordWave(brokenTrap, options);
     expect(recording.allRunnersDead).toBe(true);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(111.0);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(109.2);
   });
 
   // the Blue defender's plan without its finish, as it ended before the finish came in
@@ -95,6 +94,30 @@ describe("Blue wave 9", () => {
       expect(new Set(results.map((result) => result.spawnTicks[8]))).toEqual(new Set([waveTick(54.0)]));
     },
   );
+});
+
+describe("Blue wave 9 without a zombie", () => {
+  it("has the collector lure the 8th healer once the main, who holds an rp, calls for it", () => {
+    // seed 95: the main holds the 30s, and the 2nd attacker is still cleaning up as the 8th spawns
+    let called = false;
+    let lured = false;
+    const wave = {
+      ...presetWave(preset("Blue", 9)),
+      depth: 1,
+      attackersPotted: true,
+      seed: 95,
+      maxTicks: waveTick(120),
+    };
+    const { waveEndTick } = play(wave, [], (game) => {
+      called ||= game.messages.some(({ text, channel }) => text === "Lure" && channel === "public");
+      const target = game.healers.list.find(({ id }) => id === 8)?.target;
+      const collector = game.participants.find(({ role }) => role === "collector")!.player;
+      lured ||= target?.kind === "player" && target.player === collector;
+    });
+    expect(called).toBe(true);
+    expect(lured).toBe(true);
+    expect(waveEndTick).not.toBeNull();
+  });
 });
 
 describe("Wave 9's last healer", () => {
@@ -179,7 +202,7 @@ describe("W9 Standard", () => {
 
   it("has the main stall for the last red only once it can be fired", () => {
     let shots = 0;
-    const result = play({ ...standard, attackersPotted: false, seed: 52 }, [], (game) => {
+    const result = play({ ...standard, attackersPotted: false, seed: 19 }, [], (game) => {
       shots = game.cannon.shots.filter(({ firedOn }) => firedOn >= waveTick(87.0)).length;
     });
     expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(99.0));
@@ -244,7 +267,7 @@ describe("W9 Standard", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 100, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 33, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

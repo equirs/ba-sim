@@ -3,7 +3,7 @@ import { rollsHit } from "./rolls";
 
 /**
  * Returns the damage of Slice and Dice's four hits. Each swing rolls accuracy until one lands, and the swing that lands
- * first sets the split. Four misses still deal 2 damage two times in three.
+ * first sets the split. Swings that missed before it splat last. Four misses still deal 2 damage two times in three.
  */
 export function clawSpecDamage(rng: Rng, attackRoll: number, defenceRoll: number, maxHit: number): number[] {
   const first = [0, 1, 2, 3].find(() => rollsHit(rng, attackRoll, defenceRoll));
@@ -16,12 +16,12 @@ export function clawSpecDamage(rng: Rng, attackRoll: number, defenceRoll: number
     }
     case 1: {
       const hit = between(Math.floor((maxHit * 3) / 8), Math.floor((maxHit * 7) / 8));
-      return [0, hit, ...lastTwo(Math.floor(hit / 2))];
+      return [hit, ...lastTwo(Math.floor(hit / 2)), 0];
     }
     case 2:
-      return [0, 0, ...lastTwo(between(Math.floor(maxHit / 4), Math.floor((maxHit * 3) / 4)))];
+      return [...lastTwo(between(Math.floor(maxHit / 4), Math.floor((maxHit * 3) / 4))), 0, 0];
     case 3:
-      return [0, 0, 0, between(Math.floor(maxHit / 4), Math.floor((maxHit * 5) / 4))];
+      return [between(Math.floor(maxHit / 4), Math.floor((maxHit * 5) / 4)), 0, 0, 0];
     default:
       return missedSplit(rng);
   }
@@ -34,9 +34,9 @@ export function maxClawSpecDamage(maxHit: number): number[] {
   return [hit, second, ...lastTwo(Math.floor(second / 2))];
 }
 
-// the fourth hit is one more than the third
-function lastTwo(third: number): number[] {
-  return [third, third + 1];
+// the last hit that lands is one more than the one before
+function lastTwo(hit: number): number[] {
+  return [hit, hit + 1];
 }
 
 const MISS_SPLITS = [

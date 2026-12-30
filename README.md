@@ -34,14 +34,14 @@ particularly the weapons used only in solo attacker strats.
 
 ## Scripts
 
-Scripted teammates can perform any legal action in any role. Everything from basic commands and raw clicks to 
-sophisticated routines reading and responding to different game states are possible. The API is just TypeScript, 
+Scripted teammates can perform any legal action in any role. Everything from basic commands or raw clicks to 
+sophisticated routines reading and responding to different game states is possible. The API is just TypeScript, 
 so you can make custom scripts as complex as your heart desires.
 
 Scripts **cannot cheat**: earlier versions of the API exposed information that wasn't visible in the game client 
 (exact npc hp and indices, internal states and targeting, things outside of render distance). The current API does not 
 allow any of this and returns only what the client can see in its `View`s. A good script will try to estimate things
-like which player a healer is lured onto using the `ba-sim` utils package.
+(like which player a healer is lured onto) using the `ba-sim` utils package.
 
 Here is a basic but functional healer script for wave 1:
 

@@ -19,6 +19,12 @@ export function combatLevel(kind: CombatKind, wave: number): number {
   return COMBAT_LEVELS[kind][wave - 1]!;
 }
 
+/** The ticks between a fighter's or ranger's attacks. */
+export const ATTACK_INTERVAL = 4;
+// an idle npc that gets hit waits half its attack interval before it attacks
+const FLINCH_TICKS = Math.floor(ATTACK_INTERVAL / 2);
+const REGEN_INTERVAL = 100;
+
 /** A penance fighter or ranger. */
 export class CombatNpc {
   position: Tile;
@@ -42,6 +48,8 @@ export class CombatNpc {
   /** The tick of the npc's latest attack, for its animation. */
   attackedOn: number | null = null;
   nextAttackOn = 0;
+  // regeneration counts its 100-tick steps from here, which blue eggs push back
+  private regenFrom: number;
   readonly hits: Hit[] = [];
   readonly stun = new Stun();
   readonly burns = new Burns();
@@ -59,6 +67,7 @@ export class CombatNpc {
     this.hitpoints = spawn.hitpoints;
     this.maxHitpoints = spawn.hitpoints;
     this.spawnedOn = spawn.tick;
+    this.regenFrom = spawn.tick + 1;
     this.defenceLevel = spawn.defence;
   }
 
@@ -72,16 +81,30 @@ export class CombatNpc {
   }
 
   /**
-   * Turns an idle npc on the player whose hit just landed. One that already has a target keeps it. Eggs don't count.
+   * Turns an idle npc on the player whose hit just landed, and holds back its next attack. One that already has a
+   * target keeps it and doesn't flinch. Eggs don't count.
    */
-  retaliate(player: Player): void {
-    this.target ??= player;
+  retaliate(player: Player, tick: number): void {
+    if (this.target === null) {
+      this.target = player;
+      this.nextAttackOn = Math.max(this.nextAttackOn, tick + FLINCH_TICKS);
+    }
+  }
+
+  /** Regenerates 1 hitpoint if it's due and the npc is hurt but alive. Returns whether it did. */
+  regenerate(tick: number): boolean {
+    const due = tick > this.regenFrom && (tick - this.regenFrom) % REGEN_INTERVAL === 0;
+    if (!due || this.hitpoints === 0 || this.hitpoints === this.maxHitpoints) {
+      return false;
+    }
+    this.hitpoints++;
+    return true;
   }
 
   /** Takes a blue egg, which stuns a living npc. A dying one dies anyway, since its zombies aren't built. */
   takeBlue(tick: number): void {
     if (!this.dying) {
-      this.stun.start(tick);
+      this.regenFrom += this.stun.start(tick);
     }
   }
 

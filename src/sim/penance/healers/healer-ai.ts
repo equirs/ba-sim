@@ -1,4 +1,4 @@
-import { at, record, recordHits, recordRegen, subjectName } from "../../log/wave-log";
+import { at, record, recordHits, recordRegen, subjectName, unhurtHitpoints } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { scrolls } from "../../player/scroll-order";
 import { npcCanSee } from "../../map/line-of-sight";
@@ -31,9 +31,9 @@ export function tickHealer(game: Game, healer: Healer): void {
     return;
   }
   const wasPoisoned = healer.poisoned;
-  const { hitpoints } = healer;
+  const unhurt = unhurtHitpoints(game, healer);
   healer.tickPoisonAndRegen(game.ticks);
-  recordRegen(game, healer, hitpoints);
+  recordRegen(game, healer, unhurt);
   recordHits(game, healer);
   if (wasPoisoned) {
     game.cannon.greenPoison.quicken(healer, healer.nextPoisonOn);

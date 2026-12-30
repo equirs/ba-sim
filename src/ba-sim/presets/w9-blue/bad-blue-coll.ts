@@ -10,6 +10,7 @@ import {
   toTheLauncherStand,
   walkGuarded,
 } from "./bad-blue";
+import { lureDue, lureTheEighth, needsLure } from "./eighth-lure";
 import { launcherTarget } from "../../utils/cannon/launcher-target";
 import { groundEggs, loadReds } from "../../utils/cannon/collecting";
 import { waitOffRunnerPaths, wouldBlockRunner } from "../../utils/movement/moving";
@@ -106,10 +107,16 @@ function* loadRedsButOne(c: CollectorApi): ScriptSteps {
 const SHOT_LEAVES_COUNT = 5;
 
 // Until it's time to open the launcher for the cape, shoot the nearest healer while there are 2+ reds loaded. If a
-// healer comes at you north of the cannon, lead it to the pocket.
+// healer comes at you north of the cannon, lead it to the pocket. If main calls for a lure, take the 8th to the north side
+// first.
 function* shootEarly(c: CollectorApi): ScriptSteps {
   let shotOn = -Infinity;
-  while (c.time < OPEN_LAUNCHER_AT) {
+  while (c.time < OPEN_LAUNCHER_AT || needsLure(c)) {
+    if (lureDue(c)) {
+      yield* lureTheEighth(c);
+      yield* toTheLauncherStand(c);
+      continue;
+    }
     if (pullNeeded(c)) {
       yield* toTheLauncherStand(c);
       continue;

@@ -57,7 +57,7 @@ describe("Standard wave 9's attackers", () => {
     expect(targets("2nd attacker", 12.6, 13.2)).toEqual(["ranger 2"]);
   });
 
-  // on seed 10 an rp follows the main back
+  // on seed 9 an rp follows the main back
   it("have the main dark bow the 48s fighter before it enters the healer spawn's sight, with an rp in tow too", () => {
     const seen: number[] = [];
     let shotOn: number | null = null;
@@ -77,7 +77,7 @@ describe("Standard wave 9's attackers", () => {
           seen.push(game.ticks);
         }
       },
-      10,
+      9,
     );
     expect(shotOn).not.toBeNull();
     expect(seen).toEqual([]);

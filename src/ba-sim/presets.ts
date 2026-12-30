@@ -72,6 +72,7 @@ export {
 } from "./presets/w9-blue/cannon-render";
 export { staggerLures } from "./presets/w9-blue/lure-staggers";
 export { rpOnMe } from "./presets/w9-blue/rps";
+export { LURE_CALL } from "./presets/w9-blue/eighth-lure";
 export { stallReds } from "./presets/w9-blue/stall-reds";
 export { nearsEastCannonWall, healerOnMe } from "./utils/cannon/cannon-cues";
 export { redsCalledFor, collectorRedShots, redsCall } from "./utils/cannon/red-calls";

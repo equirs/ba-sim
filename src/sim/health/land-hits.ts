@@ -1,4 +1,4 @@
-import { recordHits, recordRegen } from "../log/wave-log";
+import { recordHits, recordRegen, unhurtHitpoints } from "../log/wave-log";
 import type { Game } from "../game";
 import { breakForHits } from "../player/interfaces";
 
@@ -11,7 +11,7 @@ export const DEATH_TICKS = 4;
  */
 export function landPlayerHits(game: Game): void {
   for (const { player } of game.participants) {
-    const before = player.health.hitpoints;
+    const before = unhurtHitpoints(game, player);
     const landed = player.health.land(game.ticks);
     recordRegen(game, player, before);
     recordHits(game, player);

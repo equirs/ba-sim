@@ -19,7 +19,8 @@ const STATS: Readonly<Record<CombatKind, PenanceStats>> = {
 
 /**
  * Rolls a fighter's or ranger's attack on a player against their defence, with no attack bonuses. A fighter's hit shows
- * on the tick it swings, and a ranger's arrow takes the bow's delay.
+ * on the tick it swings, and a ranger's arrow takes the bow's delay. The damage is capped at the player's hitpoints as
+ * the attack starts, so healing before an arrow lands can save them.
  */
 export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
   const { level, maxHit } = STATS[npc.kind];
@@ -27,7 +28,8 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
   const attackRoll = (level[wave]! + 9) * 64;
   const defenceRoll = playerDefenceRoll(game, player, npc.kind === "fighter" ? "crush" : "ranged");
   const rng = game.penanceHitRng;
-  const amount = rollsHit(rng, attackRoll, defenceRoll) ? rollDamage(rng, maxHit[wave]!) : 0;
+  const rolled = rollsHit(rng, attackRoll, defenceRoll) ? rollDamage(rng, maxHit[wave]!) : 0;
+  const amount = Math.min(rolled, player.health.hitpoints);
   const distance = chebyshev(npc.position, player.position);
   const delay = npc.kind === "fighter" ? 0 : 1 + Math.floor((3 + distance) / 6);
   if (npc.kind === "ranger") {

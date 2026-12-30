@@ -13,9 +13,14 @@ describe("Slice and Dice", () => {
     expect(clawSpecDamage(rolls(10, 0, 5), 10, 10, 30)).toEqual([20, 10, 5, 6]);
   });
 
+  it("splats a missed first swing last", () => {
+    // the second swing's hit rolls 9 above its minimum of 11
+    expect(clawSpecDamage(rolls(0, 5, 10, 0, 9), 10, 10, 30)).toEqual([20, 10, 11, 0]);
+  });
+
   it("splits from the third swing when it lands first", () => {
     const missTwice = [0, 5, 0, 5];
-    expect(clawSpecDamage(rolls(...missTwice, 10, 0, 0), 10, 10, 30)).toEqual([0, 0, 7, 8]);
+    expect(clawSpecDamage(rolls(...missTwice, 10, 0, 0), 10, 10, 30)).toEqual([7, 8, 0, 0]);
   });
 
   it("deals 2 split over the swings two times in three when all four miss", () => {

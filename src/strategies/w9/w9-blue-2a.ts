@@ -9,7 +9,6 @@ import {
   ownHitsKill,
   seenMoves,
   spawnedFrom,
-  likelyTarget,
   luredTo,
   followsMe,
   targetSlot,
@@ -243,33 +242,17 @@ function* leadToPlatform(a: AttackerApi): ScriptSteps {
   yield* a.walkTo(PLATFORM);
 }
 
-// main takes the 8th healer from the first, or holds rps on the second and you take it instead
-const MAIN_EIGHTH_TILES = [tile(43, 30), tile(42, 29)];
-const MAIN_RP_HOLD = tile(40, 31);
+// main takes the 8th from the first two, or holds rps on the last
+const MAIN_TILES = [tile(43, 30), tile(42, 29), tile(40, 31)];
 // main has picked a tile by now, coming from (32,33)
 const MAIN_PICKS_BY = 57.0;
-// go to the launcher once the 8th has a target, or this many ticks after it spawns
-const EIGHTH_WAIT = 2;
 
 /**
  * Bad blue: render until main picks a tile, then stand by the east launcher with def and coll so healers gather at the
- * cannon. If main is holding rps, wait on (36,32) for the 8th first and bring it with you. Shoot reds during the cape.
+ * cannon. Shoot reds during the cape.
  */
 function* standByTheLauncher(a: AttackerApi): ScriptSteps {
-  yield* holdRenderSpot(a, () => mainOn(a, [...MAIN_EIGHTH_TILES, MAIN_RP_HOLD]) || a.time >= MAIN_PICKS_BY);
-  if (!mainOn(a, MAIN_EIGHTH_TILES)) {
-    a.note("2a takes the 8th");
-    const eighth = () => a.game.healer(a.game.healersTotal);
-    const taken = () => {
-      const healer = eighth();
-      return (
-        healer !== undefined && (likelyTarget(a, healer) !== null || a.game.tick >= healer.spawnedOn + EIGHTH_WAIT)
-      );
-    };
-    while (!taken()) {
-      yield* stepOnto(a, OUT_OF_THE_WAY);
-    }
-  }
+  yield* holdRenderSpot(a, () => mainOn(a, MAIN_TILES) || a.time >= MAIN_PICKS_BY);
   yield* toTheLauncherStand(a);
   yield* holdTheStand(a, OPEN_LAUNCHER_AT);
   yield* shootDuringCapes(a);

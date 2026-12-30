@@ -118,6 +118,45 @@ describe("fighters and rangers", () => {
   });
 });
 
+describe("a ranger hit by a player", () => {
+  const hitAt = (landsOn: number) => {
+    const { game, player } = waveWithFighters();
+    game.participants.splice(0, 1);
+    player.position = tile(18, 41);
+    runTo(game, 10);
+    const ranger = game.combat.ranger.list[0]!;
+    game.attacks.add({ npc: ranger, by: player, damage: 1, correct: true, attackedOn: 10, landsOn });
+    return { game, player, ranger };
+  };
+
+  it("attacks 2 ticks after the hit if it was idle", () => {
+    const { game, player, ranger } = hitAt(13);
+    runTo(game, 14);
+    expect(ranger).toMatchObject({ target: player, attackedOn: null });
+    game.tick();
+    expect(ranger.attackedOn).toBe(15);
+  });
+
+  it("keeps its attack timing if it had a target", () => {
+    const { game, player, ranger } = hitAt(13);
+    runTo(game, 12);
+    ranger.target = player;
+    game.tick();
+    expect(ranger.attackedOn).toBe(13);
+  });
+
+  it("regenerates 1 hitpoint 101 ticks after its spawn, but none at 0", () => {
+    const { ranger } = hitAt(13);
+    const { maxHitpoints } = ranger;
+    expect(ranger.regenerate(111)).toBe(false);
+    ranger.hitpoints = maxHitpoints - 2;
+    expect([110, 111, 112, 211].map((tick) => ranger.regenerate(tick))).toEqual([false, true, false, true]);
+    expect(ranger.hitpoints).toBe(maxHitpoints);
+    ranger.hitpoints = 0;
+    expect(ranger.regenerate(311)).toBe(false);
+  });
+});
+
 describe("a fighter's death", () => {
   const killed = () => {
     const { game, player } = waveWithFighters();

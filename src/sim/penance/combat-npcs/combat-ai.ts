@@ -8,12 +8,11 @@ import { penanceStep } from "../penance-step";
 import { rollRoam } from "../roam";
 import { tilesNextTo } from "../../player/reach";
 import { chebyshev, sameTile, tile, type Tile } from "../../tile";
-import type { CombatNpc } from "./combat-npc";
+import { ATTACK_INTERVAL, type CombatNpc } from "./combat-npc";
 import type { CombatNpcs } from "./combat-npcs";
 
 // counts from the spawn
 const RETARGET_INTERVAL = 10;
-const ATTACK_INTERVAL = 4;
 // rangers stand at distance 6 or less and walk from 7
 const RANGER_RANGE = 6;
 
@@ -35,10 +34,7 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   if (npc.dying) {
     return;
   }
-  for (let burns = npc.burns.tick(game.ticks); burns > 0; burns--) {
-    npc.takeHit(1, game.ticks, BURN);
-    recordHits(game, npc);
-  }
+  takeBurns(game, npc);
   if (npc.hitpoints === 0) {
     const diedOn = deathTick(npc.hits, (tick) => game.attacks.isDue(npc, tick)) ?? game.ticks;
     if (diedOn <= game.ticks) {
@@ -46,6 +42,9 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
       record(game, npc, "dies", "life");
       return;
     }
+  }
+  if (npc.regenerate(game.ticks)) {
+    record(game, npc, "regenerates 1 HP", "combat");
   }
   if (npc.stun.holds(game.ticks)) {
     return;
@@ -68,6 +67,13 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     npc.nextAttackOn = game.ticks + ATTACK_INTERVAL;
     record(game, npc, `attacks ${subjectName(game, target)}`, "combat");
     attackPlayer(game, npc, target);
+  }
+}
+
+function takeBurns(game: Game, npc: CombatNpc): void {
+  for (let burns = npc.burns.tick(game.ticks); burns > 0; burns--) {
+    npc.takeHit(1, game.ticks, BURN);
+    recordHits(game, npc);
   }
 }
 

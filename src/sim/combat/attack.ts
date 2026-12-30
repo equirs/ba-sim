@@ -218,7 +218,7 @@ function roll(game: Game, { attackRoll, maxHit }: AttackRolls, npc: CombatNpc): 
   return rollsHit(rng, attackRoll, npcDefenceRoll(npc.defenceLevel)) ? rollDamage(rng, maxHit) : 0;
 }
 
-// the next npc in reach of the last, twice, each different from the one it leaves
+// the newest spawn in reach of the last target, twice. A spawn check's ranger counts as newer than its fighter
 function bounceTargets(game: Game, from: CombatNpc): CombatNpc[] {
   const targets: CombatNpc[] = [];
   let last = from;
@@ -229,7 +229,8 @@ function bounceTargets(game: Game, from: CombatNpc): CombatNpc[] {
     if (near.length === 0) {
       break;
     }
-    last = near[game.attacks.rng.nextInt(near.length)]!;
+    // the rangers come last, so they win ties
+    last = near.reduce((newest, npc) => (npc.spawnedOn >= newest.spawnedOn ? npc : newest));
     targets.push(last);
   }
   return targets;

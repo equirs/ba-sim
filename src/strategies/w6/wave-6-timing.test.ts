@@ -73,7 +73,7 @@ describe("57s wave 6 lure", () => {
     // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
     for (const [seed, thirtySixSpawn] of [
       [25, 36.0],
-      [1242, 42.0],
+      [69, 42.0],
     ] as const) {
       let firstStall: number | null = null;
       const spawns = new Map<number, number>();
@@ -197,10 +197,10 @@ describe("60s wave 6 healer", () => {
 
 describe("60s wave 6 2nd attacker", () => {
   it("waits off the cannon platform on (36,31) for a 42s ranger that lived, through the 48s's spawn", () => {
-    // seed 69: the 42s ranger lives through both dark bows
+    // seed 14: the 42s ranger lives through both dark bows
     const spots: Tile[] = [];
     let fortyEightTookTheSecond = false;
-    play({ ...options, seed: 69 }, [], (game) => {
+    play({ ...options, seed: 14 }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       if (game.ticks >= waveTick(47.4) && game.ticks <= waveTick(48.6)) {
         spots.push({ ...second.position });
@@ -234,5 +234,18 @@ describe("60s wave 6 main", () => {
     expect(result.notes.map(({ label }) => label)).toContain("hemmed in the 48s");
     expect(spots.size).toBeGreaterThan(1);
     expect(result.waveEndTick).toBe(waveTick(61.8));
+  });
+});
+
+describe("60s wave 6 defender", () => {
+  it("repairs on the north food when the dying runner despawns as they step onto it", () => {
+    // seed 521 with the 1x code: the 12s runner despawns at 31.2
+    const result = play(
+      { ...presetWave(preset("60s")), depth: 1, attackersPotted: true, maxTicks: 220, seed: 521 },
+      [],
+    );
+    expect(result.notes.map(({ label }) => label)).toContain("repaired on the north food");
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).not.toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { heardChat, lastTypedTime, NUFF_CALL } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
 import { lastHealerOut, spawnedFrom, followsMe } from "ba-sim/utils/penance";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck, holdWithMoreTime } from "ba-sim/utils/wave-end";
-import { badBlue, bothLeadRps, CAPE_FROM, endsSoon, MAIN_RENDER_TILE } from "ba-sim/presets";
+import { badBlue, bothLeadRps, CAPE_FROM, endsSoon, LURE_CALL, MAIN_RENDER_TILE } from "ba-sim/presets";
 import { MAIN_FAR_WEST, RESERVE_STALL, RESERVE_WAIT, RUN_UP_WEST_START } from "ba-sim/tiles";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 // path to the horn platform, equip cooking cape for the second leg
@@ -92,20 +92,24 @@ function nuffCalled(m: AttackerApi): boolean {
   return heardChat(m, NUFF_CALL, { role: "healer" });
 }
 
-// hold rps here by the cannon, 2a takes the 8th
+// hold rps here on the cannon ramp, coll takes the 8th
 const RP_HOLD = tile(40, 31);
 // 30s, 36s and 42s
 const RPS = [5, 6, 7];
 
 /**
  * Bad blue: go to the east cannon with cooking cape on, wait until the 8th spawns since the stall would delay it. Stand
- * on (43,30) to take the 8th, or (40,31) if you have an rp. Then cape with note and tablet to hold the check after the
- * stall.
+ * on (43,30) to take the 8th. If you have an rp, stand on (40,31) and call for coll to lure the 8th instead. Then cape
+ * with note and tablet to hold the check after the stall.
  */
 function* capeAfterTheEighth(m: AttackerApi): ScriptSteps {
   const takesTheEighth = !healerOnMe(m, RPS);
   m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? RESERVE_WAIT : RP_HOLD));
+  if (!takesTheEighth) {
+    yield* m.waitUntilOn(RP_HOLD);
+    m.chat(LURE_CALL, "public");
+  }
   // Step sw as the 8th spawns, so it stops north of the cannon on its way to you. The cape is for an 84.0-87.0 end, so
   // even if the 8th is early, wait until then.
   yield* m.waitUntil(() => lastHealerOut(m), Infinity);

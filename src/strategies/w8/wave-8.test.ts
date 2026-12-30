@@ -23,14 +23,14 @@ describe("W8 No X", () => {
   it("has the 2a dark bow a surviving 48s ranger again on its way to the safe zone", () => {
     let diedOn: number | null = null;
     let onSafeZone: number | null = null;
-    play({ ...options, seed: 43, maxTicks: waveTick(63.0) }, [], (game) => {
+    play({ ...options, seed: 26, maxTicks: waveTick(63.0) }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       const ranger = game.combat.ranger.list.find(({ spawnedOn }) => spawnedOn === waveTick(48.0));
       diedOn ??= ranger?.diedOn ?? null;
       onSafeZone ??= sameTile(second.position, tile(36, 31)) ? game.ticks : null;
     });
     expect(diedOn).toBe(waveTick(57.6));
-    expect(onSafeZone).toBe(waveTick(61.2));
+    expect(onSafeZone).toBe(waveTick(60.6));
   });
 
   it("has the 2a kill a surviving 42s fighter on its way to the safe zone", () => {
@@ -57,7 +57,7 @@ describe("W8 No X", () => {
 
   it("has the defender step out for an unimportant healer's spray, not the 30s's or 36s's", () => {
     const sprayers: number[] = [];
-    const { notes } = play({ ...options, seed: 12, maxTicks: waveTick(53.4) }, [], (game) => {
+    const { notes } = play({ ...options, seed: 4, maxTicks: waveTick(53.4) }, [], (game) => {
       const onDefender = game.healers.playerSprays.filter(
         ({ tick, player }) => tick === game.ticks && player === game.defender,
       );

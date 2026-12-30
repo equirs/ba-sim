@@ -11,6 +11,7 @@ entries before changing its numbers, and add new ones under the file they're abo
 - **Strat rules:** how experienced players say a strat is played.
 - **Seeds, waves and sweeps:** results from this sim, true for the scripts at the time.
 - **Stand-ins:** guesses that fill a gap. These are the ones to correct first.
+- **Scim.GG:** a combat simulator (github.com/scimgg/scimgg) whose docs cite packet captures from bosses.
 - **Guides:** the OSRS Wiki, the comprehensive defender guide, BaSim, client scripts and widget dumps.
 
 Times are seconds into the wave unless they say ticks.
@@ -100,6 +101,9 @@ Times are seconds into the wave unless they say ticks.
 - `delay`: the venator's arrow takes a tick from any distance in its range (logs: about 150 shots)
 - `snapshot`: both arrows land on the tick of a normal shot's hit (log: one spec, from 1 tile)
 - the first bounce lands with the hit, and the second a tick later (logs: 8 of 8)
+- `bounceTargets`: a bounce takes the reachable npc with the highest index (Scim.GG: 23 of 26 choices; logs: 30 of 42,
+  where a random pick gives 18). A newer spawn had the higher index in 343 of 353 logged pairs, and a spawn check's
+  ranger is 1 above its fighter.
 - `darkBowRoll`: Descent of Darkness (wiki) raises the max hit by 30% and deals at least 5, even on a miss.
 - `darkBowRoll`: When its arrows land is unlogged, so they keep a normal shot's delays.
 - `burningBarrage`: Burning barrage's three hits land together (player report)
@@ -119,6 +123,9 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/combat/claw-spec.ts
 
 - `clawSpecDamage`: Returns the damage of Slice and Dice's four hits, from the OSRS Wiki.
+- `clawSpecDamage`: missed swings splat last (Scim.GG: 7 specs whose second swing landed first and 1 whose fourth did).
+  In our logs 2 specs fit only that order, and none of 68 opened with a missed splat. The third swing landing first is
+  assumed to follow it.
 
 ### src/sim/combat/gear.ts
 
@@ -202,6 +209,8 @@ Times are seconds into the wave unless they say ticks.
 - `STATS`: from the OSRS Wiki for waves 1-9, with wave 10 reusing wave 7's.
 - `STATS`: Logged hits never beat these max hits
 - `attackPlayer`: A fighter's hit shows on the tick it swings, and a ranger's arrow takes the bow's delay (logs).
+- `attackPlayer`: Damage is capped at the player's hitpoints as the attack starts, the rule behind tick eating (wiki,
+  player report)
 
 ### src/sim/health/player-health.ts
 
@@ -324,6 +333,11 @@ Times are seconds into the wave unless they say ticks.
 - `COMBAT_LEVELS`: Wave 10 reuses wave 7's, as action logs show
 - `retaliate`: Turns an idle npc on the player whose hit just landed (logs: 57 of 59 on 2026-12-17).
 - `retaliate`: Logs don't show a rule for npcs that already have a target, so they keep it.
+- `FLINCH_TICKS`: half the attack speed (wiki: Flinching). None of 108 idle npcs turned by a hit attacked sooner, and 49 of
+  55 rangers in range attacked on that tick. After a normal pick, rangers in range attacked at once (20 of 22).
+  Hits on npcs with a target didn't delay them.
+- `regenerate`: 1 hitpoint every 100 ticks, first 101 after the spawn. 16 of 18 logged health bars fit, and 11 without it.
+  That a blue egg pushes it back, as for healers, is assumed.
 
 ### src/sim/penance/combat-npcs/combat-npcs.ts
 
@@ -360,7 +374,8 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/penance/red-click-hold.ts
 
 - `heldByRedClick`: Returns whether the NPC can't path this tick: a player who last cast at it stands under it while red
-  clicking (the def guide's "Red clicks").
+  clicking (the def guide's "Red clicks"). Mod Kieren described the same rule on Reddit in October 2022: an NPC stands
+  still while its target tries to interact with anything, if it's the last NPC they interacted with.
 - `castAtAfter`: Casts and attacks set it; feeding or using an item on another NPC clears it (player report)
 
 ### src/sim/penance/roam.ts

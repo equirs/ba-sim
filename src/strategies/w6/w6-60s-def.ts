@@ -103,7 +103,12 @@ const BESIDE_NORTH_FOOD = tile(46, 36);
  * Waits for a runner to die before stepping 1n of trap. Potentially drops 2nd call food, repairs ASAP
  */
 function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
-  const lastKill = () => d.game.traps.east.charges === 0 || d.game.runners.some((runner) => runner.dying);
+  let killed = false;
+  // the runner can despawn while you walk, so remember its death
+  const lastKill = () => {
+    killed ||= d.game.traps.east.charges === 0 || d.game.runners.some((runner) => runner.dying);
+    return killed;
+  };
   yield* d.walkTo(BESIDE_NORTH_FOOD);
   yield* d.waitUntil(() => lastKill() || d.game.runners.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
   yield* d.walkTo(NORTH_OF_TRAP);

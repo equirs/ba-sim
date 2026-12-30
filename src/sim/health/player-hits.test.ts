@@ -12,8 +12,8 @@ const runTo = (game: Game, tick: number) => {
 };
 
 // an attacker alone with the fighters and rangers, so they all target them
-function targeted() {
-  const { game } = testGame({ spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
+function targeted(seed = 1) {
+  const { game } = testGame({ seed, spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
   const player = game.addPlayer(tile(24, 42), "attacker", new InputQueue());
   game.participants.splice(0, 1);
   return { game, player };
@@ -44,6 +44,22 @@ describe("hits on players", () => {
     expect(player.health.hits).toEqual([]);
     runTo(game, landsOn);
     expect(player.health.hits.at(-1)!.tick).toBe(landsOn);
+  });
+
+  it("deal at most the hitpoints the player had as a ranger fired, even if they heal before it lands", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { game, player } = targeted(seed);
+      runTo(game, 10);
+      game.combat.fighter.list.length = 0;
+      const ranger = () => game.combat.ranger.list[0];
+      player.health.hitpoints = 1;
+      while (ranger()?.attackedOn == null) {
+        game.tick();
+      }
+      player.health.hitpoints = 50;
+      runTo(game, game.ticks + 3);
+      expect(player.health.hits[0]!.amount).toBeLessThanOrEqual(1);
+    }
   });
 
   it("break the scroller's open interface on any splat", () => {
