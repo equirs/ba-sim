@@ -242,8 +242,6 @@ function heardFiftyOne(h: HealerApi): boolean {
 }
 
 const FIFTY_ONE = waveTick(51.0);
-// health bars are only an estimate, so any death predicted this close to 51.0 might miss it
-const DEATH_MARGIN = 2;
 // decide this many ticks early, since healers can walk away from you
 const DECIDE_EARLY = 3;
 
@@ -257,12 +255,12 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
       .flatMap((id) => livingHealer(h, id) ?? [])
       .map((healer) => ({ healer, death: deathOf(healer, now) }));
     const needing = deaths
-      .filter(({ death }) => death > FIFTY_ONE - DEATH_MARGIN)
+      .filter(({ death }) => death > FIFTY_ONE)
       .flatMap(({ healer, death }) => {
         const lastClick = lastClickForFiftyOne(h, healer, now);
         return lastClick === null ? [] : [{ healer, death, lastClick }];
       })
-      // feed the longest living one, one that barely misses will probably die in time anyway
+      // feed the longest living one
       .sort((a, b) => b.death - a.death);
     const first = needing[0];
     if (first === undefined) {

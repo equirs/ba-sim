@@ -175,7 +175,7 @@ function keptOff({ keepOff }: RunnerGuard, runner: RunnerView): KeepOff {
 
 // Leaves out zombies, whose deaths already counted for the spawns. A zombie still has to die by the wave end check, but
 // avoiding its path kept the player away from healers going to heal it by the trap.
-function guardedRunners(p: PlayerApi, { ignore }: RunnerGuard): RunnerView[] {
+export function guardedRunners(p: PlayerApi, { ignore }: RunnerGuard): RunnerView[] {
   return p.game.runners.filter((runner) => !runner.dying && !runner.deathCounted && !(ignore?.(runner) ?? false));
 }
 

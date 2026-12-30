@@ -2,7 +2,7 @@ import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { deadlineTime, feedUpTo, feedWithOneClick, foodsEaten, type Deadline } from "./healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing";
-import { waitOffRunnerPaths } from "../movement/moving";
+import { waitOffRunnerPaths, type RunnerGuard } from "../movement/moving";
 import { landAtOrAfter } from "./code-feeding";
 import { feedFromTile, headForSpawn, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
 import { meetSix } from "./one-x-healer";
@@ -66,6 +66,8 @@ export interface RegCode {
    * After a first food at 11.4, that's 17.4 at the earliest (2(21) on wave 10).
    */
   readonly spacedSix?: true;
+  /** Which runners not to block while feeding the first call, none by default. */
+  readonly guard?: RunnerGuard;
   /** A tile to walk through on the way to the dispenser, if the player starts north of it. */
   readonly restockVia?: Tile;
   /**
@@ -259,9 +261,15 @@ function deadlinePassed(h: HealerApi, deadline: Deadline, ticks = 0): boolean {
 }
 
 // feeds like feedWithOneClick, staying out of runners' way until the healer spawns
-function* feed(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
+function* feed(h: HealerApi, healerId: number, foods: number, plan: Deadline | GuardedFeed): ScriptSteps {
+  const { deadline, guard } = typeof plan === "object" ? plan : { deadline: plan, guard: undefined };
   yield* waitOffRunnerPaths(h, () => h.game.healersOut >= healerId || deadlinePassed(h, deadline));
-  yield* feedWithOneClick(h, healerId, foods, { deadline });
+  yield* feedWithOneClick(h, healerId, foods, { deadline, guard });
+}
+
+interface GuardedFeed {
+  readonly deadline: Deadline;
+  readonly guard: RunnerGuard | undefined;
 }
 
 const TWELVE_RP = 27.0;
@@ -274,36 +282,37 @@ const TWELVE_RP = 27.0;
  */
 export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonTracker): ScriptSteps<PoisonFood> {
   const call = yield* h.hearCall();
-  const { nearSpawn, twelveFrom, spawnSide } = code;
+  const { nearSpawn, twelveFrom, spawnSide, guard } = code;
+  const feedFirst = (id: number, foods: number, deadline: Deadline) => feed(h, id, foods, { deadline, guard });
   const toTwelve = () => leaveForFreshSpawn(h, TWELVE, 12.0);
   if (nearSpawn === undefined) {
     yield* meetSix(h, toTwelve);
   } else {
     yield* h.waitUntilTime(7.8);
     yield* h.startWalking(nearSpawn);
-    yield* feed(h, SIX, 1, toTwelve);
+    yield* feedFirst(SIX, 1, toTwelve);
   }
   if (twelveFrom !== undefined) {
     yield* feedFromTile(h, TWELVE, 4, { at: twelveFrom, deadline: () => leaveForFreshSpawn(h, EIGHTEEN, 18.0) });
   }
-  yield* feed(h, TWELVE, 4 - foodsEaten(h, TWELVE), () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
+  yield* feedFirst(TWELVE, 4 - foodsEaten(h, TWELVE), () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
   yield* headForSpawn(h, EIGHTEEN, spawnSide);
-  yield* feed(h, EIGHTEEN, 1, lastFreshSpawnClick(18.0));
+  yield* feedFirst(EIGHTEEN, 1, lastFreshSpawnClick(18.0));
   // don't chase a 6s that's far away; the code adapts instead
   const sixDeadline = () => (wanderedOff(h, SIX) ? -Infinity : leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
   if (code.spacedSix) {
     yield* spaceSecondSixFood(h, sixDeadline, tracker);
   }
-  yield* feed(h, SIX, 2 - foodsEaten(h, SIX), sixDeadline);
+  yield* feedFirst(SIX, 2 - foodsEaten(h, SIX), sixDeadline);
   yield* headForSpawn(h, TWENTY_FOUR, spawnSide);
-  yield* feed(h, TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
+  yield* feedFirst(TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
   // the 18s takes the food that a far 6s skipped before the 12s's rp, keeping what the 12s and 24s still need
   const owed = (id: number, foods: number) => (isLiving(h, id) ? Math.max(foods - foodsEaten(h, id), 0) : 0);
   const left = () => (h.heard === null ? 0 : h.me.count(h.heard)) - owed(TWELVE, 5) - owed(TWENTY_FOUR, 1);
   const spare = () => Math.min(left(), owed(SIX, 2));
-  yield* feed(h, EIGHTEEN, spare(), TWELVE_RP - TICK);
+  yield* feedFirst(EIGHTEEN, spare(), TWELVE_RP - TICK);
   yield* landAtOrAfter(h, TWELVE_RP, TWELVE);
-  yield* feed(h, TWELVE, 5 - foodsEaten(h, TWELVE), 30.0);
+  yield* feedFirst(TWELVE, 5 - foodsEaten(h, TWELVE), 30.0);
   yield* moveRpOffWanderingSix(h);
   return call;
 }

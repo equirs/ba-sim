@@ -1,4 +1,4 @@
-import { healerScript, tile, type HealerApi, type HealerView, type ScriptSteps } from "ba-sim";
+import { healerScript, tile, type HealerApi, type HealerView, type RunnerView, type ScriptSteps } from "ba-sim";
 import { chebyshev, sameTile, eachTick } from "ba-sim/utils/basics";
 import { launcherDistance } from "ba-sim/utils/cannon";
 import {
@@ -58,7 +58,14 @@ const REG_CODE: RegCode = {
   fortyEightToward: tile(40, 45),
   // 2(21), counting from the 6s's first food
   spacedSix: true,
+  guard: { anyReaim: true, ignore: (runner) => !cantBeBumped(runner) },
 };
+
+// Runner 1 has no time to spare on ew or ww. If you bump it, runners 2 and 3 target the trap food before it eats, and
+// the auto multi breaks.
+function cantBeBumped({ id, freeMovements: [first, second] }: RunnerView): boolean {
+  return id === 1 && (first === "east" || first === "west") && second === "west";
+}
 
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* stockFirstCall(h, 0, { alch: true });

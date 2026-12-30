@@ -60,6 +60,11 @@ describe("W5 54s", () => {
     expect(result.waveEndTick).toBe(waveTick(54.0));
   });
 
+  it("saves the last food for the 18s when a red is on its way to the 24s", () => {
+    const { waveEndTick } = play({ ...options, seed: 1798652304355 }, []);
+    expect(waveEndTick).toBe(waveTick(51.0));
+  });
+
   it("fake multis at 36.0 when a runner died by 30.0, and reaches the egg launcher sooner", () => {
     let at43: Tile = tile(0, 0);
     const result = play({ ...options, seed: 2 }, ["s", "s", "s", "s", "s"], (game) => {

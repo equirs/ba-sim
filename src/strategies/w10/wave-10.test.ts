@@ -35,6 +35,15 @@ describe("W10 Reg", () => {
 });
 
 describe("W10 Reg preset", () => {
+  it.each([
+    [203, "ew w w w s s"],
+    [55, "ww s s s s s"],
+  ])("has the healer keep out of runner 1's way on seed %i, so the multi isn't broken", (seed, moves) => {
+    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed };
+    const { deathTicks } = play({ ...team, maxTicks: waveTick(66.0) }, moves.split(" "));
+    expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
+  });
+
   it.each([1, 2, 3, 4, 5, 6])("has the main call its stall's end, or a tick later, on seed %i", (seed) => {
     const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed };
     let late: number | null = null;

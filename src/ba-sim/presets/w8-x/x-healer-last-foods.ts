@@ -5,10 +5,11 @@ import { CANNON_CUBBY, EAST_LAUNCHER } from "../../tiles";
 import { feedUpTo, guessPoison } from "../../utils/healer/healers";
 import { deathTickAfter } from "../../utils/penance/reserves";
 import { foodsEaten, livingHealer } from "../../utils/penance/last-seen";
-import { luredOntoRole } from "../../utils/penance/healer-targets";
+import { luredOnto, luredOntoRole } from "../../utils/penance/healer-targets";
 import { launcherDistance } from "../../utils/cannon/launcher-distance";
 import { rpCalledBy } from "../../utils/calls/rp-lures";
 import { stopWhen } from "../../utils/basics/each-tick";
+import { CodedHealer } from "./x-coded-healer";
 import type { XEightRestocked } from "./x-healer-restock";
 import {
   codedFoods,
@@ -100,23 +101,23 @@ function* feedLastFoods(h: HealerApi, { wandering, safe, restocked, thirtySixLas
     safe,
   );
   const foods = wandering.length > 0 ? 0 : lastCodeFoods(h, coded, thirtySixLast, goal());
-  const codedBy = foodsEaten(h, coded) + foods;
+  const codedHealer = new CodedHealer(h, coded, foods);
   // start on the 54s once it settles, finish the others after
   const comes = () => fiftyFourSettled(h);
   // if an attacker is bringing it to the cannon, you can't reach it until then
   if (!comingToTheCannon(h, coded)) {
-    yield* stopWhen(comes, feedUpTo(h, coded, foods));
+    yield* stopWhen(comes, codedHealer.feed());
   }
   for (const [id, by] of tags) {
     yield* feedUpTo(h, id, by - foodsEaten(h, id), { deadline: safe ? SAFE_TAG_BY : TAG_BY });
   }
   const food = guessPoison(h, restocked.call);
-  yield* spamFiftyFour(h, { coded, codedBy, goal: goal(), food });
+  yield* spamFiftyFour(h, { coded: codedHealer, goal: goal(), food });
   for (const id of wandering) {
     yield* feedUpTo(h, id, codedFoods(h, id, MOST_LATE_FOODS, LATE_END), { food });
   }
   if (wandering.length === 0) {
-    yield* feedUpTo(h, coded, codedBy - foodsEaten(h, coded), { food });
+    yield* codedHealer.feed(food);
   }
   for (const [id, by] of tags) {
     yield* feedUpTo(h, id, by - foodsEaten(h, id), { food });
@@ -177,29 +178,33 @@ function broughtByAttacker(h: HealerApi, healer: HealerView): boolean {
   return rpCalledBy(h, "attacker") && luredOntoRole(h, healer, "attacker");
 }
 
+const BESIDE_LAUNCHER = 1;
+
+// An attacker stands at the launcher with it. Don't chase one that they drag along while cleaning up.
+function heldAtLauncher(h: HealerApi, healer: HealerView): boolean {
+  const held = h.game
+    .players("attacker")
+    .some(({ position }) => chebyshev(position, EAST_LAUNCHER) <= BESIDE_LAUNCHER && luredOnto(h, healer, position));
+  return held && rpCalledBy(h, "attacker") && sameTile(healer.position, healer.nextPosition);
+}
+
 interface Spam {
-  readonly coded: number;
-  readonly codedBy: number;
+  readonly coded: CodedHealer;
   readonly goal: number;
   readonly food: () => PoisonFood;
 }
 
-// Spam the 54s once it settles. If an attacker brings the other healer in reach, feed that one first.
-function* spamFiftyFour(h: HealerApi, { coded, codedBy, goal, food }: Spam): ScriptSteps {
+// Spam the 54s once it settles. If an attacker holds the other healer in reach, feed that one first.
+function* spamFiftyFour(h: HealerApi, { coded, goal, food }: Spam): ScriptSteps {
   yield* feedRpsUntilSettled(h, goal, food);
   const call = yield* h.hearCall();
   const spamBy = foodsEaten(h, FIFTY_FOUR) + codedFoods(h, FIFTY_FOUR, h.me.count(call), goal);
   const codedComes = () => {
-    const healer = livingHealer(h, coded);
-    return (
-      healer !== undefined &&
-      foodsEaten(h, coded) < codedBy &&
-      broughtByAttacker(h, healer) &&
-      chebyshev(healer.position, h.me.position) <= RP_REACH
-    );
+    const healer = coded.owed;
+    return healer !== undefined && heldAtLauncher(h, healer) && chebyshev(healer.position, h.me.position) <= RP_REACH;
   };
   while (yield* stopWhen(codedComes, feedUpTo(h, FIFTY_FOUR, spamBy - foodsEaten(h, FIFTY_FOUR)))) {
-    yield* feedUpTo(h, coded, codedBy - foodsEaten(h, coded), { food });
+    yield* coded.feed(food);
   }
 }
 

@@ -89,12 +89,22 @@ export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean
     return false;
   }
   const savedForDead = p.game.healersOut >= plan.savedFor && livingHealer(p, plan.savedFor) === undefined;
-  if (savedForDead || (loaded > plan.saved && plan.spareAt.includes(target.id))) {
+  const mySpare = loaded - plan.saved > shootersAhead(p, launcher);
+  if (savedForDead || (mySpare && plan.spareAt.includes(target.id))) {
     return true;
   }
   // Fire a saved red on its cue, and only if it hits or splashes the healer it's saved for. Otherwise, that healer ends
   // up a food short.
   return plan.cue() && reachesOnLanding(p, launcher, target, plan.savedFor);
+}
+
+// How many teammates at the launcher take a spare red before the player. Shooters go in team order, so two of them don't
+// fire the same spare on one tick.
+function shootersAhead(p: PlayerApi, launcher: Tile): number {
+  return ROLES.flatMap((role) => p.game.players(role)).filter(
+    ({ slot, position, seenOn }) =>
+      slot < p.me.slot && seenOn === p.game.tick && chebyshev(position, launcher) <= BESIDE_LAUNCHER,
+  ).length;
 }
 
 // whether a red fired at the target now hits the healer with the spawn order, or lands within splash of it

@@ -4,6 +4,7 @@ import { chebyshev, sameTile } from "../../core/tile";
 import { foodsEaten, hasDied, isLiving, livingHealer, lookWhereLastSeen } from "../penance/last-seen";
 import {
   blocksRunnerOnArrival,
+  guardedRunners,
   penanceStep,
   stepAsideFromRunners,
   wouldBlockRunner,
@@ -167,7 +168,8 @@ export function feedUpTo(
 
 /**
  * Feeds like {@link feedUpTo}, but only clicks again once the last click is done. The path leads to where the healer
- * was when clicked, so a timed click stays on that side of a healer that walks past.
+ * was when clicked, so a timed click stays on that side of a healer that walks past. While a runner that `guard` covers
+ * is alive, this feeds like {@link feedAroundRunners} instead.
  *
  * @category Feeding
  */
@@ -175,10 +177,14 @@ export function feedWithOneClick(
   h: HealerApi,
   healerId: number,
   foods: number,
-  options: FeedOptions = {},
+  options: FeedOptions & { readonly guard?: RunnerGuard | undefined } = {},
 ): ScriptSteps<number> {
+  const { guard } = options;
   let clicked = false;
   return feedWhile(h, healerId, { ...options, foods }, (feed) => {
+    if (guard !== undefined && guardedRunners(h, guard).length > 0) {
+      return feedStepAroundRunners(h, healerId, feed, guard);
+    }
     const click = !clicked || h.me.idle;
     clicked = true;
     return click ? h.send(feed) : h.wait();

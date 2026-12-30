@@ -206,6 +206,16 @@ describe("W8 X", () => {
     expect(waveEndTick).toBe(waveTick(72.0));
   });
 
+  it("spams the 54s instead of chasing a 30s that the 2a drags off the launcher", () => {
+    const team = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
+    const seed = 1798648840488;
+    const { waveEndTick } = play(
+      { ...team, seed, attackersPotted: true, maxTicks: waveTick(90.0) },
+      "ss sw s s s s e".split(" "),
+    );
+    expect(waveEndTick).toBeLessThanOrEqual(waveTick(72.0));
+  });
+
   it.each([
     ["w w, s, w", 1163, 67.8],
     ["w w, w, e with one food fewer for the second call", 1000, 69.6],
