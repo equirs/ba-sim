@@ -40,7 +40,7 @@ import { walkingSeats } from "./player/lobby-walk";
 import type { Seat } from "./player/scroll-order";
 import type { StallName } from "./wave/stalls";
 import { Trap } from "./wave/trap";
-import { landPlayerHits } from "./health/land-hits";
+import { holdPoison, landPlayerHits } from "./health/land-hits";
 import { REGEN_INTERVAL } from "./health/player-health";
 import { healerCounts, runnerCounts } from "./waves";
 import type { GameOptions } from "./game-options";
@@ -305,11 +305,10 @@ export class Game {
       if (seat === scroller) {
         this.runWaveEvents(turns.slice(0, i));
       }
-      if (!seat.scroller) {
-        runTeammateQueue(this, seat.player);
-      }
+      runTeammateQueue(this, seat);
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
+    holdPoison(this);
     this.participants.forEach(({ player }) => player.appearance.endTick(player, this.ticks));
     if (this.waveEndTick === this.ticks) {
       this.walkingAtWaveEnd = walkingSeats(this.participants);

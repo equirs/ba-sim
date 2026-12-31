@@ -27,13 +27,23 @@ export class PlayerPoison {
     this.sprayedOn = tick;
   }
 
+  /** Holds a hit due on the next tick until the one after, along with the hits that follow it. */
+  hold(tick: number): void {
+    if (this.nextHitOn === tick + 1) {
+      this.nextHitOn++;
+    }
+  }
+
   cure(): void {
     this.severity = 0;
   }
 
-  /** Returns the damage of the poison hit due on the tick, if any, and counts the hit. */
+  /**
+   * Returns the damage of the poison hit due by the tick, if any, and counts the hit. One that lands late, since the
+   * player was busy, doesn't delay the next.
+   */
   hitOn(tick: number): number | null {
-    if (!this.active || tick !== this.nextHitOn) {
+    if (!this.active || tick < this.nextHitOn) {
       return null;
     }
     const damage = Math.ceil(this.severity / 5);

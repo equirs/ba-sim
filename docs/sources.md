@@ -215,8 +215,16 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/health/land-hits.ts
 
-- `landPlayerHits`: that poison breaks interfaces as it lands is assumed. The OSRS Docs list poison as a timer that waits
-  for the player's interface to close, which isn't modeled.
+- `holdPoison`: 4 of 4 hits that came due with a chat box open landed the tick after it closed, whether a call change,
+  Space, a walk or a ladder closed it. The next hit was 30 ticks after that. 111 hits with no box open came on time
+  (RuneLite logs, 2026-11-29 to 2026-12-30). The [OSRS Docs](https://osrs-docs.com/docs/mechanics/timers/) list poison
+  as a normal timer, which waits the same way.
+- `holdPoison`: 12 hits due during a cannon shot and 1 during a trap repair landed 1 to 8 ticks late, once the player was
+  free (same logs).
+- `landPlayerHits`: hits wait for a stall, repair or cannon shot to end, since the player's queue doesn't run until then
+  ([OSRS Docs](https://osrs-docs.com/docs/mechanics/queues/)). In logged shrinks, hits dealt meanwhile landed on the tick
+  the shrink ended (RuneLite logs, 2026-12-23 to 2026-12-29).
+- `landPlayerHits`: that poison breaks an interface opened on the tick it lands is assumed.
 
 ### src/sim/health/hurt-player.ts
 
@@ -245,6 +253,8 @@ Times are seconds into the wave unless they say ticks.
   for five
 - `FIRST_HIT_DELAY`: logs put the first hit 31 ticks after the spray
 - `poison`: A poison already running keeps its hit timer (logs).
+- `hitOn`: a hit whose landing tick started a cannon shot landed as the shot ended, and the next one 26 ticks later (3 of
+  3 in logs). After one held from an earlier tick, the next took the usual 30 (3 of 3).
 
 ### src/sim/items/bank-pin.ts
 
@@ -361,7 +371,8 @@ Times are seconds into the wave unless they say ticks.
   stepped off. The fifth stood beside a wall and stepped off a tick later.
 - `fight`: a blocked side keeps them there that tick (logs: 22 of 22 moved with all four sides open, 10 of 12 with one
   blocked, 3 of 6 with two)
-- `approach`: a fighter diagonal to its target steps east or west, or stays put if that tile is blocked (player report).
+- `approach`: a fighter diagonal to its target steps east or west, or stays put if that tile is blocked (player
+  report, RuneLite logs, 2026-12-30).
   Logs fit: 115 stepped that way and 51 stayed, all with the tile blocked by a wall or a player. None stepped north or
   south.
 
@@ -539,8 +550,9 @@ Times are seconds into the wave unless they say ticks.
   2026-12-23). That makes them strong.
 - `openShrinkBox`: opened 3 ticks after the drink took effect and stayed until a click or Space. One left open from +9 to
   +19 of a wave held the first spawns until the tick it closed (RuneLite logs, 2026-12-29).
-- Not modeled: three healers and runners that died to poison closed the main's interface a tick after the last splat, and
-  one did on the same tick (RuneLite logs, 2026-12-23). The sim always uses the same tick.
+- `queueBreak`: penance that died to a poison tick closed the main's interface on the tick of the last splat 5 of 5
+  times, 2 of them with a note read on that tick. After a killing hit from a food or egg, it closed a tick later 3 of 3
+  times, as `deathTick` expects (RuneLite logs, 2026-12-23 and 2026-12-30).
 
 ### src/sim/wave/stalls.test.ts
 

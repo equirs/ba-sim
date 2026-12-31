@@ -1,4 +1,4 @@
-import type { Game } from "../game";
+import type { Game, Participant } from "../game";
 import { shownNuffsInterface } from "../items/nuffs-certificate";
 import type { ScrollerInterfaces } from "../wave/scroller-interfaces";
 import type { Player } from "./player";
@@ -20,6 +20,11 @@ export function interfaceHoldsAction(game: Game, player: Player): boolean {
   );
 }
 
+/** Returns whether an activity (e.g. a stall or a repair) keeps the player's queue from running on the tick. */
+export function queueHeld(game: Game, { activity }: Player): boolean {
+  return activity !== null && activity.finishesOn > game.ticks;
+}
+
 /** Queues a break of every player's interface, as a penance death, a shot or a hopper load does. */
 export function breakInterfaces(game: Game): void {
   game.schedule.interfaces.queueBreak(game.ticks);
@@ -33,10 +38,10 @@ export function replaceMainModals(game: Game): void {
   }
 }
 
-/** Runs a teammate's queue at the start of their turn, unless they're busy. Unlike the scroller's, it holds nothing. */
-export function runTeammateQueue(game: Game, player: Player): void {
-  const { activity, interfaces } = player;
-  if (activity !== null && activity.finishesOn > game.ticks) {
+/** Runs a teammate's queue at the start of their turn, unless they're busy. The wave's schedule runs the scroller's. */
+export function runTeammateQueue(game: Game, { player, scroller }: Participant): void {
+  const { interfaces } = player;
+  if (scroller || queueHeld(game, player)) {
     return;
   }
   const { open } = interfaces;

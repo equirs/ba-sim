@@ -67,14 +67,17 @@ export class PlayerHealth {
     return healed;
   }
 
-  /** Lands the tick's hits and poison, then heals by regen. Each splat caps at the hitpoints left. Returns those landed. */
-  land(tick: number): PendingPlayerHit[] {
+  /**
+   * Lands the hits and poison due unless they're held, then heals by regen. Each splat caps at the hitpoints left.
+   * Returns those landed.
+   */
+  land(tick: number, held = false): PendingPlayerHit[] {
     if (this.dead) {
       return [];
     }
-    const due = this.pending.filter(({ landsOn }) => landsOn === tick);
-    this.pending = this.pending.filter(({ landsOn }) => landsOn > tick);
-    const poison = this.poison.hitOn(tick);
+    const due = held ? [] : this.pending.filter(({ landsOn }) => landsOn <= tick);
+    this.pending = this.pending.filter((hit) => !due.includes(hit));
+    const poison = held ? null : this.poison.hitOn(tick);
     if (poison !== null) {
       due.push({ amount: poison, landsOn: tick, style: "poison" });
     }
