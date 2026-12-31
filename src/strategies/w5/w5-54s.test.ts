@@ -1,202 +1,210 @@
 import { describe, expect, it } from "vitest";
-import type { Game } from "../../sim/game";
-import { waveTick } from "../../sim/wave/schedule";
+import { HENKE_MAINSTACK, NORTH_OF_TRAP, SHIR_MAINSTACK } from "../../ba-sim/tiles";
 import { presetWave } from "../../scripting/preset";
-import { playFixed } from "../../scripting/run/play-fixed";
-import { play } from "../../scripting/run/sweep";
-import { HENKE_MAINSTACK, SHIR_MAINSTACK } from "../../ba-sim/tiles";
+import { playFixed, type FixedWave } from "../../scripting/run/play-fixed";
+import type { SweepResult } from "../../scripting/run/sweep";
+import type { Game } from "../../sim/game";
 import { sameTile, tile, type Tile } from "../../sim/tile";
+import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
-describe("W5 54s", () => {
-  const options = { ...presetWave(preset("54s", 5)), depth: 1, maxTicks: 220, attackersPotted: true };
+const TEAM = presetWave(preset("54s", 5));
+const FAKE_MULTI = "fake multi, then the egg launcher";
+const BLOCKED = "blocked the second runner's west crash";
+const labels = (result: SweepResult) => result.notes.map((note) => note.label);
 
-  it("specs the 36s fighter from 1 south of its spawn, and the 2a leaves right after its 36s ranger spec", () => {
-    const at: Record<string, Tile> = {};
-    play({ ...options, seed: 2 }, [], (game) => {
-      for (const { seat, player } of game.participants) {
-        if (game.ticks === waveTick(36.0) && seat === "main attacker") {
-          at.main = { ...player.position };
-        }
-        if (game.ticks === waveTick(37.8) && seat === "2nd attacker") {
-          at.secondAttacker = { ...player.position };
-        }
-      }
+describe("W5 54s attackers", () => {
+  it("spec the 36s fighter from 1 south of its spawn, and the 2a leaves right after its 36s ranger spec", () => {
+    let main: Tile | undefined;
+    let second: Tile | undefined;
+    playFixed(TEAM, { until: 37.8 }, (game, scripted) => {
+      main = game.ticks === waveTick(36.0) ? scripted.playerOf("main attacker")!.position : main;
+      second = scripted.playerOf("2nd attacker")!.position;
     });
-    expect(sameTile(at.main!, tile(24, 46))).toBe(true);
-    // on its way east, where waiting for the last fighter to die kept it at (16,45)
-    expect(at.secondAttacker!.x).toBeGreaterThan(19);
+    expect(main).toEqual({ x: 24, y: 46 });
+    // on the way east, since the 2a stays at (16,45) while it fights
+    expect(second!.x).toBeGreaterThan(19);
   });
+});
 
-  it("has the healer type the end after a 51p that misses 51.0, which the main holds the check to", () => {
-    const typed: string[] = [];
-    const result = play({ ...options, seed: 7 }, [], (game) => {
-      for (const { tick, from, channel, text } of game.messages) {
-        const seat = game.participants.find(({ player }) => player === from)?.seat;
-        if (tick === game.ticks && channel === "friends" && seat === "healer") {
-          typed.push(text);
-        }
-      }
+describe("W5 54s fake multi", () => {
+  it("starts at 36.0 when a runner died by 30.0, and gets the defender to the egg launcher sooner", () => {
+    let at43: Tile | undefined;
+    const result = playFixed(TEAM, {}, (game) => {
+      at43 = game.ticks === waveTick(43.2) ? game.defender.position : at43;
     });
-    expect(typed).toContain("54");
-    expect(result.waveEndTick).toBe(waveTick(54.0));
+    expect(labels(result)).toContain(FAKE_MULTI);
+    expect(at43).toEqual({ x: 40, y: 33 });
+    expect(result.allDeadTick).toBe(waveTick(49.8));
   });
 
-  it("saves the last food for the 18s when a red is on its way to the 24s", () => {
-    const fixed = { runners: "e", healers: { 3: "d (34,-8) 2 h 4 h 5 h (20,99)" } };
-    const { waveEndTick } = playFixed(preset("54s", 5), fixed);
-    expect(waveEndTick).toBe(waveTick(51.0));
+  it("works with runners still on their way to the food at 36.0", () => {
+    const result = playFixed(TEAM, { runners: "s w w w s" });
+    expect(labels(result)).toContain(FAKE_MULTI);
+    expect(result.allDeadTick).toBe(waveTick(49.8));
   });
 
-  it("gives the 36s its last food when the 24s will die right at 51.0", () => {
-    const fixed = { runners: "w", healers: { 3: "d (72,97) 33.6(48,16)" } };
-    const { waveEndTick } = playFixed(preset("54s", 5), fixed);
-    expect(waveEndTick).toBe(waveTick(51.0));
-  });
-
-  it("fake multis at 36.0 when a runner died by 30.0, and reaches the egg launcher sooner", () => {
-    let at43: Tile = tile(0, 0);
-    const result = play({ ...options, seed: 2 }, ["s", "s", "s", "s", "s"], (game) => {
-      if (game.ticks === waveTick(43.2)) {
-        at43 = game.defender.position;
-      }
-    });
-    expect(result.notes.map((note) => note.label)).toContain("fake multi, then the egg launcher");
-    expect(sameTile(at43, tile(40, 33))).toBe(true);
-    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
-  });
-
+  // the runners die at 69.0 and 72.6 with a fake multi
   it.each([
-    { name: "the fourth runner moved east", movements: ["ss", "s", "s", "e", "s"] },
-    { name: "the third runner is still bound for the mainstack", movements: ["sw", "e", "s", "s", "s"] },
-  ])("multikills instead of a fake multi when $name", ({ movements }) => {
-    const result = play({ ...options, seed: 1 }, movements);
-    expect(result.notes.map((note) => note.label)).not.toContain("fake multi, then the egg launcher");
-    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+    { name: "the fourth runner moved east", runners: "s s s e s", end: 45.0 },
+    { name: "the third runner is still bound for the mainstack", runners: "sw e sse", end: 51.0 },
+  ])("is skipped when $name", ({ runners, end }) => {
+    const result = playFixed(TEAM, { runners });
+    expect(labels(result)).not.toContain(FAKE_MULTI);
+    expect(result.allDeadTick).toBe(waveTick(end));
   });
 
-  it("fake multis with two runners off the food at 36.0", () => {
-    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "w", "s"]);
-    expect(result.notes.map((note) => note.label)).toContain("fake multi, then the egg launcher");
-    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+  // 121.2 with a fake multi
+  it("is skipped on a west start when the last runner went west", () => {
+    const west = presetWave(preset("54s", 5), { params: { defender: { westStart: true } } });
+    const result = playFixed(west, { runners: "s s s s w" });
+    expect(labels(result)).not.toContain(FAKE_MULTI);
+    expect(result.allDeadTick).toBe(waveTick(51.0));
   });
+});
 
+describe("W5 54s defender", () => {
+  // 65.4 with a multikill at 48.0
   it("holds the multikill until 54.0 for a last runner that spawns late and goes west", () => {
-    const result = play({ ...options, seed: 1 }, ["sw", "ws", "s", "s", "w"]);
-    expect(result.notes.map((note) => note.label)).toContain("multikilled at 54.0 for a runner that came late");
+    const result = playFixed(TEAM, { runners: "sw ws s s w" });
+    expect(labels(result)).toContain("multikilled at 54.0 for a runner that came late");
     expect(result.allDeadTick).toBe(waveTick(57.0));
     // no "51p" while the multikill waits, so no max cape moves the check to 57.0
     expect(result.waveEndTick).toBe(waveTick(60.0));
   });
 
   it("drops a Henke mainstack for a first runner that goes west and south", () => {
-    let mainstack = 0;
+    let henke = 0;
     let shir = 0;
-    play({ ...options, seed: 1 }, ["ws", "s", "s", "s", "s"], (game) => {
-      if (game.ticks === waveTick(18.0)) {
-        mainstack = game.ground.at(HENKE_MAINSTACK).length;
-        shir = game.ground.at(SHIR_MAINSTACK).length;
-      }
+    playFixed(TEAM, { runners: "ws", until: 18.0 }, (game) => {
+      henke = game.ground.at(HENKE_MAINSTACK).length;
+      shir = game.ground.at(SHIR_MAINSTACK).length;
     });
-    expect(mainstack).toBeGreaterThan(0);
+    expect(henke).toBeGreaterThan(0);
     expect(shir).toBe(0);
   });
 
+  // it stops on (38,36) without the block, which rules out a fake multi
   it("blocks a second runner's west crash so it stops short of the cannon and joins the fake multi", () => {
-    let at30: Tile = tile(0, 0);
-    const result = play({ ...options, seed: 1 }, ["ss", "sw", "s", "s", "s"], (game) => {
-      if (game.ticks === waveTick(30.0)) {
-        at30 = game.runners.byId(2)!.position;
-      }
+    let at30: Tile | undefined;
+    const result = playFixed(TEAM, { runners: "ss sw" }, (game) => {
+      at30 = game.ticks === waveTick(30.0) ? game.runners.byId(2)?.position : at30;
     });
-    const labels = result.notes.map((note) => note.label);
-    expect(labels).toContain("blocked the second runner's west crash");
-    expect(labels).toContain("fake multi, then the egg launcher");
-    expect(sameTile(at30, tile(39, 36))).toBe(true);
-    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
+    expect(labels(result)).toContain(BLOCKED);
+    expect(labels(result)).toContain(FAKE_MULTI);
+    expect(at30).toEqual({ x: 39, y: 36 });
+    expect(result.waveEndTick).toBe(waveTick(51.0));
   });
 
-  it.each(["ss", "se"])("walks on when the second runner's crash roll is %s", (second) => {
-    const result = play({ ...options, seed: 1 }, ["ss", second, "s", "s", "s"]);
-    expect(result.notes.map((note) => note.label)).not.toContain("blocked the second runner's west crash");
-  });
-
-  it("holds the healer on the defender's trap food tile until the defender steps off, so runners can't phase through", () => {
-    // seed 21: the defender stands on the trap food with runners left until 48.6. Sweeps never leave the healer there,
-    // so this puts it there, as a feed on a healer standing on the trap did
-    let phasedOnTheTrap = false;
-    let healerLeftOn = 0;
-    const result = play({ ...options, seed: 21 }, [], (game) => {
-      const healer = game.participants.find(({ role }) => role === "healer")!.player;
-      if (game.ticks === waveTick(46.2)) {
-        healer.position = tile(45, 35);
-      }
-      phasedOnTheTrap ||= sameTile(game.defender.position, tile(45, 35)) && game.defender.phased;
-      if (healerLeftOn === 0 && game.ticks > waveTick(46.2) && !sameTile(healer.position, tile(45, 35))) {
-        healerLeftOn = game.ticks;
-      }
+  it.each(["ss", "se"])("walks on to the trap food when the second runner's crash roll is %s", (second) => {
+    let at28: Tile | undefined;
+    const result = playFixed(TEAM, { runners: `ss ${second}`, until: 28.8 }, (game) => {
+      at28 = game.defender.position;
     });
-    expect(phasedOnTheTrap).toBe(false);
-    expect(healerLeftOn).toBeGreaterThan(waveTick(48.6));
-    expect(result.waveEndTick).toBe(waveTick(54.0));
-  });
-
-  it("feeds the 24s at 30.0 when it chases a defender who stopped to block", () => {
-    const result = play({ ...options, seed: 2 }, ["ss", "sw", "s", "s", "s"]);
-    expect(result.notes.map((note) => note.label)).not.toContain(
-      "missed the 30.0 food, so the 24s took a second call food",
-    );
-    expect(result.waveEndTick).toBe(waveTick(54.0));
-  });
-
-  // sweeps never miss the 30.0 food, so this moves the 24s out of reach just before it lands
-  function missThirtyFood(tiles: number): (game: Game) => void {
-    return (game) => {
-      if (game.ticks === waveTick(29.4)) {
-        const healer = game.healers.list.find(({ id }) => id === 4)!;
-        healer.position = tile(healer.position.x - tiles, healer.position.y);
-      }
-    };
-  }
-
-  it("gives the 24s a second call food after missing the 30.0 and 30.6 foods, which the reds still bring in by 54.0", () => {
-    const first = { ...options, seed: 2, pidOrder: "scroller-first" } as const;
-    const result = play(first, ["s", "s", "s", "s", "s"], missThirtyFood(5));
-    expect(result.notes.map((note) => note.label)).toContain(
-      "missed the 30.0 food, so the 24s took a second call food",
-    );
-    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
-  });
-
-  it.each(["scroller-first", "scroller-last"] as const)("lands a missed 30.0 food at 30.6, %s", (pidOrder) => {
-    const result = play({ ...options, seed: 1, pidOrder }, ["s", "s", "s", "s", "s"], missThirtyFood(3));
-    expect(result.notes.map((note) => note.label)).toContain("landed the 24s's last first call food at 30.6");
-    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
-  });
-
-  it("uses a code's food on the live call, whichever it is", () => {
-    for (let seed = 1; seed <= 6; seed++) {
-      const result = play({ ...options, seed }, ["s", "s", "s", "s", "s"]);
-      expect(result.failures).toEqual([]);
-      expect(result.healerDeathTicks.every((tick) => tick !== null)).toBe(true);
-    }
-  });
-});
-
-describe("W5 54s west start", () => {
-  const west = presetWave(preset("54s", 5), { params: { defender: { westStart: true } } });
-  const options = { ...west, depth: 1, maxTicks: 220, attackersPotted: true };
-  const FAKE_MULTI = "fake multi, then the egg launcher";
-
-  it("multikills instead of a fake multi when the last runner went west", () => {
-    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "s", "w"]);
-    expect(result.notes.map((note) => note.label)).not.toContain(FAKE_MULTI);
-    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+    expect(labels(result)).not.toContain(BLOCKED);
+    expect(at28).toEqual(NORTH_OF_TRAP);
   });
 
   // the west start leaves 4 foods on the trap, 2 short for the 3 runners left after an east fourth runner
   it("drops the missing trap food as it steps off for the multikill", () => {
-    const { allDeadTick } = playFixed(west, { runners: "s s w e" });
-    expect(allDeadTick).toBe(waveTick(45.0));
+    const west = presetWave(preset("54s", 5), { params: { defender: { westStart: true } } });
+    expect(playFixed(west, { runners: "s s w e" }).allDeadTick).toBe(waveTick(45.0));
+  });
+});
+
+describe("W5 54s healer", () => {
+  /** Returns the ticks the 24s's foods landed on, with the wave's result. */
+  function feedTwentyFour(team: typeof TEAM, fixed: FixedWave, change: (game: Game) => void = () => {}) {
+    const landed: number[] = [];
+    const result = playFixed(team, fixed, (game) => {
+      change(game);
+      const eaten = game.healers.list.find(({ id }) => id === 4)?.foodsEaten ?? 0;
+      if (eaten > landed.length) {
+        landed.push(game.ticks);
+      }
+    });
+    return { landed, result };
+  }
+
+  // the healer never misses the 30.0 food by itself, so this moves the 24s out of reach just before it lands
+  const missThirtyFood = (tiles: number) => (game: Game) => {
+    if (game.ticks === waveTick(29.4)) {
+      const healer = game.healers.list.find(({ id }) => id === 4)!;
+      healer.position = tile(healer.position.x - tiles, healer.position.y);
+    }
+  };
+
+  it("feeds the 24s at 30.0 when it chases a defender who stopped to block", () => {
+    const { landed } = feedTwentyFour(TEAM, { runners: "ss sw", until: 36.0 });
+    expect(landed[2]).toBe(waveTick(30.0));
+  });
+
+  it.each(["scroller-first", "scroller-last"] as const)("lands a missed 30.0 food at 30.6, %s", (pidOrder) => {
+    const team = { ...TEAM, pidOrder };
+    const { landed, result } = feedTwentyFour(team, { until: 36.0 }, missThirtyFood(3));
+    expect(labels(result)).toContain("landed the 24s's last first call food at 30.6");
+    expect(landed).toHaveLength(3);
+    expect(landed[2]).toBe(waveTick(30.6));
+  });
+
+  it("gives the 24s a second call food after missing the 30.0 and 30.6 foods, which still makes 51.0", () => {
+    const { landed, result } = feedTwentyFour(TEAM, {}, missThirtyFood(5));
+    expect(labels(result)).toContain("missed the 30.0 food, so the 24s took a second call food");
+    expect(landed[2]).toBe(waveTick(36.0));
+    expect(result.waveEndTick).toBe(waveTick(51.0));
+  });
+
+  it("saves the last food for the 18s when a red is on its way to the 24s", () => {
+    const fixed = { runners: "e", healers: { 3: "d (34,-8) 2 h 4 h 5 h (20,99)" } };
+    expect(playFixed(TEAM, fixed).waveEndTick).toBe(waveTick(51.0));
+  });
+
+  it("gives the 36s its last food when the 24s will die right at 51.0", () => {
+    const fixed = { runners: "w", healers: { 3: "d (72,97) 33.6(48,16)" } };
+    expect(playFixed(TEAM, fixed).waveEndTick).toBe(waveTick(51.0));
+  });
+
+  it("types the end after a 51p that misses 51.0, which the main holds the check to", () => {
+    const typed: string[] = [];
+    const fixed = { runners: "s s w", healers: { 4: "d 3 (98,10)" } };
+    const result = playFixed(TEAM, fixed, (game, scripted) => {
+      const seats = [scripted.playerOf("healer"), scripted.playerOf("defender")];
+      const sent = game.messages.filter(
+        ({ tick, from }) => tick === game.ticks && seats.some((player) => player === from),
+      );
+      typed.push(...sent.map(({ text }) => text));
+    });
+    expect(typed).toContain("51p");
+    expect(typed).toContain("54");
+    expect(result.waveEndTick).toBe(waveTick(54.0));
+  });
+
+  // stepping off the tile lets the runners through, and the wave ends at 90.0
+  it("stays on the defender's trap food tile until the defender steps off", () => {
+    let phased = false;
+    let defenderLeftOn: number | null = null;
+    let healerLeftOn: number | null = null;
+    const result = playFixed(TEAM, { runners: "s s s e w" }, (game, scripted) => {
+      const healer = scripted.playerOf("healer")!;
+      const { defender } = game;
+      if (game.ticks < waveTick(46.2)) {
+        return;
+      }
+      if (game.ticks === waveTick(46.2)) {
+        // the healer never ends up there by itself
+        healer.position = NORTH_OF_TRAP;
+      }
+      phased ||= sameTile(defender.position, NORTH_OF_TRAP) && defender.phased;
+      defenderLeftOn ??= sameTile(defender.position, NORTH_OF_TRAP) ? null : game.ticks;
+      healerLeftOn ??= sameTile(healer.position, NORTH_OF_TRAP) ? null : game.ticks;
+    });
+    expect(phased).toBe(false);
+    expect(defenderLeftOn).toBe(waveTick(48.6));
+    expect(healerLeftOn).toBe(waveTick(49.2));
+    expect(result.waveEndTick).toBe(waveTick(54.0));
+  });
+
+  it.each(["t m", "m w", "w t"])("uses a code's food on the live call on %s", (h) => {
+    expect(playFixed(TEAM, { calls: { h } }).healersDeadTick).toBeLessThanOrEqual(waveTick(51.0));
   });
 });

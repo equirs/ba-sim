@@ -1,94 +1,77 @@
 import { describe, expect, it } from "vitest";
-import type { Game } from "../../sim/game";
-import type { PoisonFood } from "../../sim/items/items";
 import { presetWave } from "../../scripting/preset";
-import { playFixed } from "../../scripting/run/play-fixed";
-import { play } from "../../scripting/run/sweep";
-import { sameTile, tile } from "../../sim/tile";
+import { playFixed, type FixedWave } from "../../scripting/run/play-fixed";
+import type { Seat } from "../../sim/player/scroll-order";
+import { sameTile, tile, type Tile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
-const [WORMS, TOFU, MEAT] = ["poisoned-worms", "poisoned-tofu", "poisoned-meat"] as const;
+const TEAM = presetWave(preset("Yolo", 5));
+// the healer stocks worms and tofu, so tofu as the second call is a good yolo
+const GOOD = { calls: { h: "w t" } };
+const BAD = { calls: { h: "w m" } };
 
-describe("W5 Yolo", () => {
-  const options = { ...presetWave(preset("Yolo", 5)), depth: 1, maxTicks: 260, attackersPotted: true };
-  // the seeds, movements and calls these tests play
-  const good = { ...options, seed: 1797894745784, forcedCalls: { healer: [WORMS, TOFU] } };
-  const bad = { ...options, seed: 1797889974106, forcedCalls: { healer: [WORMS, MEAT] } };
-  const GOOD_MOVES = ["ss", "s", "e", "s", "e"];
-  const BAD_MOVES = ["sw", "s", "s", "ws", "s"];
+/** Returns the seat's tile at the time. */
+function tileAt(time: number, seat: Seat, fixed: FixedWave): Tile {
+  let at: Tile | undefined;
+  playFixed(TEAM, { ...fixed, until: time }, (_, scripted) => {
+    at = scripted.playerOf(seat)!.position;
+  });
+  return at!;
+}
 
-  // the friends chat texts typed by the seat
-  function typedBy(seat: string, run: (onTick: (game: Game) => void) => unknown): string[] {
-    const typed: string[] = [];
-    run((game) => {
-      for (const { tick, from, channel, text } of game.messages) {
-        const sender = game.participants.find(({ player }) => player === from)?.seat;
-        if (tick === game.ticks && channel === "friends" && sender === seat) {
-          typed.push(text.toLowerCase());
-        }
-      }
-    });
-    return typed;
-  }
-
-  it.each<{ call: PoisonFood; stock: Partial<Record<PoisonFood, number>> }>([
-    { call: WORMS, stock: { [WORMS]: 15, [TOFU]: 10 } },
-    { call: MEAT, stock: { [MEAT]: 15, [TOFU]: 10 } },
-    { call: TOFU, stock: { [TOFU]: 15, [WORMS]: 10 } },
-  ])("stocks 15 $call and 10 of one other food", ({ call, stock }) => {
-    const carried: Partial<Record<PoisonFood, number>> = {};
-    play({ ...options, seed: 1, forcedCalls: { healer: [call] } }, [], (game) => {
-      if (game.ticks === waveTick(7.2)) {
-        const healer = game.participants.find(({ role }) => role === "healer")!.player;
-        for (const food of [WORMS, TOFU, MEAT]) {
-          const count = healer.inventory.count(food);
-          if (count > 0) {
-            carried[food] = count;
-          }
-        }
-      }
+describe("W5 Yolo healer", () => {
+  it.each([
+    { h: "w", name: "worms and 10 tofu", stock: { "poisoned-worms": 15, "poisoned-tofu": 10, "poisoned-meat": 0 } },
+    { h: "m", name: "meat and 10 tofu", stock: { "poisoned-worms": 0, "poisoned-tofu": 10, "poisoned-meat": 15 } },
+    { h: "t", name: "tofu and 10 worms", stock: { "poisoned-worms": 10, "poisoned-tofu": 15, "poisoned-meat": 0 } },
+  ] as const)("stocks 15 $name when the first call is $h", ({ h, stock }) => {
+    let carried = {};
+    playFixed(TEAM, { calls: { h }, until: 7.2 }, (_, scripted) => {
+      const { inventory } = scripted.playerOf("healer")!;
+      carried = Object.fromEntries((Object.keys(stock) as (keyof typeof stock)[]).map((f) => [f, inventory.count(f)]));
     });
     expect(carried).toEqual(stock);
   });
 
-  it("has the healer step up to (45,41) right after the 6s's first food", () => {
-    let position = tile(0, 0);
-    play(good, GOOD_MOVES, (game) => {
-      if (game.ticks === waveTick(13.2)) {
-        position = game.participants.find(({ role }) => role === "healer")!.player.position;
-      }
+  it("steps up to (45,41) right after the 6s's first food", () => {
+    expect(tileAt(13.2, "healer", GOOD)).toEqual({ x: 45, y: 41 });
+  });
+
+  it.each([
+    { name: "calls a bad yolo", fixed: BAD, called: true },
+    { name: "doesn't call a good one", fixed: GOOD, called: false },
+  ])("$name", ({ fixed, called }) => {
+    const typed: string[] = [];
+    playFixed(TEAM, { ...fixed, until: 42.0 }, (game, scripted) => {
+      const healer = scripted.playerOf("healer");
+      const sent = game.messages.filter(({ from, channel }) => from === healer && channel === "friends");
+      typed.push(...sent.map(({ text }) => text.toLowerCase()));
     });
-    expect(position).toEqual(tile(45, 41));
+    expect(typed.includes("bad")).toBe(called);
   });
+});
 
-  it("has the healer call only a bad yolo", () => {
-    expect(typedBy("healer", (onTick) => play(bad, BAD_MOVES, onTick))).toContain("bad");
-    expect(typedBy("healer", (onTick) => play(good, GOOD_MOVES, onTick))).not.toContain("bad");
-  });
-
+describe("W5 Yolo", () => {
   it("multikills with a last west runner the collector blocked", () => {
-    const { failures, allDeadTick } = playFixed(preset("Yolo", 5), { runners: "es s w s w" });
+    const { failures, allDeadTick } = playFixed(TEAM, { runners: "es s w s w" });
     expect(failures).toEqual([]);
     expect(allDeadTick).toBeLessThan(waveTick(48.0));
   });
 
-  it.each([
-    { name: "steps 2 north at 36.0 for an east runner on its way", moves: ["s", "s", "s", "e", "s"], north: true },
-    { name: "goes straight to the repair without one", moves: ["s", "s", "s", "s", "s"], north: false },
-  ])("has a defender who $name, after a bad yolo", ({ moves, north }) => {
-    let steppedNorth = false;
-    play({ ...bad, seed: 1 }, moves, (game) => {
-      steppedNorth ||= game.ticks === waveTick(36.6) && sameTile(game.defender.position, tile(46, 37));
-    });
-    expect(steppedNorth).toBe(north);
+  it("has the defender step 2 north at 36.0 for an east runner on its way, after a bad yolo", () => {
+    expect(tileAt(36.6, "defender", { ...BAD, runners: "s s s e s" })).toEqual({ x: 46, y: 37 });
+  });
+
+  it("has the defender go straight to the repair without one", () => {
+    expect(tileAt(36.6, "defender", BAD)).toEqual({ x: 45, y: 33 });
   });
 
   it("has the defender and collector lure the 36s to the east side of the cannon after a bad yolo", () => {
     const arrived = new Set<string>();
-    play(bad, BAD_MOVES, (game) => {
+    playFixed(TEAM, { ...BAD, until: 44.4 }, (game) => {
       for (const { role, player } of game.participants) {
-        if (game.ticks < waveTick(45.0) && sameTile(player.position, tile(40, 31))) {
+        if (sameTile(player.position, tile(40, 31))) {
           arrived.add(role);
         }
       }
