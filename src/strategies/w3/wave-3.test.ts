@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { EggItem } from "../../sim/items/items";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
+import { SOUTH_WEST_OF_TRAP } from "../../ba-sim/tiles";
 import { play } from "../../scripting/run/sweep";
 import { sameTile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
@@ -28,18 +30,26 @@ describe("a late defender on green in earlies wave 3", () => {
 describe("eggless wave 3", () => {
   const options = { ...presetWave(preset("Eggless", 3)), depth: 1, maxTicks: 120, attackersPotted: true };
 
-  // the healer standing on the 12s runner's corner tile as it sets off for the trap food would cost the wave 6s
+  // bumping the 12s runner as the 12s healer steps away costs 6s
   it("keeps the healer off the 12s runner's way on e e", () => {
-    const result = play({ ...options, seed: 1797004952400 }, ["e", "e"]);
-    expect(result.failures).toEqual([]);
-    expect(result.waveEndTick).toBe(waveTick(46.8));
+    const fixed = { runners: "e e", healers: { 2: "d 2" } };
+    const { failures, waveEndTick } = playFixed(preset("Eggless", 3), fixed);
+    expect(failures).toEqual([]);
+    expect(waveEndTick).toBe(waveTick(44.4));
   });
 
-  // the 12s healer went to the defender instead of the healer's catch tile and missed half its foods
+  // walking on to the catch tile would delay its last 3 foods
   it("feeds the 12s healer on its way to the defender", () => {
-    const result = play({ ...options, seed: 1797006226610 }, ["e", "e", "e", "e"]);
-    expect(result.failures).toEqual([]);
-    expect(result.waveEndTick).toBe(waveTick(46.8));
+    const fixed = { runners: "s e", healers: { 2: "d (8,100) 15.6(56,22)" }, until: 24.0 };
+    const fedOn: number[] = [];
+    playFixed(preset("Eggless", 3), fixed, (game) => {
+      const foods = game.healers.list.find(({ id }) => id === 2)?.foodsEaten ?? 0;
+      if (foods > fedOn.length) {
+        fedOn.push(game.ticks);
+      }
+    });
+    expect(fedOn).toHaveLength(6);
+    expect(fedOn.at(-1)).toBe(waveTick(21.6));
   });
 
   // held for runners on its catch tile, the healer would feed a 12s healer on the defender late
@@ -74,11 +84,19 @@ describe("eggless wave 3", () => {
     expect(phasedOn).toEqual([]);
   });
 
-  // the healer walking back to the cave through the defender on the south-west food would let the 3rd runner eat before
-  // the multikill
+  // phasing the defender lets the 3rd runner eat before the multikill
   it("keeps the healer from phasing the defender on the south-west food", () => {
-    const result = play({ ...options, seed: 269 }, ["e", "e", "e", "e"]);
-    expect(result.failures).toEqual([]);
-    expect(result.waveEndTick).toBe(waveTick(46.8));
+    let held = 0;
+    let phased = 0;
+    const fixed = { runners: "e e e e", healers: { 3: "h 25.8(44,-14)" } };
+    const { waveEndTick } = playFixed(preset("Eggless", 3), fixed, ({ defender }) => {
+      if (sameTile(defender.position, SOUTH_WEST_OF_TRAP)) {
+        held++;
+        phased += defender.phased ? 1 : 0;
+      }
+    });
+    expect(held).toBeGreaterThan(0);
+    expect(phased).toBe(0);
+    expect(waveEndTick).toBe(waveTick(46.8));
   });
 });

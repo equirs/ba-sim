@@ -26,7 +26,7 @@ export class NpcChoices {
     readonly id: number,
     private readonly choices: readonly NpcChoice[],
   ) {
-    const problem = kind === "healer" ? healerProblem(choices) : combatProblem(choices);
+    const problem = kind === "healer" ? null : combatProblem(choices);
     if (problem !== null) {
       throw new Error(`${kind} ${id} ${problem}`);
     }
@@ -97,12 +97,6 @@ export class NpcChoices {
     const message = `${this.kind} ${this.id} can't ${describe(choice)}: it ${reason} (${waveStamp(ticks)})`;
     throw new ImpossibleChoiceError(message, this);
   }
-}
-
-function healerProblem(choices: readonly NpcChoice[]): string | null {
-  const targets = choices.filter(({ kind }) => kind !== "roam");
-  const alternates = targets.every(({ kind }, i) => kind === (i % 2 === 0 ? "player" : "runner"));
-  return alternates ? null : "must alternate players and runners, from a player";
 }
 
 function combatProblem(choices: readonly NpcChoice[]): string | null {

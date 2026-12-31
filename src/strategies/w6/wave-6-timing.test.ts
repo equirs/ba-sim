@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { play } from "../../scripting/run/sweep";
 import type { Tile } from "../../sim/tile";
 import { preset } from "../catalog";
@@ -243,7 +244,7 @@ describe("60s wave 6 defender", () => {
   });
 
   it("feeds runners that outlive the multikill", () => {
-    const wave = { ...presetWave(preset("60s")), depth: 1, attackersPotted: true, maxTicks: 250, seed: 74 };
-    expect(play(wave, ["w", "w", "e", "w", "w", "w"]).waveEndTick).not.toBeNull();
+    const fixed = { runners: "wwswew we s w s e", healers: { 2: "h 15.0(-17,61)" }, until: 150.0 };
+    expect(playFixed(preset("60s"), fixed).waveEndTick).not.toBeNull();
   });
 });

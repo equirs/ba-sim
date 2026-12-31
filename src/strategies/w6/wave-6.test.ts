@@ -5,6 +5,7 @@ import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import { defenderScript } from "../../ba-sim/core/scripts";
 import { presetWave } from "../../scripting/preset";
 import { scriptOf } from "../../scripting/script-info";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { play, sweep } from "../../scripting/run/sweep";
 import type { Tile } from "../../sim/tile";
 import { preset } from "../catalog";
@@ -14,12 +15,10 @@ const TWO_X = { params: { healer: { twoX: true } } };
 
 describe("60s wave 6", () => {
   const options = { ...presetWave(preset("60s"), TWO_X), depth: 1, attackersPotted: true };
-  const end = (seed: number, movements: string) =>
-    waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 
-  // seed 4 holds runners 2 and 4 off the north food together
+  // a tick earlier hard crashes them, and the last dies at 61.8
   it("steps off the north food so the runners held off it soft crash", () => {
-    expect(end(4, "s s s s s s")).toBeCloseTo(57.0);
+    expect(playFixed(options).allDeadTick).toBe(waveTick(57.0));
   });
 
   it("recovers a first runner that goes west twice with food west of the hammer", () => {
@@ -200,11 +199,7 @@ describe("60s wave 6", () => {
   });
 
   it("steps south for the multikill, which leaves a last east runner's way to the stack clear", () => {
-    const best = { ...options, healerControl: HEALER_SCENARIOS.best };
-    for (let seed = 1; seed <= 8; seed++) {
-      const result = play({ ...best, seed }, ["w", "w", "s", "s", "s", "e"]);
-      expect(result.waveEndTick).toBe(waveTick(60.0));
-    }
+    expect(playFixed(options, { runners: "w w s s s e" }).waveEndTick).toBe(waveTick(60.0));
   });
 
   it("holds the multikill until 60.0 for a last runner spawned at 42.0 that goes west, and ends the wave at 63.0", () => {

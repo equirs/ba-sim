@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
 import { preset } from "../catalog";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { play, sweep } from "../../scripting/run/sweep";
 import { scriptOf } from "../../scripting/script-info";
 import tordontDoubleTen from "./w10-x-69s-def";
@@ -22,12 +23,19 @@ describe("W10 Reg", () => {
 });
 
 describe("W10 Reg preset", () => {
-  it.each([
-    [203, "ew w w w s s"],
-    [55, "ww s s s s s"],
-  ])("has the healer keep out of runner 1's way on seed %i, so the multi isn't broken", (seed, moves) => {
-    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed };
-    const { deathTicks } = play({ ...team, maxTicks: waveTick(66.0) }, moves.split(" "));
+  // bumping runner 1 breaks the multi
+  it("has the healer keep out of runner 1's way on ew", () => {
+    const { deathTicks } = playFixed(preset("Reg", 10), {
+      runners: "ew",
+      healers: { 2: "h (50,61)" },
+      until: 66.0,
+    });
+    expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
+  });
+
+  it("has the healer keep out of runner 1's way on ww", () => {
+    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed: 55 };
+    const { deathTicks } = play({ ...team, maxTicks: waveTick(66.0) }, ["ww", "s", "s", "s", "s", "s"]);
     expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
   });
 

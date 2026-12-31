@@ -95,6 +95,9 @@ interface SeatedPlayer {
 
 const DEFAULT_MAX_TICKS = 600;
 
+/** Runs after each tick, e.g. to check the game or the commands that the seats sent. */
+export type OnTick = (game: Game, scripted: ScriptedGame) => void;
+
 /** Plays a wave with a script or controller per seat, logging the commands each seat sends. */
 export class ScriptedGame {
   readonly game: Game;
@@ -232,10 +235,10 @@ export class ScriptedGame {
    * Plays on until the penance are dead, the wave is lost or failed by a death, or time runs out, calling `onTick` after
    * each tick.
    */
-  finish(maxTicks = DEFAULT_MAX_TICKS, onTick?: (game: Game) => void): void {
+  finish(maxTicks = DEFAULT_MAX_TICKS, onTick?: OnTick): void {
     while (!this.cleared && !this.isLost() && this.game.failedOn === null && this.game.ticks < maxTicks) {
       this.tick();
-      onTick?.(this.game);
+      onTick?.(this.game, this);
     }
   }
 

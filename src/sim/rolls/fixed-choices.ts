@@ -30,7 +30,7 @@ export type HitRolls = "max" | "average" | "miss";
  * and a choice the game can't make throws an error.
  */
 export interface FixedChoices {
-  /** The healers' targets, which alternate players and runners, and their roams. */
+  /** The healers' targets and roams. Targets alternate players and runners, unless a blue egg brings one back. */
   readonly healers?: NpcChoiceLists;
   /** The fighters' targets, which they pick every 10 ticks, and their roams, which come before the first target. */
   readonly fighters?: NpcChoiceLists;

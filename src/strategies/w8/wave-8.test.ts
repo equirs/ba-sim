@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { play } from "../../scripting/run/sweep";
 import { inRenderDistance } from "../../sim/player/render-distance";
 import { HENKE_MAINSTACK } from "../../ba-sim/tiles";
@@ -11,9 +12,20 @@ const options = { ...presetWave(preset("No X", 8)), depth: 1, attackersPotted: t
 
 describe("W8 No X", () => {
   it("has the defender feed runners that the multi missed once the reds run out", () => {
-    const moves = "we s eeeeswse sss ewswew sssw swwsw".split(" ");
-    const { allDeadTick } = play({ ...options, seed: 93, maxTicks: waveTick(180.0) }, moves);
-    // 155.4 without the food
+    const { allDeadTick } = playFixed(preset("No X", 8), {
+      runners: "we s eeee s e",
+      healers: {
+        1: "h (-11,18) 16.8(-10,57) 18.6(61,-13)",
+        2: "h 17.4(17,51)",
+        3: "h (52,6) 1 d 4 h 3 h 6",
+        4: "h 3 d 4 d 4 d 6",
+        6: "h 3 40.8(21,50) d 7 m",
+      },
+      fighters: { 1: "8.4(12,-6) c" },
+      calls: { h: "t m" },
+      until: 150.0,
+    });
+    // 130.8 without the food
     expect(allDeadTick).toBeLessThan(waveTick(114.0));
   });
 
@@ -202,22 +214,32 @@ describe("W8 X", () => {
     expect(foods).toBe(5);
   });
 
-  it("spams the 54s instead of chasing a 30s that the 2a drags off the launcher", () => {
-    const team = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
-    const seed = 1798648840488;
-    const { waveEndTick } = play(
-      { ...team, seed, attackersPotted: true, maxTicks: waveTick(90.0) },
-      "ss sw s s s s e".split(" "),
-    );
-    expect(waveEndTick).toBeLessThanOrEqual(waveTick(72.0));
+  it("spams the 54s instead of chasing a 36s that the 2a drags off the launcher", () => {
+    const threeX = presetWave(preset("X", 8), { params: { healer: { threeX: true } } });
+    let foods = 0;
+    const fixed = {
+      runners: "s e",
+      healers: {
+        2: "h (-13,-4)",
+        4: "h (101,22)",
+        5: "h 2 h (91,105) 44.4(88,13) 3 d 50.4(46,37)",
+        6: "d 6 s",
+      },
+      misses: "f7",
+      until: 63.0,
+    };
+    playFixed(threeX, fixed, (game) => {
+      foods = game.healers.list.find(({ id }) => id === 7)?.foodsEaten ?? foods;
+    });
+    expect(foods).toBe(3);
   });
 
   it.each([
-    ["w w, s, w", 1163, 67.8],
-    ["w w, w, e with one food fewer for the second call", 1000, 69.6],
-  ])("multikills the runners on %s", (_, seed, lastDeath) => {
-    const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed };
-    const { allDeadTick, escapes } = play({ ...threeX, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
+    ["w w", "ww", 67.8],
+    ["w w, w with one food fewer for the second call", "ww w", 69.6],
+  ])("multikills the runners on %s", (_, runners, lastDeath) => {
+    const threeX = presetWave(preset("X", 8), { params: { healer: { threeX: true } } });
+    const { allDeadTick, escapes } = playFixed(threeX, { runners });
     expect(escapes).toBe(0);
     expect(allDeadTick).toBe(waveTick(lastDeath));
   });

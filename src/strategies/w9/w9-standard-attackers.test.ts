@@ -1,37 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { playFixed } from "../../scripting/run/play-fixed";
+import type { ScriptedGame } from "../../scripting/run/scripted-game";
 import { npcCanSee } from "../../sim/map/line-of-sight";
-import { presetWave } from "../../scripting/preset";
-import { ScriptedGame, teamPlays } from "../../scripting/run/scripted-game";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
+const STANDARD = preset("Standard", 9);
 const ATTACKERS = ["main attacker", "2nd attacker"] as const;
 
-// the 6s fighter roams east while the attackers run up
-const ROAMING_SEED = 1798222401844;
-
-function playUntil(
-  time: number,
-  eachTick: (scripted: ScriptedGame) => void = () => {},
-  seed = ROAMING_SEED,
-): ScriptedGame {
-  const team = presetWave(preset("Standard", 9));
-  const options = { wave: 9, seed, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
-  const scripted = new ScriptedGame({ ...options, spawnCombatNpcs: true }, teamPlays(team), team.scrollOrder);
-  while (scripted.game.ticks < waveTick(time)) {
-    scripted.tick();
-    eachTick(scripted);
-  }
-  scripted.dispose();
-  return scripted;
-}
-
 describe("Standard wave 9's attackers", () => {
+  // the 6s fighter wanders off and targets the healer
   it("stay out of the healer spawn's sight when the first call's healers spawn and pick", () => {
     const picks = [12.0, 18.0, 24.0].flatMap((spawn) => [waveTick(spawn), waveTick(spawn) + 1]);
     const seen: string[] = [];
-    playUntil(25.2, (scripted) => {
-      const { game } = scripted;
+    playFixed(STANDARD, { fighters: { 1: "(57,81) h" }, until: 25.2 }, (game, scripted) => {
       const inSight = ATTACKERS.filter((seat) =>
         npcCanSee(game.map, game.layout.healerSpawn, scripted.playerOf(seat)!.position),
       );
@@ -41,15 +23,20 @@ describe("Standard wave 9's attackers", () => {
   });
 
   it("click the 6s ranger by 7.8, then both tag the fighter roaming east, and the 2a goes on with the 12s ranger", () => {
-    const scripted = playUntil(13.2);
-    const targets = (seat: (typeof ATTACKERS)[number], from: number, to: number) =>
-      [...scripted.commandsOf(seat)].flatMap(([tick, commands]) =>
+    let played: ScriptedGame | null = null;
+    playFixed(STANDARD, { fighters: { 1: "(45,45)" }, until: 13.2 }, (_, scripted) => {
+      played = scripted;
+    });
+    const targets = (seat: (typeof ATTACKERS)[number], from: number, to: number) => {
+      const clicks = [...played!.commandsOf(seat)].flatMap(([tick, commands]) =>
         tick < waveTick(from) || tick > waveTick(to)
           ? []
           : commands.flatMap((c) =>
               c.type === "interact" && c.target.kind === "attack" ? [`${c.target.npc} ${c.target.id}`] : [],
             ),
       );
+      return [...new Set(clicks)];
+    };
     for (const seat of ATTACKERS) {
       expect(targets(seat, 6.0, 7.8)).toEqual(["ranger 1"]);
       expect(targets(seat, 8.4, 10.8)).toEqual(["fighter 1"]);
@@ -57,29 +44,28 @@ describe("Standard wave 9's attackers", () => {
     expect(targets("2nd attacker", 12.6, 13.2)).toEqual(["ranger 2"]);
   });
 
-  // on seed 17 an rp follows the main back
   it("have the main dark bow the 48s fighter before it enters the healer spawn's sight, with an rp in tow too", () => {
     const seen: number[] = [];
     let shotOn: number | null = null;
-    playUntil(
-      54.0,
-      (scripted) => {
-        const { game } = scripted;
-        const main = scripted.playerOf("main attacker")!;
-        const shot = main.appearance.animation;
-        const fired = main.equipment.weapon === "dark-bow" && shot?.kind === "attack" && shot.tick === game.ticks;
-        shotOn ??= fired ? game.ticks : null;
-        if (
-          shotOn === null &&
-          game.ticks > waveTick(30) &&
-          npcCanSee(game.map, game.layout.healerSpawn, main.position)
-        ) {
-          seen.push(game.ticks);
-        }
-      },
-      17,
-    );
+    let followed = false;
+    const fixed = {
+      runners: "sw",
+      healers: { 2: "h 20.4(1,86) (24,8) 1 d (-15,68) 4 m" },
+      fighters: { 6: "(69,11)" },
+      until: 54.0,
+    };
+    playFixed(STANDARD, fixed, (game, scripted) => {
+      const main = scripted.playerOf("main attacker")!;
+      const shot = main.appearance.animation;
+      const fired = main.equipment.weapon === "dark-bow" && shot?.kind === "attack" && shot.tick === game.ticks;
+      shotOn ??= fired ? game.ticks : null;
+      if (shotOn === null && game.ticks > waveTick(30.0)) {
+        followed ||= game.healers.list.some(({ target }) => target?.kind === "player" && target.player === main);
+        seen.push(...(npcCanSee(game.map, game.layout.healerSpawn, main.position) ? [game.ticks] : []));
+      }
+    });
     expect(shotOn).not.toBeNull();
+    expect(followed).toBe(true);
     expect(seen).toEqual([]);
   });
 });

@@ -53,9 +53,10 @@ describe("a healer's fixed choices", () => {
     expect(() => targetOf(game)).toThrow("healer 1 can't roam to 30,30: it targets a player first");
   });
 
-  it("must alternate players and runners", () => {
-    const twice: NpcChoice = { kind: "player", player: "main" };
-    expect(() => fixedGame([twice, twice])).toThrow("healer 1 must alternate players and runners");
+  it("fail when it picks a runner instead of a second player", () => {
+    const main: NpcChoice = { kind: "player", player: "main" };
+    const game = fixedGame([main, main]);
+    expect(() => tickUntil(game, () => false)).toThrow("healer 1 can't target the main: it targets a runner first");
   });
 
   it("fail for a healer the wave doesn't have", () => {

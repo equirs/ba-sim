@@ -3,6 +3,7 @@ import { arenaLayout } from "../../sim/arena-layout";
 import { npcCanSee } from "../../sim/map/line-of-sight";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { permutations, play, sweep } from "../../scripting/run/sweep";
 import { typedTime } from "../../ba-sim/utils/wave-end/wave-end";
 import { TWO_EAST_OF_TRAP } from "../../ba-sim/tiles";
@@ -99,9 +100,10 @@ describe("the cape's healer and main", () => {
   });
 
   it("studies Nuff's certificate at 44.4 for a last east runner, which ends the wave at 46.2", () => {
-    const result = recorded(1794351362832, ["s", "s", "s", "s", "e"]);
-    expect(result.deathTicks.at(-1)).toBe(waveTick(46.2));
-    expect(result.waveEndTick).toBe(waveTick(46.2));
+    const fortyFive = presetWave(CAPE, { params: { healer: { fortyFive: true } } });
+    const { deathTicks, waveEndTick } = playFixed(fortyFive, { runners: "s s s s e" });
+    expect(deathTicks.at(-1)).toBe(waveTick(46.2));
+    expect(waveEndTick).toBe(waveTick(46.2));
   });
 
   it("has the 2a call 46.2 for a last west runner it blocks, which the main ends the wave on with Nuff's", () => {

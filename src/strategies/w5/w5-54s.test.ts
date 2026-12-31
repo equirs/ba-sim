@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { play } from "../../scripting/run/sweep";
 import { HENKE_MAINSTACK, SHIR_MAINSTACK } from "../../ba-sim/tiles";
 import { sameTile, tile, type Tile } from "../../sim/tile";
@@ -42,7 +43,14 @@ describe("W5 54s", () => {
   });
 
   it("saves the last food for the 18s when a red is on its way to the 24s", () => {
-    const { waveEndTick } = play({ ...options, seed: 198 }, []);
+    const fixed = { runners: "e", healers: { 3: "d (34,-8) 2 h 4 h 5 h (20,99)" } };
+    const { waveEndTick } = playFixed(preset("54s", 5), fixed);
+    expect(waveEndTick).toBe(waveTick(51.0));
+  });
+
+  it("gives the 36s its last food when the 24s will die right at 51.0", () => {
+    const fixed = { runners: "w", healers: { 3: "d (72,97) 33.6(48,16)" } };
+    const { waveEndTick } = playFixed(preset("54s", 5), fixed);
     expect(waveEndTick).toBe(waveTick(51.0));
   });
 
@@ -188,7 +196,7 @@ describe("W5 54s west start", () => {
 
   // the west start leaves 4 foods on the trap, 2 short for the 3 runners left after an east fourth runner
   it("drops the missing trap food as it steps off for the multikill", () => {
-    const result = play({ ...options, seed: 1 }, ["s", "s", "w", "e", "s"]);
-    expect(result.allDeadTick).toBe(waveTick(45.0));
+    const { allDeadTick } = playFixed(west, { runners: "s s w e" });
+    expect(allDeadTick).toBe(waveTick(45.0));
   });
 });

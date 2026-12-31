@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import type { PoisonFood } from "../../sim/items/items";
 import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { play } from "../../scripting/run/sweep";
 import { sameTile, tile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
@@ -66,11 +67,10 @@ describe("W5 Yolo", () => {
     expect(typedBy("healer", (onTick) => play(good, GOOD_MOVES, onTick))).not.toContain("bad");
   });
 
-  it("multikills with a last west runner the collector blocked, on its recorded seed", () => {
-    const west = { ...options, seed: 1797897287695, forcedCalls: { healer: [WORMS, TOFU] } };
-    const result = play(west, ["es", "s", "w", "s", "w"]);
-    expect(result.failures).toEqual([]);
-    expect(result.allDeadTick).toBeLessThan(waveTick(48.0));
+  it("multikills with a last west runner the collector blocked", () => {
+    const { failures, allDeadTick } = playFixed(preset("Yolo", 5), { runners: "es s w s w" });
+    expect(failures).toEqual([]);
+    expect(allDeadTick).toBeLessThan(waveTick(48.0));
   });
 
   it.each([

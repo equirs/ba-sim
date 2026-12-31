@@ -1,8 +1,8 @@
-import type { Game } from "../../sim/game";
 import type { HitRolls, NpcChoiceLists } from "../../sim/rolls/fixed-choices";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave, type Preset, type PresetWave } from "../preset";
 import { parseCalls, parseMisses, parseNpc, words, type CallShorthand } from "./fixed-shorthand";
+import type { OnTick } from "./scripted-game";
 import { play, type SweepResult } from "./sweep";
 
 /** The choices of one kind of npc by spawn order, e.g. `{ 4: "m 2 d", 6: "d 48.0(30,45)" }`. */
@@ -37,11 +37,7 @@ export interface FixedWave {
  * playFixed(preset("Standard", 9), { runners: "s s w", healers: { 4: "m 2 d" }, until: 42.0 });
  * ```
  */
-export function playFixed(
-  team: Preset | PresetWave,
-  fixed: FixedWave = {},
-  onTick?: (game: Game) => void,
-): SweepResult {
+export function playFixed(team: Preset | PresetWave, fixed: FixedWave = {}, onTick?: OnTick): SweepResult {
   const { playerHits = "average", penanceHits = "average" } = fixed;
   const fixedChoices = {
     healers: parseNpcs(fixed.healers),
