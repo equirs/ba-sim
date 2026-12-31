@@ -845,10 +845,6 @@ the code doesn't show.
 
 - `onBlockBy`: the rps leave little time, and the 42s's first food can land 2 ticks later (sweep)
 
-### src/strategies/w6/wave-6.test.ts
-
-- `extended`: most waves end by 60.0 now, so this checks every extended one in the first 30 seeds
-
 ### src/strategies/w7/w7-reg-healer.ts
 
 - `OFF_THE_SPAWN`: A healer spawning beside the player sprays them at once, and a 48s then has no runner in range to
