@@ -1238,6 +1238,11 @@ the code doesn't show.
 - `DART`: the blowpipe's dart starts 32 cycles in and flies 5 * distance (outside BA, 2026-11-15); its arc is a stand-in
 - `projectilesOf`: Returns the projectiles the client draws for the shot, with their logged timings and arcs.
 
+### src/render/three/actors/actor-turning.ts
+
+- `faceActor`: every client cycle, an actor turns toward the drawn position of the one it's interacting with, not its
+  true tile (client 1.13.10, `no` in `client.java`)
+
 ### src/render/three/actors/units.ts
 
 - `heights`: the height the client last measured each npc's model at, which only happens while it draws the model

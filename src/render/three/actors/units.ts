@@ -16,6 +16,7 @@ import type { ActorStacks } from "../../actor-stacks";
 import type { Point } from "../../camera";
 import { Healer } from "../../../sim/penance/healers/healer";
 import { actorAlong, actorSteps, stepAt } from "../../motion/interpolate";
+import { playerMotion } from "../../motion/player-motion";
 import { PALETTE } from "../../palette";
 import { placeRunners, runnerPathLine, type RunnerPlacement } from "../../motion/runner-placement";
 import { runnerStateRuns } from "../../motion/runner-state";
@@ -196,7 +197,7 @@ export class Units {
     const center = actorAlong(healer, progress);
     body.position.copy(terrain.underActor(center));
     const step = stepAt(healer.previousPosition, actorSteps(healer), progress);
-    const goal: TurnGoal = { at: center, step, faceActor: healerTargetAt(healer, progress) };
+    const goal: TurnGoal = { at: center, step, faceActor: healerTargetAt(healer, game.ticks, progress) };
     const turn = this.turning.update(healer, goal, game.ticks + progress);
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(healer);
@@ -262,7 +263,6 @@ export class Units {
   }
 }
 
-// where a healer's target is drawn, which the healer keeps facing
 // the client's interface draws hitpoints, hits and poison info, so only the number shows here
 function healerLabels({ terrain, options: healerInfo }: UnitFrame, healer: Healer, center: Point): Label[] {
   const label = npcLabel(healer, healerInfo.healerLabel);
@@ -270,11 +270,14 @@ function healerLabels({ terrain, options: healerInfo }: UnitFrame, healer: Heale
   return label === null ? [] : [{ text: label, at, color: PALETTE.runnerState }];
 }
 
-function healerTargetAt({ target }: Healer, progress: number): Point | null {
+// where a healer's target is drawn, which the healer keeps facing
+function healerTargetAt({ target }: Healer, tick: number, progress: number): Point | null {
   if (target === null) {
     return null;
   }
-  return actorAlong(target.kind === "player" ? target.player : target.runner, progress);
+  return target.kind === "player"
+    ? playerMotion(target.player, tick, progress).at
+    : actorAlong(target.runner, progress);
 }
 
 // a line with room for a whole path, drawn up to the points in use; its bounds change, so it is never culled

@@ -7,6 +7,7 @@ import { PALETTE } from "../../palette";
 import type { NpcLabel } from "../../view";
 import type { Label } from "../labels";
 import { actorAlong } from "../../motion/interpolate";
+import { playerMotion } from "../../motion/player-motion";
 import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
 import { showWave } from "../models/penance-shades";
@@ -97,7 +98,7 @@ export class CombatNpcMeshes {
     const goal: TurnGoal = {
       at: center,
       step: moved ? { from: npc.previousPosition, to: npc.position } : null,
-      faceActor: npc.target === null ? null : { x: npc.target.position.x + 0.5, y: npc.target.position.y + 0.5 },
+      faceActor: npc.target === null ? null : playerMotion(npc.target, game.ticks, progress).at,
     };
     body.rotation.y = this.turning.update(npc, goal, now).radians;
     const animator = this.animators.get(body);
