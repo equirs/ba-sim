@@ -279,7 +279,9 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/items/healer-actions.ts
 
 - `checkPendingFood`: the call check comes before the arrive delay (player report), so food clicked at 29.4 that steps the
-  healer player next to the healer at 30.0 lands at 30.6 and still counts. No log has a food with those times.
+  healer player next to the healer at 30.0 lands at 30.6 and still counts. It did 4 of 4 times (in-game test, 2026-12-30).
+- `checkPendingFood`: food clicked a tick later, landing at 31.2, was wrong 3 times in a row and then counted twice, as a
+  PID change would do (same test). Food used without a step always took the new call that tick, 4 of 4 times (logs).
 
 ### src/sim/items/healing-vial.ts
 
@@ -514,8 +516,10 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/wave/food-calls.ts
 
 - `heldBy`: first call food clicked at 30.6, which drops at 31.2, can still count for the first call depending on PID
-  (player report). That it takes a defender whose turn comes before the scroller's is an assumption, as other actions
-  work that way. No log has a food dropped on that tick.
+  (player report). Runners took it as good food 7 of 9 times over one wave (in-game test, 2026-12-30). Food of the new
+  call was good a tick later, 2 of 2 times (RuneLite logs, 2026-12-06).
+- `heldBy`: that the old call holds for a defender whose turn comes before the scroller's is an assumption, as other
+  actions work that way. Logs don't show PIDs.
 
 ### src/sim/wave/horn-calls.ts
 
