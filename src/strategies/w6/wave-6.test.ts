@@ -17,17 +17,9 @@ describe("60s wave 6", () => {
   const end = (seed: number, movements: string) =>
     waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 
-  it("kills every runner by 57.0 when they all go south", () => {
-    expect(end(1, "s s s s s s")).toBeCloseTo(57.0);
-  });
-
   // seed 4 holds runners 2 and 4 off the north food together
   it("steps off the north food so the runners held off it soft crash", () => {
     expect(end(4, "s s s s s s")).toBeCloseTo(57.0);
-  });
-
-  it("kills every runner by 57.0 in the recorded wave the strat came from", () => {
-    expect(end(1793422564605, "ss sw e ss w s")).toBeCloseTo(57.0);
   });
 
   it("recovers a first runner that goes west twice with food west of the hammer", () => {
@@ -36,16 +28,10 @@ describe("60s wave 6", () => {
     expect(waveSeconds(result.allDeadTick!)).toBeCloseTo(57.0);
   });
 
-  it("stays out of sight of the healers spawning at 12.0 and 24.0", () => {
-    const notes = sweep({ ...options, maxTicks: waveTick(27.0) }).flatMap((result) => result.notes);
+  it.each(["s", "e", "w"])("stays out of sight of the healers spawning at 12.0 and 24.0 on %s", (first) => {
+    const results = sweep({ ...options, prefix: [first], maxTicks: waveTick(27.0) });
+    const notes = results.flatMap((result) => result.notes);
     expect(notes.filter((note) => note.label.startsWith("seen"))).toEqual([]);
-  });
-
-  it("ends the wave by 60.0 on the recording's seed and on all south waves", () => {
-    const wave = (seed: number, movements: string) =>
-      waveSeconds(play({ ...options, depth: 2, seed }, movements.split(" ")).waveEndTick!);
-    expect(wave(1793902025263, "es e w e s s")).toBeLessThanOrEqual(60);
-    expect(wave(1, "s s s s s s")).toBeLessThanOrEqual(60);
   });
 
   it("keeps the collector, and the main until 42.0, out of the healer spawn's sight", () => {

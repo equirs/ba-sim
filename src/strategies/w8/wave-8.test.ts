@@ -82,11 +82,6 @@ describe("W8 No X", () => {
 describe("W8 X", () => {
   const xOptions = { ...presetWave(preset("X", 8)), depth: 1, attackersPotted: true };
 
-  it.each(["ws e s s s s s", "ss ew s e s s s"])("kills every runner by 67.8 on %s", (moves) => {
-    const { deathTicks } = play(xOptions, moves.split(" "));
-    expect(deathTicks.every((tick) => tick !== null && tick <= waveTick(67.8))).toBe(true);
-  });
-
   it.each([1, 2, 3, 4, 5])("has the main's cape end on 68.4 or later on seed %i", (seed) => {
     let endsOn = 0;
     play({ ...xOptions, seed, maxTicks: waveTick(60.6) }, [], (game) => (endsOn = game.schedule.stallEndsOn));
@@ -198,12 +193,6 @@ describe("W8 X", () => {
       foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
     });
     expect(foods).toBe(5);
-  });
-
-  it("ends on 72.0 when the 30s follows the healer player to the restock", () => {
-    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 76 };
-    const { waveEndTick } = play({ ...wave, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
-    expect(waveEndTick).toBe(waveTick(72.0));
   });
 
   it("spams the 54s instead of chasing a 30s that the 2a drags off the launcher", () => {

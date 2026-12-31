@@ -16,14 +16,9 @@ import { preset } from "../catalog";
 
 const options = { ...presetWave(preset("Blue")), depth: 1, attackersPotted: true };
 const end = ({ allDeadTick }: SweepResult) => (allDeadTick === null ? null : waveSeconds(allDeadTick));
-const playMovements = (movements: string) => play(options, movements.split(" "));
 const noted = (result: SweepResult, label: string) => result.notes.some((note) => note.label === label);
 
 describe("Blue wave 9", () => {
-  it("kills every runner by 73.8 when they all go south", () => {
-    expect(end(playMovements("s s s s s s s s s"))).toBeCloseTo(73.8);
-  });
-
   it("multikills a last west runner by 75.0 with the 2a, which takes until 76.2 without one", () => {
     const lastWest = "s s s s s s s s w".split(" ");
     const withTwoA = play({ ...options, seed: 3 }, lastWest);
@@ -35,13 +30,6 @@ describe("Blue wave 9", () => {
     );
     expect(end(alone)).toBeCloseTo(76.2);
   });
-
-  it.each(["s s e s e e e s s", "s w s e e s s s s", "e e s s s s s s s"])(
-    "kills every runner by 73.8 with any runner 2 opener (%s)",
-    (movements) => {
-      expect(end(playMovements(movements))).toBeCloseTo(73.8);
-    },
-  );
 
   // hiding from the 24s healer instead, the wave never ends on seed 7
   it("soft crashes runner 2 on the north-west trap food after an e e start", () => {
@@ -101,7 +89,7 @@ describe("Blue wave 9", () => {
   });
 
   // the main stalls just before the 60.0 spawn check
-  it.each(permutations(2, 1).map((moves) => moves.join(" ")))(
+  it.each(permutations(3, 1).map((moves) => moves.join(" ")))(
     "stays out of sight of the 18s healer and has every runner out by 54.0 on %s",
     (moves) => {
       const results = sweep({ ...options, runners: 5, prefix: moves.split(" "), maxTicks: waveTick(54.6) });

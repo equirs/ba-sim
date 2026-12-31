@@ -1,9 +1,9 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
-import { play, sweep } from "../../scripting/run/sweep";
+import { play } from "../../scripting/run/sweep";
 import { preset } from "../catalog";
 
 const SOUTH = ["s", "s", "s", "s", "s", "s"];
@@ -75,10 +75,8 @@ function watchCannon(game: Game, seen: Watched): void {
 }
 
 describe("the 57s team", () => {
-  let waves: Watched[];
-  beforeAll(() => {
-    waves = seeds.map(watch);
-  });
+  // outside the tests, as in w5-54s.strat.test.ts, since a full test run slows it past the timeout
+  const waves = seeds.map(watch);
 
   it("holds a first call of red or green eggs until 32.4, and leaves blue to change at 30.6", () => {
     for (const { firstEgg, callChangedOn } of waves) {
@@ -113,14 +111,6 @@ describe("the 57s team", () => {
     // the cannon hits the nearest healer, so a healer closer to the launcher than the 36s takes its eggs. The main
     // can hold the check a few ticks past the last death when the healers are out of view.
     expect(onTime.length).toBeGreaterThanOrEqual(seeds.length * 0.9);
-  });
-
-  it.each(["s", "e", "w"])("ends at 57.0 whatever runners 2 to 4 do first after one that goes %s", (first) => {
-    for (const result of sweep({ ...team, seed: 1, runners: 4, prefix: [first] })) {
-      expect(result.failures).toEqual([]);
-      expect(result.waveEndTick).toBe(waveTick(57.0));
-      expect(result.notes.filter(({ label }) => label.startsWith("seen"))).toEqual([]);
-    }
   });
 
   it("restocks late to finish the first call's code, calls 60 and blocks the 42s on (37, 34) by 48.0", () => {

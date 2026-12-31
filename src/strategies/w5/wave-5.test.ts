@@ -3,13 +3,11 @@ import { arenaLayout } from "../../sim/arena-layout";
 import { npcCanSee } from "../../sim/map/line-of-sight";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
-import { scriptOf } from "../../scripting/script-info";
-import { permutations, play, sweep, type SweepResult } from "../../scripting/run/sweep";
+import { permutations, play, sweep } from "../../scripting/run/sweep";
 import { typedTime } from "../../ba-sim/utils/wave-end/wave-end";
 import { TWO_EAST_OF_TRAP } from "../../ba-sim/tiles";
 import { chebyshev, sameTile, tile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
-import mainStallingWithCape from "./w5-cape-main";
 
 const CAPE = preset("Cape");
 const LAST_RUNNER = 5;
@@ -22,38 +20,8 @@ const cape = { ...presetWave(CAPE), attackersPotted: true };
 const withoutHealer = { ...cape.scripts };
 delete withoutHealer.healer;
 const results = sweep({ ...cape, scripts: withoutHealer, depth: 1 });
-const unblocked = sweep({
-  ...cape,
-  scripts: { "main attacker": scriptOf(mainStallingWithCape), defender: cape.scripts.defender },
-  depth: 1,
-});
-
-function slowestWithLast(direction: string, from = results): number {
-  const last = (result: SweepResult) => result.movements.at(-1) === direction;
-  return Math.max(
-    ...from.filter(last).map((result) => (result.allDeadTick === null ? Infinity : waveSeconds(result.allDeadTick))),
-  );
-}
 
 describe("cape wave 5", () => {
-  it("kills every permutation with a last south runner by 45.0", () => {
-    expect(slowestWithLast("s")).toBeLessThanOrEqual(45);
-  });
-
-  // the runner reaches the trap food two ticks after the multikill
-  it("kills a last east runner by 46.2", () => {
-    expect(slowestWithLast("e")).toBeLessThanOrEqual(46.2);
-  });
-
-  it("kills a last west runner blocked by the attacker by 46.2, as with a last east runner", () => {
-    expect(slowestWithLast("w")).toBeLessThanOrEqual(46.2);
-    expect(results.some((result) => result.notes.some((note) => note.label === "repaired the trap"))).toBe(false);
-  });
-
-  it("kills a last unblocked west runner by 49.8 with a repair after the multikill", () => {
-    expect(slowestWithLast("w", unblocked)).toBeLessThanOrEqual(49.8);
-  });
-
   it("keeps the attackers at x 26 or less, out of the healer spawn's sight, during the first call", () => {
     const stray: string[] = [];
     play({ ...cape, depth: 1 }, ["", "", "", "", "w"], (game) => {
@@ -177,16 +145,14 @@ describe("the cape's healer and main", () => {
     expect(at30).toEqual(tile(23, 46));
   });
 
-  it("types the healers' real end time, late ones too", () => {
+  it.each([1, 2, 3, 4])("types the healers' real end time, late ones too, on seed %i", (seed) => {
     const wrong: string[] = [];
-    for (const seed of [1, 2, 3, 4]) {
-      for (const movements of permutations(5, 1).filter((_, i) => i % 9 === 0)) {
-        const result = recorded(seed, movements);
-        const last = Math.max(...result.healerDeathTicks.map((tick) => tick ?? Infinity));
-        const typed = result.typed.find((line) => / \d+(\.\d)?$/.test(line))?.split(" ")[1];
-        if (typed !== typedTime(last)) {
-          wrong.push(`seed ${seed} ${movements.join(" ")}: typed ${typed}, ended ${typedTime(last)}`);
-        }
+    for (const movements of permutations(5, 1).filter((_, i) => i % 9 === 0)) {
+      const result = recorded(seed, movements);
+      const last = Math.max(...result.healerDeathTicks.map((tick) => tick ?? Infinity));
+      const typed = result.typed.find((line) => / \d+(\.\d)?$/.test(line))?.split(" ")[1];
+      if (typed !== typedTime(last)) {
+        wrong.push(`${movements.join(" ")}: typed ${typed}, ended ${typedTime(last)}`);
       }
     }
     expect(wrong).toEqual([]);

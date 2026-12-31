@@ -82,7 +82,8 @@ Requires Node 22.13 or newer.
 ```sh
 npm install
 npm run dev        # local server with hot reload
-npm test           # unit tests
+npm test           # all tests: test:unit for how the code and scripts behave, test:strats for the strats' results
+npm run coverage   # unit tests, with a coverage report in coverage/index.html
 npm run lint       # ESLint, including complexity limits
 npm run build      # typechecks and builds the site into dist/
 npm run deploy     # builds the site and deploys it to Cloudflare (only I can do this)

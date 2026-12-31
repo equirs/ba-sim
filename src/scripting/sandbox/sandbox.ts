@@ -98,8 +98,10 @@ class Session {
     this.vm = this.runtime.newContext({ intrinsics: { ...DefaultIntrinsics, Date: false } });
     try {
       installHost(this.vm, api, members, (name, ...args) => this.call(name, ...args));
+      // the first call compiles every "ba-sim" file, which shouldn't count against the script
+      const programs = guestPrograms(members, code);
       this.runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + LOAD_BUDGET_MS));
-      for (const program of guestPrograms(members, code)) {
+      for (const program of programs) {
         this.unwrap(() => this.vm.evalCode(program.code, program.file)).dispose();
       }
     } catch (error) {

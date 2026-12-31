@@ -1,6 +1,9 @@
 import { defineConfig } from "vitest/config";
 import { htmlIncludes } from "./html-includes.js";
 
+// tests of a strat's results, e.g. when its waves end
+const STRAT_TESTS = "src/**/*.strat.test.ts";
+
 export default defineConfig({
   plugins: [htmlIncludes()],
   // built-in scripts import the "ba-sim" modules as shared scripts do, e.g. "ba-sim/tiles" from module/tiles.ts
@@ -22,8 +25,12 @@ export default defineConfig({
     watch: { ignored: ["**/public/api/**"] },
   },
   test: {
-    include: ["src/**/*.test.ts"],
     // tests that play many waves can come close to 5 seconds, the default, when every core is busy
     testTimeout: 10_000,
+    projects: [
+      { extends: true, test: { name: "unit", include: ["src/**/*.test.ts"], exclude: [STRAT_TESTS] } },
+      { extends: true, test: { name: "strats", include: [STRAT_TESTS] } },
+    ],
+    coverage: { include: ["src/**/*.ts"], reporter: ["text-summary", "html"] },
   },
 });

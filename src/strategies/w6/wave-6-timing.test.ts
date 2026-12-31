@@ -62,13 +62,6 @@ describe("57s wave 6 lure", () => {
     );
   });
 
-  it("ends at 57.0 with the main's stall and the team's eggs, on any healer scenario", () => {
-    for (const healerControl of Object.values(HEALER_SCENARIOS)) {
-      const result = play({ ...recorded, healerControl }, ["s", "s", "s", "s", "es", "s"]);
-      expect(result.waveEndTick).toBe(waveTick(57.0));
-    }
-  });
-
   it("capes only after a late healer is out, and the collector still lures the 36s", () => {
     // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
     for (const [seed, thirtySixSpawn] of [

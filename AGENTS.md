@@ -32,6 +32,8 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
   entries in [docs/sources.md](docs/sources.md) first, since most values come from logs or tests in the real game. Add
   an entry with your evidence.
 - **A strat:** `src/strategies/w<wave>`. Code shared by a preset's scripts goes in `src/ba-sim/presets`.
+- **A strat's tests:** results go in `*.strat.test.ts` (e.g. the wave ends at 42.0). What a script does goes in
+  `*.test.ts` (e.g. the healer stays out of sight), even if the test checks it by an end time.
 - **A helper for any strat:** `src/ba-sim/utils`, exported from its package file (e.g. `utils/healer.ts`).
 - **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. Once the site is deployed, add
   changes that can break scripts to [docs/breaking-changes.md](docs/breaking-changes.md).

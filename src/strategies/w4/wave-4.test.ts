@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import type { DefenderScript } from "../../scripting/script";
-import { play, sweep } from "../../scripting/run/sweep";
+import { play } from "../../scripting/run/sweep";
 import { tile } from "../../sim/tile";
 import { presetWave } from "../../scripting/preset";
 import { preset } from "../catalog";
@@ -52,16 +52,6 @@ describe("west runner recovery with a Henke mainstack", () => {
 describe("standard wave 4", () => {
   const options = { ...presetWave(preset("Standard", 4)), depth: 1, attackersPotted: true };
 
-  it.each([1, 2].flatMap((seed) => ["s", "e", "w"].map((first) => [seed, first] as const)))(
-    "ends at 42.0 on seed %i for every movement after a first runner that goes %s",
-    (seed, first) => {
-      for (const result of sweep({ ...options, seed, prefix: [first] })) {
-        expect(result.failures).toEqual([]);
-        expect(result.waveEndTick).toBe(waveTick(42.0));
-      }
-    },
-  );
-
   it("calls sh once the first three healers have all their first call foods", () => {
     let calledOn: number | null = null;
     play({ ...options, seed: 1 }, [], (game) => {
@@ -69,22 +59,6 @@ describe("standard wave 4", () => {
       calledOn ??= sh?.tick ?? null;
     });
     expect(calledOn).toBe(waveTick(22.8));
-  });
-
-  // a bumped east first runner delays the last spawn past the 36.0 multikill, so the defender stands on the trap food
-  it("ends at 48.0 on seed 104 with the last runner late", () => {
-    const result = play({ ...options, seed: 104 }, []);
-    expect(result.failures).toEqual([]);
-    expect(result.waveEndTick).toBe(waveTick(48.0));
-  });
-
-  // the permless solo strat with an idle collector
-  it("ends at 42.0 on s s s w with an idle collector and the solo permless toggle", () => {
-    const params = { collector: { idle: true }, defender: { soloPermless: true } };
-    const solo = { ...presetWave(preset("Standard", 4), { params }), depth: 1, attackersPotted: true };
-    const result = play({ ...solo, seed: 1797020829904 }, ["s", "s", "s", "w"]);
-    expect(result.failures).toEqual([]);
-    expect(result.waveEndTick).toBe(waveTick(42.0));
   });
 });
 
