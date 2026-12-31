@@ -10,6 +10,9 @@ import type { HealerInfoOptions } from "../../render/healer-info";
 import { playerTarget } from "./player-menu";
 import { targetLines, useOptions, type AttackOption, type TargetLines } from "../plugins/target-lines";
 
+/** The action of the line that walks to the tile under the pointer. */
+export const WALK_HERE = "Walk here";
+
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
   readonly name: string;
@@ -146,7 +149,8 @@ export function examineOption(kind: ExamineKind, name: string, shown: MenuTarget
 
 /**
  * Returns the right-click options for the targets under the pointer and the tile there, top first. The top option is
- * the left-click action. Walk here takes the name of the top player, as the client renames it for each player.
+ * the left-click action. Walk here takes the name of the top player, as the client renames it for each player. With no
+ * tile there (e.g. against the sky), it still keeps Examine off the left click, but goes nowhere.
  */
 export function menuOptions(
   game: Game,
@@ -162,11 +166,14 @@ export function menuOptions(
   const lines = targets.map((target) => operableLines(game, target, context));
   const player = targets.find((target) => target.kind === "player");
   const walkTarget = player === undefined ? null : playerTarget(game, player.index);
-  const walk: MenuOption[] =
-    t === null ? [] : [{ action: "Walk here", target: walkTarget, command: { type: "walk", target: t } }];
+  const walk: MenuOption = {
+    action: WALK_HERE,
+    target: walkTarget,
+    command: t === null ? null : { type: "walk", target: t },
+  };
   return [
     ...lines.flatMap(({ actions }) => actions),
-    ...walk,
+    walk,
     ...lines.flatMap(({ examines = [], lowered = [] }, i) => [
       ...examines.map((examine) => ({ ...examine, examined: targets[i]! })),
       ...lowered,

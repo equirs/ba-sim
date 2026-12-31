@@ -1333,3 +1333,8 @@ the code doesn't show.
   client, in-game check).
 - `clickHiddenItem`: a held item clicks as soon as its tab closes, unless it's being dragged (decompiled client, player
   report).
+
+### src/ui/menus/menu-options.ts
+
+- `menuOptions`: the client lists Walk here without checking for a tile under the pointer, and sorts Examine below it
+  (client 1.13.10, `av` in `dp.java`)

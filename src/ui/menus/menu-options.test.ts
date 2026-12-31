@@ -48,9 +48,9 @@ describe("menu options", () => {
   it("offers a fix only for a trap missing charges", () => {
     const { game } = testGame();
     const actions = () => menuOptions(game, [{ kind: "trap", trap: "east" }], null).map(({ action }) => action);
-    expect(actions()).toEqual(["Examine"]);
+    expect(actions()).toEqual(["Walk here", "Examine"]);
     game.traps.east.charges = 0;
-    expect(actions()).toEqual(["Fix", "Examine"]);
+    expect(actions()).toEqual(["Fix", "Walk here", "Examine"]);
   });
 });
 

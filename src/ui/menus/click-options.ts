@@ -1,7 +1,7 @@
 import type { ClickTarget, NpcAttackOptions } from "../../render/view";
 import type { Command } from "../../sim/commands/commands";
 import type { Role } from "../../sim/game";
-import type { MenuOption } from "./menu-options";
+import { WALK_HERE, type MenuOption } from "./menu-options";
 import type { AttackOption } from "../plugins/target-lines";
 
 // the client sends ctrl with every walk and interaction, with no setting to turn it off
@@ -11,7 +11,7 @@ export function withCtrl(command: Command, ctrl: boolean): Command {
 
 // shift-click walks instead of taking an item or using an object, like a common menu swap
 export function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
-  const walk = options.find((option) => option.command?.type === "walk");
+  const walk = options.find(({ action }) => action === WALK_HERE);
   return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
 }
 
