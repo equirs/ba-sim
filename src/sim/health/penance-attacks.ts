@@ -4,6 +4,7 @@ import type { Game } from "../game";
 import type { Player } from "../player/player";
 import { chebyshev } from "../tile";
 import { playerDefenceRoll } from "./defence";
+import { hurtPlayer } from "./hurt-player";
 
 interface PenanceStats {
   /** The attack level of fighters and the ranged level of rangers, by wave. */
@@ -43,5 +44,5 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
     });
   }
   const ranged = npc.kind === "ranger" ? { rangedFiredOn: game.ticks } : {};
-  player.health.queue({ amount, landsOn: game.ticks + delay, style: "damage", combat: true, ...ranged });
+  hurtPlayer(game, player, { amount, landsOn: game.ticks + delay, style: "damage", combat: true, ...ranged });
 }

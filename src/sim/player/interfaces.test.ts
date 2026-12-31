@@ -3,6 +3,7 @@ import { chatModalOf } from "../../gui/chat/chat-modal";
 import { PRAYER_TEXT } from "../../gui/interfaces/scroller-interface-texts";
 import type { Command } from "../commands/commands";
 import { InputQueue } from "../controller";
+import { hurtPlayer } from "../health/hurt-player";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
@@ -54,12 +55,12 @@ describe("a teammate's interfaces", () => {
     const events: ((box: ReturnType<typeof teammate>) => void)[] = [
       ({ game }) => game.penanceDied(),
       ({ game, player, play }) => {
-        player.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage" });
+        hurtPlayer(game, player, { amount: 0, landsOn: game.ticks + 1, style: "damage" });
         play();
       },
       ({ game, player, play }) => {
         const firedOn = game.ticks;
-        player.health.queue({ amount: 0, landsOn: firedOn + 3, style: "damage", rangedFiredOn: firedOn });
+        hurtPlayer(game, player, { amount: 0, landsOn: firedOn + 3, style: "damage", rangedFiredOn: firedOn });
         play();
       },
       ({ game, play }) => {
@@ -73,6 +74,7 @@ describe("a teammate's interfaces", () => {
       box.play(PRAYER);
       expect(box.text()).toBe(PRAYER_TEXT);
       event(box);
+      box.play();
       expect(box.text()).toBeNull();
     }
   });

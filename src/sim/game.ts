@@ -19,7 +19,7 @@ import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } 
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./penance/npc-view";
-import { breakInterfaces, endTeammatesTick, replaceMainModals } from "./player/interfaces";
+import { breakInterfaces, breakTeammates, replaceMainModals, runTeammateQueue } from "./player/interfaces";
 import { PlayerTurns } from "./player/pid";
 import { Player } from "./player/player";
 import { Rng } from "./rng";
@@ -271,7 +271,7 @@ export class Game {
     recordMessage(this, message);
   }
 
-  /** Breaks every player's open interface and takes every player out of combat, as every penance death does. */
+  /** Queues a break of every player's interface and takes every player out of combat, as every penance death does. */
   penanceDied(): void {
     breakInterfaces(this);
     this.participants.forEach(({ player }) => player.health.leaveCombat());
@@ -305,9 +305,11 @@ export class Game {
       if (seat === scroller) {
         this.runWaveEvents(turns.slice(0, i));
       }
+      if (!seat.scroller) {
+        runTeammateQueue(this, seat.player);
+      }
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
-    endTeammatesTick(this, this.#callChangedOn === this.ticks);
     this.participants.forEach(({ player }) => player.appearance.endTick(player, this.ticks));
     if (this.waveEndTick === this.ticks) {
       this.walkingAtWaveEnd = walkingSeats(this.participants);
@@ -321,9 +323,6 @@ export class Game {
     if (!this.schedule.holdsCannonEvents(this.ticks)) {
       this.cannon.runQueued();
     }
-    if (this.participants.some(({ player, scroller }) => scroller && player.health.shotInFlight(this.ticks))) {
-      this.schedule.clearForShot(this.ticks);
-    }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     // after the queue runs, so a locator orb's close of the last interface shows them this tick
     if (!this.schedule.holdsChecks(this.ticks)) {
@@ -332,6 +331,7 @@ export class Game {
     replaceMainModals(this);
     if (callChange) {
       this.#callChangedOn = this.ticks;
+      breakTeammates(this);
       this.callStarts.push(this.ticks);
       this.foodCalls.change(this.call, this.ticks, actedFirst);
       this.call = this.calls.defender.next();

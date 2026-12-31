@@ -31,18 +31,15 @@ export class WaveSchedule {
   private stallStart = 0;
   private nextSpawn = SPAWN_INTERVAL_TICKS;
   private callChangeOn: number | null = null;
-  private guaranteedInStall = false;
-  private brokenOn: number | null = null;
   private opensShrinkBox = false;
 
   /**
    * Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. The shrink-me-quick's opens its message
-   * box at the end, unless the stall held something that closes it.
+   * box at the end.
    */
   stall(from: number, ticks: number, opensShrinkBox = false): void {
     this.opensShrinkBox = opensShrinkBox;
     if (from > this.stalledThrough) {
-      this.guaranteedInStall = false;
       this.stallStart = from;
     }
     this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
@@ -104,18 +101,13 @@ export class WaveSchedule {
   }
 
   /** Clicks a prayer. A free scroller opens its message box, and a busy one queues it. */
-  clickPrayer(busy: boolean, tick: number): void {
-    this.interfaces.clickPrayer(busy, tick);
+  clickPrayer(busy: boolean): void {
+    this.interfaces.clickPrayer(busy);
   }
 
   /** Reads a forcing item while the scroller is free. */
   readForcingItem(item: ForcingItem): void {
     this.interfaces.read(item);
-  }
-
-  /** Feels a locator orb, which closes the interface the scroller's queue opens next. */
-  feelOrb(): void {
-    this.interfaces.feelOrb();
   }
 
   /** Closes the open interface, as the scroller's own click does (e.g. a walk or the start of a stall). */
@@ -124,85 +116,25 @@ export class WaveSchedule {
   }
 
   /**
-   * Breaks the open interface and the next one queued, as a strong event does (e.g. a shot, hopper load, splat or
-   * penance death). All of a tick's events break them once, and a locator orb's close is that break, so a note, tablet
-   * and orb always leave one up. While the scroller is frozen it breaks the front of the queue instead, unless it's a
-   * guaranteed one. Once the note's and tablet's seconds were both queued in the stall, one of them always stays. The
-   * freeze lasts through the tick after the stall, until the queue opens one.
-   */
-  breakInterface(tick: number): void {
-    if (!this.frozen(tick)) {
-      if (this.brokenOn !== tick && !this.interfaces.orbPending) {
-        this.interfaces.breakOpen();
-      }
-      this.brokenOn = tick;
-      return;
-    }
-    this.dropShrinkBox();
-    this.guaranteedInStall ||= this.interfaces.guaranteed;
-    this.interfaces.breakQueued(this.guaranteedInStall);
-  }
-
-  /**
-   * Clears every interface, as a ranged attack on its way to the scroller does each tick, unless a stall holds it off.
-   */
-  clearForShot(tick: number): void {
-    this.dropShrinkBox();
-    if (!this.isStalled(tick)) {
-      this.interfaces.clear();
-    }
-  }
-
-  /**
-   * Closes the open interface, as a ranged hit does. While the scroller is frozen it clears the queue instead, even a
-   * guaranteed second, except the prayers clicked after the shot was fired.
-   */
-  landShot(tick: number, firedOn: number): void {
-    if (this.frozen(tick)) {
-      this.dropShrinkBox();
-      this.interfaces.clearQueuedThrough(firedOn);
-      return;
-    }
-    if (this.brokenOn !== tick && !this.interfaces.orbPending) {
-      this.interfaces.close();
-    }
-    this.brokenOn = tick;
-  }
-
-  /** Keeps a shrink-me-quick's message box from staying open once its stall ends, as anything held by the stall does. */
-  dropShrinkBox(): void {
-    this.opensShrinkBox = false;
-  }
-
-  private frozen(tick: number): boolean {
-    return this.stalledThrough > 0 && tick <= this.stalledThrough + 1 && this.interfaces.open === null;
-  }
-
-  /**
-   * Returns what happens on the tick, which follows the last one advanced. A call change clears the scroller's open and
-   * queued interfaces, but not the queue of a frozen scroller (a prayer clicked during a shrink over the call change
-   * shows once it ends). Then the scroller's queue opens the next interface unless a stall holds it.
+   * Returns what happens on the tick, which follows the last one advanced. The call change joins the scroller's queue a
+   * tick early, at 30.0, so it closes a free scroller's interfaces from then on. The queue doesn't run during a stall.
    */
   advance(tick: number): ScheduledEvents {
+    if (isUsualCallChange(tick + 1)) {
+      this.interfaces.queueBreak(tick + 1);
+    }
     if (isUsualCallChange(tick)) {
       this.callChangeOn = Math.max(tick, this.stalledThrough + 1);
     }
     const callChange = this.callChangeOn === tick;
-    if (callChange && !this.frozen(tick)) {
-      this.interfaces.clear();
-    }
-    if (tick <= this.stalledThrough) {
-      this.interfaces.clearOrbClose();
+    if (this.isStalled(tick)) {
       return { spawn: false, callChange };
     }
-    if (this.interfaces.orbPending) {
-      this.brokenOn = tick;
-    }
-    if (this.opensShrinkBox && !callChange) {
+    if (this.opensShrinkBox) {
+      this.opensShrinkBox = false;
       this.interfaces.openShrinkBox();
     }
-    this.dropShrinkBox();
-    if (this.interfaces.process()) {
+    if (this.interfaces.process(tick)) {
       return { spawn: false, callChange };
     }
     const spawn = tick >= this.nextSpawn;

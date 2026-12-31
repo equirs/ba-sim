@@ -46,9 +46,9 @@ describe("side panel info", () => {
     expect(interfaceDots(interfaces)).toEqual(["empty", "empty"]);
     interfaces.read("scrawled-note");
     interfaces.close();
-    [1, 2, 3].forEach((clickedOn) => interfaces.clickPrayer(true, clickedOn));
+    [1, 2, 3].forEach(() => interfaces.clickPrayer(true));
     expect(interfaceDots(interfaces)).toEqual(["guaranteed", "queued", "queued", "queued"]);
-    interfaces.process();
+    interfaces.process(1);
     expect(interfaceDots(interfaces)).toEqual(["open", "empty"]);
   });
 

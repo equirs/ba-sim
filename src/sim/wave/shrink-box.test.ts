@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Command } from "../commands/commands";
+import { hurtPlayer } from "../health/hurt-player";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
@@ -70,7 +71,7 @@ describe("the shrink-me-quick's message box", () => {
     call.playStall();
     expect(call.open()).toBeNull();
     const events: ((main: ReturnType<typeof shrinkOn>) => void)[] = [
-      ({ game, player }) => player.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage" }),
+      ({ game, player }) => hurtPlayer(game, player, { amount: 0, landsOn: game.ticks + 1, style: "damage" }),
       ({ game }) => game.penanceDied(),
     ];
     for (const event of events) {

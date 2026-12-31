@@ -173,10 +173,11 @@ describe("a shot's effect on the scroller's stalls", () => {
     return game.schedule.isStalled(game.ticks + 1);
   };
 
-  it("breaks the scroller's open interface", () => {
+  it("breaks the scroller's open interface once their queue runs", () => {
     const { game, input } = atLauncher([tile(42, 31)]);
-    game.schedule.clickPrayer(false, game.ticks);
+    game.schedule.clickPrayer(false);
     input.push({ type: "fire", egg: "red", at: "healer" });
+    game.tick();
     game.tick();
     expect(game.schedule.interfaces.open).toBeNull();
   });

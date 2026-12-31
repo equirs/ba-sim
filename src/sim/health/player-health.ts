@@ -11,9 +11,7 @@ export interface PendingPlayerHit {
   readonly amount: number;
   readonly landsOn: number;
   readonly style: HitStyle;
-  /** A locator orb's splat, which doesn't break the scroller's interface like other splats. */
-  readonly fromOrb?: true;
-  /** The tick a ranged attack was fired. It keeps the scroller's interfaces closed until it lands. */
+  /** The tick a ranged attack was fired. */
   readonly rangedFiredOn?: number;
   /** A penance attack's or wrong-style recoil's hit, which puts the player in combat. Poison doesn't. */
   readonly combat?: true;
@@ -55,11 +53,6 @@ export class PlayerHealth {
   holdsHit(since: number, tick: number): boolean {
     const struck = (this.hits.at(-1)?.tick ?? -1) >= since || this.poison.sprayedOn >= since;
     return struck || this.pending.some(({ rangedFiredOn, landsOn }) => rangedFiredOn !== undefined || landsOn <= tick);
-  }
-
-  /** Returns whether a ranged attack is still on its way to the player after the tick. */
-  shotInFlight(tick: number): boolean {
-    return this.pending.some(({ rangedFiredOn, landsOn }) => rangedFiredOn !== undefined && landsOn > tick);
   }
 
   /** Takes the player out of combat, as any penance death does in BA. */

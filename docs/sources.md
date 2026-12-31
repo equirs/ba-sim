@@ -215,8 +215,14 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/health/land-hits.ts
 
-- `landPlayerHits`: Splats on the scroller break their interfaces, but a locator orb's only closes the interface their
-  queue opens next (player report)
+- `landPlayerHits`: that poison breaks interfaces as it lands is assumed. The OSRS Docs list poison as a timer that waits
+  for the player's interface to close, which isn't modeled.
+
+### src/sim/health/hurt-player.ts
+
+- `hurtPlayer`: a hit joins the queue as it's dealt, and closes interfaces until it lands. A ranger's shot closed a note
+  and its second on the tick it was fired (in-game test, 2026-12-24, and RuneLite logs). Divine potions skip the queue
+  ([OSRS Docs](https://osrs-docs.com/docs/mechanics/queues/)).
 
 ### src/sim/health/penance-attacks.ts
 
@@ -476,7 +482,7 @@ Times are seconds into the wave unless they say ticks.
   they'd clicked only got its menu a tick after they closed the PIN pad, 12 ticks later (RuneLite logs, 2026-12-29).
   The action lands on the tick the close takes effect, a tick after the click (player report, 2026-12-29).
   That attacks wait too is assumed. None started in the 27 ticks a main's logs show an interface already up.
-- `breakInterfaces`, `endTeammatesTick`: teammates see prayer boxes too (player report, 2026-12-29). What closes theirs
+- `breakInterfaces`, `runTeammateQueue`: teammates see prayer boxes too (player report, 2026-12-29). What closes theirs
   is assumed to match the scroller's.
 
 ### src/sim/player/standstill.ts
@@ -511,20 +517,11 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/wave/schedule.ts
 
-- `breakInterface`: While the scroller is frozen it breaks the front of the queue instead, any interface but a
-  guaranteed one: once the note's and tablet's seconds were both queued in the stall, one of them always stays (player
-  report, 2026-11-27 and 2026-12-09).
-- `dropShrinkBox`: the box opened and closed on the same tick after call changes, hits and poison held by the stall
-  (RuneLite logs, 2026-12-23 to 2026-12-29). A penance death or cannon event doing the same is assumed.
-- `landShot`: While the scroller is frozen, prayers clicked after the shot was fired stay queued (RuneLite logs,
-  2026-12-23).
-- `advance`: A call change clears the scroller's open and queued interfaces, but not the queue of a frozen scroller
-  (player report, 2026-11-27: a prayer clicked during a shrink over the call change shows once it ends).
-- `breakInterface`: all of a tick's events break them once, and a locator orb's close is that break, so a note, tablet
-  and orb always leave one up (player report, RuneLite logs)
-- `clearForShot`: everything open or queued closes from the tick a ranger fires until its arrow lands (in-game test,
-  2026-12-24)
-- `landShot`: the landing closes only the open one (same test)
+- `advance`: a free scroller's interfaces close at 30.0 for the call change at 30.6, and a held change closes one like a
+  melee hit (player report, 2026-12-30). A prayer clicked during a shrink over the call change shows once it ends (player
+  report, 2026-11-27).
+- `opensShrinkBox`: the box opened and closed on the same tick after call changes, hits and poison held by the stall
+  (RuneLite logs, 2026-12-23 to 2026-12-29).
 
 ### src/sim/wave/scroller-interfaces.test.ts
 
@@ -533,19 +530,17 @@ Times are seconds into the wave unless they say ticks.
 
 ### src/sim/wave/scroller-interfaces.ts
 
+- `ScrollerInterfaces`: notes, prayers, hits, penance deaths and call changes share one queue (player report,
+  2026-12-30). Its rules are the [OSRS Docs](https://osrs-docs.com/docs/mechanics/queues/)' for the player queue, where a
+  note's second is a normal script and damage is a strong one. `logged-queues.test.ts` replays RuneLite logs from
+  2026-12-23 and 2026-12-24 that match them, with every interface that opened and closed.
+- `queueBreak`: that cannon events, penance deaths and a healer's spray are strong scripts too is a fit to the same logs.
+- `clickPrayer`: every prayer clicked in a stall opened a box at its end, and the last stayed up (RuneLite logs,
+  2026-12-23). That makes them strong.
 - `openShrinkBox`: opened 3 ticks after the drink took effect and stayed until a click or Space. One left open from +9 to
   +19 of a wave held the first spawns until the tick it closed (RuneLite logs, 2026-12-29).
-- `ScrollerInterfaces`: The scroller's open interface and the queue behind it, which holds the wave's spawn checks while
-  either has one (RuneLite logs, 2026-11-19).
-- `breakOpen`: A broken first still queues its second (RuneLite logs, 2026-11-06 and 2026-12-23).
-- `clearQueuedThrough`: Clears the queue except the prayers clicked after the tick, as a ranged hit fired then does
-  during a stall (logs).
-- `feelOrb`: Feels a locator orb, which closes what the scroller's queue opens next, as their own click would, so a
-  first still queues its second (RuneLite logs, 2026-11-06 and 2026-11-19).
-- `process`: A stall's prayers all open at its end, each closing the one before, which leaves the last box up (RuneLite
-  logs, 2026-12-23).
-- `clear`: Clears the open interface and the whole queue, as a call change or a ranged attack in flight does to a free
-  scroller (player report)
+- Not modeled: three healers and runners that died to poison closed the main's interface a tick after the last splat, and
+  one did on the same tick (RuneLite logs, 2026-12-23). The sim always uses the same tick.
 
 ### src/sim/wave/stalls.test.ts
 

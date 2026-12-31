@@ -128,7 +128,7 @@ export const COMMAND_RULES: CommandRules = {
   feel: {
     atOnce: true,
     closes: "always",
-    apply: ({ game, player, scroller }, { slot }) => feelOrb(game, player, slot, scroller),
+    apply: ({ game, player }, { slot }) => feelOrb(game, player, slot),
   },
   drink: {
     atOnce: true,

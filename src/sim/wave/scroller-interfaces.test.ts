@@ -21,14 +21,14 @@ function tick(interfaces: ScrollerInterfaces, ...steps: Step[]): string | null {
       interfaces.read("stone-tablet");
     } else if (step === "orb") {
       interfaces.close();
-      interfaces.feelOrb();
+      interfaces.queueBreak(0);
     } else if (step === "close") {
       interfaces.close();
     } else {
-      interfaces.breakOpen();
+      interfaces.queueBreak(0);
     }
   }
-  interfaces.process();
+  interfaces.process(0);
   return label(interfaces);
 }
 
@@ -76,7 +76,7 @@ describe("scroller interfaces", () => {
     expect(interfaces.queued).toEqual([]);
   });
 
-  it("queue a first's second when the orb closes the first, as the logged orb-first rhythm alternates", () => {
+  it("alternate as logged when the orb comes before the reads", () => {
     const interfaces = new ScrollerInterfaces();
     tick(interfaces, "note");
     tick(interfaces, "close");
@@ -92,7 +92,7 @@ describe("scroller interfaces", () => {
     expect(tick(interfaces, "orb", "note")).toBe("note 2");
   });
 
-  it("lose the open one and one queued to a break, while a broken first still queues its second", () => {
+  it("lose the open one and one queued to a break", () => {
     const pair = new ScrollerInterfaces();
     tick(pair, "note", "tablet");
     expect([tick(pair, "break"), tick(pair, "break")]).toEqual(["tablet 2", null]);
@@ -109,11 +109,10 @@ describe("scroller interfaces", () => {
     expect(interfaces.queued.map(({ item }) => item)).toEqual(["scrawled-note", "stone-tablet"]);
   });
 
-  it("open one box for all the prayers clicked while busy, even after a break", () => {
+  it("leave one box up for all the prayers clicked while busy", () => {
     const interfaces = new ScrollerInterfaces();
-    [1, 2, 3].forEach((clickedOn) => interfaces.clickPrayer(true, clickedOn));
+    [1, 2, 3].forEach(() => interfaces.clickPrayer(true));
     expect(interfaces.up).toBe(1);
-    interfaces.breakQueued(false);
     expect(tick(interfaces)).toBe("prayer");
     expect(drain(interfaces)).toEqual([null]);
   });
@@ -123,7 +122,7 @@ describe("scroller interfaces", () => {
     interfaces.read("scrawled-note");
     interfaces.read("stone-tablet");
     interfaces.close();
-    interfaces.clickPrayer(true, 1);
+    interfaces.clickPrayer(true);
     expect(tick(interfaces)).toBe("prayer");
     expect(drain(interfaces)).toEqual(["tablet 2", null]);
   });

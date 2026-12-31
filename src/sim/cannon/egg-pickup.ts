@@ -1,6 +1,7 @@
 import { itemName } from "../log/target-label";
 import { at, record } from "../log/wave-log";
 import type { Game } from "../game";
+import { hurtPlayer } from "../health/hurt-player";
 import { EGG_ITEMS, type EggItem } from "../items/items";
 import type { Player } from "../player/player";
 import type { Tile } from "../tile";
@@ -27,7 +28,7 @@ export function takeEgg(game: Game, player: Player, from: Tile, kind: EggItem): 
   record(game, player, `picks up ${itemName(kind)} at ${at(from)}`, "item");
   if (kind !== game.eggCall) {
     game.message("The egg exploded.", player);
-    player.health.queue({ amount: WRONG_EGG_DAMAGE, landsOn: game.ticks + 1, style: "damage" });
+    hurtPlayer(game, player, { amount: WRONG_EGG_DAMAGE, landsOn: game.ticks + 1, style: "damage" });
   } else if (player.eggBag.length < bagCapacity(game.options)) {
     player.eggBag.push(kind);
   } else if (!player.inventory.add(kind)) {

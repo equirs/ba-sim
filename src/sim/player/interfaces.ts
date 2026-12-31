@@ -1,5 +1,4 @@
 import type { Game } from "../game";
-import type { PendingPlayerHit } from "../health/player-health";
 import { shownNuffsInterface } from "../items/nuffs-certificate";
 import type { ScrollerInterfaces } from "../wave/scroller-interfaces";
 import type { Player } from "./player";
@@ -21,30 +20,10 @@ export function interfaceHoldsAction(game: Game, player: Player): boolean {
   );
 }
 
-/** Breaks every player's interface, as a penance death, a shot or a hopper load does. */
+/** Queues a break of every player's interface, as a penance death, a shot or a hopper load does. */
 export function breakInterfaces(game: Game): void {
-  game.schedule.breakInterface(game.ticks);
-  teammates(game).forEach(breakTeammate);
-}
-
-/** Breaks the interfaces of a player whose hits landed. A locator orb's splat only closes them through its click. */
-export function breakForHits(game: Game, player: Player, landed: readonly PendingPlayerHit[]): void {
-  const scroller = scrolls(game, player);
-  const shots = landed.flatMap(({ rangedFiredOn }) => rangedFiredOn ?? []);
-  if (shots.length > 0) {
-    const firedOn = Math.max(...shots);
-    if (scroller) {
-      game.schedule.landShot(game.ticks, firedOn);
-    } else {
-      landShotOnTeammate(player, firedOn);
-    }
-  } else if (landed.some(({ fromOrb }) => fromOrb !== true)) {
-    if (scroller) {
-      game.schedule.breakInterface(game.ticks);
-    } else {
-      breakTeammate(player);
-    }
-  }
+  game.schedule.interfaces.queueBreak(game.ticks);
+  breakTeammates(game);
 }
 
 /** Closes the scroller's Nuff's certificate and PIN pad, whose place an interface their queue opens takes. */
@@ -54,38 +33,21 @@ export function replaceMainModals(game: Game): void {
   }
 }
 
-/** Ends the tick for the interfaces of the scroller's teammates, which follow the scroller's rules but hold nothing. */
-export function endTeammatesTick(game: Game, callChange: boolean): void {
-  for (const player of teammates(game)) {
-    const { activity, interfaces } = player;
-    if (activity !== null) {
-      continue;
-    }
-    if (player.health.shotInFlight(game.ticks) || (callChange && interfaces.open !== null)) {
-      interfaces.clear();
-    }
-    if (interfaces.open === null && interfaces.process()) {
-      player.closeMainModals();
-    }
+/** Runs a teammate's queue at the start of their turn, unless they're busy. Unlike the scroller's, it holds nothing. */
+export function runTeammateQueue(game: Game, player: Player): void {
+  const { activity, interfaces } = player;
+  if (activity !== null && activity.finishesOn > game.ticks) {
+    return;
+  }
+  const { open } = interfaces;
+  if (interfaces.process(game.ticks) && interfaces.open !== open) {
+    player.closeMainModals();
   }
 }
 
-function teammates(game: Game): Player[] {
-  return game.participants.filter(({ scroller }) => !scroller).map(({ player }) => player);
-}
-
-function breakTeammate({ activity, interfaces }: Player): void {
-  if (activity === null) {
-    interfaces.breakOpen();
-  } else {
-    interfaces.breakQueued(false);
-  }
-}
-
-function landShotOnTeammate({ activity, interfaces }: Player, firedOn: number): void {
-  if (activity === null) {
-    interfaces.close();
-  } else {
-    interfaces.clearQueuedThrough(firedOn);
-  }
+/** Queues a break of the interfaces of the scroller's teammates, e.g. for a call change. The schedule queues the scroller's. */
+export function breakTeammates(game: Game): void {
+  game.participants
+    .filter(({ scroller }) => !scroller)
+    .forEach(({ player }) => player.interfaces.queueBreak(game.ticks));
 }

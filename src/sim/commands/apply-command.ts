@@ -1,6 +1,7 @@
 import { record } from "../log/wave-log";
 import type { Command } from "./commands";
 import type { Game } from "../game";
+import { hurtPlayer } from "../health/hurt-player";
 import { castAtAfter } from "../penance/red-click-hold";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import { isForcingItem, type ItemKind } from "../items/items";
@@ -54,7 +55,7 @@ function playStallAnimation(game: Game, player: Player, name: StallName, moving:
 
 /** Opens the message box BA gives for a prayer click, or queues it while the player is busy. The scroller's holds the wave. */
 export function clickPrayer(game: Game, player: Player): void {
-  interfacesOf(game, player).clickPrayer(player.activity !== null, game.ticks);
+  interfacesOf(game, player).clickPrayer(player.activity !== null);
 }
 
 // the scroll's team interface isn't built
@@ -84,18 +85,15 @@ export function readItem(game: Game, player: Player, slot: number, scroller: boo
 }
 
 /**
- * Feels the locator orb in the slot, which splats the player for 0 in BA and closes the scroller's next interface. It
- * works once a tick.
+ * Feels the locator orb in the slot, which splats the player for 0 in BA. The hit closes the interface queued
+ * before it. It works once a tick.
  */
-export function feelOrb(game: Game, player: Player, slot: number, scroller: boolean): void {
+export function feelOrb(game: Game, player: Player, slot: number): void {
   if (player.inventory.slots[slot] !== "locator-orb" || player.feltOrbOn === game.ticks) {
     return;
   }
   player.feltOrbOn = game.ticks;
-  player.health.queue({ amount: 0, landsOn: game.ticks, style: "damage", fromOrb: true });
-  if (scroller) {
-    game.schedule.feelOrb();
-  }
+  hurtPlayer(game, player, { amount: 0, landsOn: game.ticks, style: "damage" });
 }
 
 /** Walks to the tile, which drops the interaction and the launcher's menu. */

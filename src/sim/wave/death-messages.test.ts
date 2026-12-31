@@ -19,12 +19,12 @@ describe("penance death messages", () => {
     const { game } = testGame({ spawnHealers: false });
     game.addPlayer(tile(24, 46), "attacker", new InputQueue(), { scroller: true });
     game.tick();
-    // the note's second queues as the tablet closes the note, and the tablet stays open
     game.schedule.readForcingItem("scrawled-note");
     game.schedule.readForcingItem("stone-tablet");
     killAllRunners(game);
-    expect(game.schedule.interfaces.open).toBeNull();
     game.tick();
+    // the death closes the tablet and the note's second, and leaves the tablet's
+    expect(game.schedule.interfaces.up).toBe(1);
     expect(killMessage(game)).toBeUndefined();
     game.schedule.closeInterface();
     game.tick();
@@ -42,7 +42,7 @@ describe("penance death messages", () => {
     game.tick();
     // Feel closes the note's second, then the orb closes the tablet's as the queue opens it
     game.schedule.closeInterface();
-    game.schedule.feelOrb();
+    game.schedule.interfaces.queueBreak(game.ticks);
     game.tick();
     expect(killMessage(game)).toMatchObject({ tick: game.ticks });
   });

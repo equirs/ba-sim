@@ -68,7 +68,7 @@ describe("Blue wave 9", () => {
   it("has the team shoot the runner left after the trap breaks", () => {
     const recording = recordWave(brokenTrap, options);
     expect(recording.allRunnersDead).toBe(true);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(96.6);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(96.0);
   });
 
   it("has the defender feed the runner left after the trap breaks if the collector brings no more reds", () => {

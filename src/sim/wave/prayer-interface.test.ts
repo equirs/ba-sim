@@ -38,7 +38,7 @@ function spawnCheckAfterCape(clicks: CapeClicks) {
     }
     game.tick();
     if (game.ticks === clicks.breakOn) {
-      game.schedule.breakInterface(game.ticks);
+      game.schedule.interfaces.queueBreak(game.ticks);
     }
   }
   // the next check is 10 ticks after the one held
@@ -90,19 +90,22 @@ describe("prayer interface", () => {
     expect(spawnCheckAfterCape(requeued)).toBe(waveTick(28.2));
   });
 
-  it("stays queued through the call change the cape held, and holds the check after it", () => {
-    const { game } = testGame();
-    const input = new InputQueue();
-    const main = game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
-    // a Herblore cape from 27.0 through 34.8 holds the 30.0 check and the 30.6 call change until 35.4
-    tickTo(game, waveTick(26.4));
-    pushStall(input, main, "herblore-cape");
-    tickTo(game, waveTick(28.2));
-    input.push(PRAYER);
-    const first = game.call;
-    tickTo(game, waveTick(35.4));
-    expect(game.call).not.toBe(first);
-    expect(game.schedule.interfaces.open).toEqual({ kind: "prayer", item: null });
-    expect(game.schedule.nextSpawnCheck).toBe(waveTick(35.4));
+  it("outlasts the call change a cape held only if clicked after it came due", () => {
+    const openAfterCape = (prayerAt: number) => {
+      const { game } = testGame();
+      const input = new InputQueue();
+      const main = game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
+      // a Herblore cape from 27.0 through 34.8 holds the 30.0 check and the 30.6 call change until 35.4
+      tickTo(game, waveTick(26.4));
+      pushStall(input, main, "herblore-cape");
+      tickTo(game, waveTick(prayerAt));
+      input.push(PRAYER);
+      const first = game.call;
+      tickTo(game, waveTick(35.4));
+      expect(game.call).not.toBe(first);
+      return game.schedule.interfaces.open?.kind ?? null;
+    };
+    expect(openAfterCape(31.2)).toBe("prayer");
+    expect(openAfterCape(28.2)).toBeNull();
   });
 });

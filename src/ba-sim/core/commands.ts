@@ -198,17 +198,19 @@ export type Command =
    * Reads a forcing item: a scrawled note, translated note or stone tablet. This closes the open interface and opens
    * the item's first one. The BA scroll only sends a game message.
    *
-   * The scroller's interfaces hold spawn checks and the wave end check until something closes them. When the scroller
-   * closes a first interface, the item's second one queues and opens once nothing else is open. A strong event (a shot,
-   * hopper load, splat, call change or penance death) closes the open interface without queueing its second.
+   * The scroller's interfaces hold spawn checks and the wave end check until something closes them. The item's second
+   * one queues with the read and opens once nothing else is open. Strong events (a shot, hopper load, hit, call change or
+   * penance death) join the same queue, and each closes the interface that's open when its turn comes. So an event closes
+   * a lone note and its second, but leaves the last of a note and tablet's. An arrow in flight closes everything until
+   * it lands, and so does a call change from the tick before it (e.g. 30.0).
    *
    * If the tablet's second interface is already queued, reading it again only closes the open interface and stops the
    * player.
    */
   | { readonly type: "read"; readonly slot: number }
   /**
-   * Feels a locator orb, which splats the player for 0 in BA and closes the open interface. For the scroller, it also
-   * closes the queued interface that opens next.
+   * Feels a locator orb, which closes the open interface and splats the player for 0 in BA. The splat is a hit, so it
+   * also closes the interface queued before it.
    */
   | { readonly type: "feel"; readonly slot: number }
   /**
@@ -248,15 +250,15 @@ export type Command =
   | { readonly type: "cape-emote" }
   /**
    * Closes the scroller's open interface, as Escape or "Click here to continue" does. If it was a forcing item's first,
-   * its second queues. Most other clicks close it too, e.g. a walk or an equip. `escape` marks Escape, which replays
+   * its second opens. Most other clicks close it too, e.g. a walk or an equip. `escape` marks Escape, which replays
    * don't show as a click.
    */
   | { readonly type: "close-interface"; readonly escape?: true }
   /**
    * Clicks a prayer, which BA answers with a message box. The scroller's box holds spawn checks and the wave end check
-   * until something closes it, e.g. a strong event (a shot, hopper load, splat, call change or penance death). If the
-   * player is busy, e.g. with a skillcape emote, one box queues for when the stall ends, unless a strong event drops
-   * it. An open interface also holds the player's pending action, e.g. a pickup, but not their walk to it.
+   * until something closes it, e.g. a strong event (a shot, hopper load, hit, call change or penance death). If the
+   * player is busy, e.g. with a skillcape emote, a box queues for when the stall ends, and any strong event that comes
+   * after the click closes it. An open interface also holds the player's pending action, e.g. a pickup, but not their walk to it.
    */
   | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends its examine text to the chatbox. */

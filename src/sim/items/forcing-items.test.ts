@@ -29,90 +29,40 @@ describe("forcing items on the wave schedule", () => {
     expect(schedule.advance(CHECK + 6).spawn).toBe(true);
   });
 
-  it("lose at most one queued second to breaks during a stall", () => {
-    const schedule = new WaveSchedule();
-    schedule.readForcingItem("scrawled-note");
-    schedule.readForcingItem("stone-tablet");
-    // the stall closes the tablet, which queues its second behind the note's
-    schedule.stall(1, 5);
-    schedule.closeInterface();
-    schedule.breakInterface(2);
-    schedule.breakInterface(3);
-    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
-    schedule.breakInterface(6);
-    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
-  });
-
-  it("leave one up after a note, the tablet and a locator orb, whatever else breaks them that tick", () => {
-    const schedule = new WaveSchedule();
-    for (let tick = 1; tick <= 3; tick++) {
-      schedule.closeInterface();
-      schedule.readForcingItem("scrawled-note");
-      schedule.readForcingItem("stone-tablet");
-      schedule.closeInterface();
-      schedule.feelOrb();
-      schedule.breakInterface(tick);
-      schedule.advance(tick);
-      schedule.breakInterface(tick);
-      expect(schedule.interfaces.up).toBe(1);
-    }
-    schedule.breakInterface(4);
-    expect(schedule.interfaces.holding).toBe(false);
-  });
-
-  it("lose once to all of a tick's breaks", () => {
-    const schedule = new WaveSchedule();
-    schedule.readForcingItem("scrawled-note");
-    schedule.readForcingItem("stone-tablet");
-    schedule.breakInterface(1);
-    schedule.breakInterface(1);
-    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
-  });
-
-  it("lose even guaranteed seconds to a ranged hit during a stall, but not prayers clicked after the shot", () => {
+  it("keep the tablet's second through any number of events during a stall", () => {
     const schedule = new WaveSchedule();
     schedule.readForcingItem("scrawled-note");
     schedule.readForcingItem("stone-tablet");
     schedule.stall(1, 5);
     schedule.closeInterface();
-    schedule.clickPrayer(true, 3);
-    schedule.landShot(4, 2);
-    expect(schedule.interfaces.queued.map(({ kind }) => kind)).toEqual(["prayer"]);
-    schedule.landShot(5, 3);
+    [2, 3, 6].forEach((tick) => schedule.interfaces.queueBreak(tick));
+    advanceTo(schedule, 1, 6);
+    expect(schedule.interfaces.open).toEqual({ kind: "second", item: "stone-tablet" });
+    expect(schedule.interfaces.up).toBe(1);
+  });
+
+  it("all close from 30.0 for the call change, which lets that check run", () => {
+    const schedule = new WaveSchedule();
+    advanceTo(schedule, 1, FIRST_CALL_CHANGE - 2);
+    schedule.readForcingItem("scrawled-note");
+    schedule.readForcingItem("stone-tablet");
+    expect(schedule.advance(FIRST_CALL_CHANGE - 1)).toEqual({ spawn: true, callChange: false });
     expect(schedule.interfaces.holding).toBe(false);
   });
 
-  it("stay closed while a shot is on its way, and lose only the open one as it lands", () => {
-    const schedule = new WaveSchedule();
-    const read = () => {
-      schedule.readForcingItem("scrawled-note");
-      schedule.readForcingItem("stone-tablet");
+  it("lose the first of the two seconds to a call change held by a stall, so a lone note's doesn't last", () => {
+    const upAfterStall = (...items: ForcingItem[]) => {
+      const schedule = new WaveSchedule();
+      const readOn = FIRST_CALL_CHANGE - 5;
+      advanceTo(schedule, 1, readOn - 1);
+      items.forEach((item) => schedule.readForcingItem(item));
+      schedule.stall(readOn, 5);
+      schedule.closeInterface();
+      advanceTo(schedule, readOn, FIRST_CALL_CHANGE);
+      return schedule.interfaces.up;
     };
-    read();
-    schedule.clearForShot(1);
-    expect(schedule.interfaces.holding).toBe(false);
-    read();
-    schedule.landShot(2, 1);
-    expect(schedule.interfaces.open).toBeNull();
-    expect(schedule.interfaces.queued.map(({ item }) => item)).toEqual(["scrawled-note", "stone-tablet"]);
-  });
-
-  it("break on a call change", () => {
-    const schedule = new WaveSchedule();
-    advanceTo(schedule, 1, FIRST_CALL_CHANGE - 1);
-    schedule.readForcingItem("scrawled-note");
-    expect(schedule.advance(FIRST_CALL_CHANGE).callChange).toBe(true);
-    expect(schedule.interfaces.holding).toBe(false);
-  });
-
-  it("clear their queued seconds on a call change no stall holds", () => {
-    const schedule = new WaveSchedule();
-    advanceTo(schedule, 1, FIRST_CALL_CHANGE - 1);
-    schedule.readForcingItem("scrawled-note");
-    schedule.closeInterface();
-    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "scrawled-note" }]);
-    expect(schedule.advance(FIRST_CALL_CHANGE).callChange).toBe(true);
-    expect(schedule.interfaces.holding).toBe(false);
+    expect(upAfterStall("scrawled-note", "stone-tablet")).toBe(1);
+    expect(upAfterStall("scrawled-note")).toBe(0);
   });
 });
 

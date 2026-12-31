@@ -72,7 +72,8 @@ describe("pet rock", () => {
     const { game, click, interact } = rockHolder();
     click(interact);
     click({ type: "rock-option", option: "stay" });
-    game.schedule.breakInterface(game.ticks);
+    game.schedule.interfaces.queueBreak(game.ticks);
+    game.tick();
     click({ type: "continue" });
     expect(game.schedule.isStalled(game.ticks)).toBe(false);
   });

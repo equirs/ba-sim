@@ -3,8 +3,9 @@
 A free and open source browser simulator for the Barbarian Assault minigame in Old School RuneScape. Hosted at
 [basim.app](https://basim.app).
 
-This is not a full OSRS engine or a private server. This is a fan-made project unaffiliated with Jagex. 
-All of the 3D assets and some 2D interfaces are Jagex property.
+This is not a full OSRS engine or a private server; for the foreseeable future, I'm keeping it a static site.
+This is a fan-made project unaffiliated with Jagex. All of the 3D assets and some 2D interfaces are Jagex property
+(and are not hosted here).
 
 ![Wave 5 main attacker POV](docs/screenshot.png)
 
@@ -26,7 +27,7 @@ All of the 3D assets and some 2D interfaces are Jagex property.
 - **Scenery:** ladder, horn of glory, and penance caves are clickable but do nothing.
 - **Teammate health + medic calls:** the interface isn't drawn and the Medic option on the horn does nothing.
 - **Gear for non-attackers:** only attackers wear equipment with combat bonuses. Some equipment isn't available,
-particularly the weapons used only in solo attacker strats.
+  particularly the weapons used only in solo attacker strats.
 - **Run energy:** never drains. Teams shouldn't come close to exhausting run energy if playing efficiently.
 - **Auto retaliate:** always off. I would recommend not using auto-retal in BA.
 - **Emotes:** only Zombie Hand, Skill Cape and Uri transform work. Some emote-performing items (like marionettes) are absent.
@@ -34,12 +35,12 @@ particularly the weapons used only in solo attacker strats.
 
 ## Scripts
 
-Scripted teammates can perform any legal action in any role. Everything from basic commands or raw clicks to 
-sophisticated routines reading and responding to different game states is possible. The API is just TypeScript, 
+Scripted teammates can perform any legal action in any role. Everything from basic commands or raw clicks to
+sophisticated routines reading and responding to different game states is possible. The API is just TypeScript,
 so you can make custom scripts as complex as your heart desires.
 
-Scripts **cannot cheat**: earlier versions of the API exposed information that wasn't visible in the game client 
-(exact npc hp and indices, internal states and targeting, things outside of render distance). The current API does not 
+Scripts **cannot cheat**: earlier versions of the API exposed information that wasn't visible in the game client
+(exact npc hp and indices, internal states and targeting, things outside of render distance). The current API does not
 allow any of this and returns only what the client can see in its `View`s. A good script will try to estimate things
 (like which player a healer is lured onto) using the `ba-sim` utils package.
 
@@ -92,18 +93,18 @@ without any of the proprietary assets.
 
 ## Contributing
 
-If something doesn't match the game: File an issue with the wave, what happened and what you expected. 
+If something doesn't match the game: File an issue with the wave, what happened and what you expected.
 It would be extra helpful if you included:
 
 - the wave's conditions using the Export button in the Conditions panel
 - a screenshot, video clip or RuneLite log of the real game
 
-If you want to contribute: Create an issue or ask me first before you start working on something and open a PR. 
+If you want to contribute: Create an issue or ask me first before you start working on something and open a PR.
 [AGENTS.md](AGENTS.md) explains more about how the code is laid out.
 
 ## Credits and license
 
-This sim wouldn't exist without help from many others in BA community. I'm a scrub and am not that knowledgeable or competent. 
+This sim wouldn't exist without help from many others in BA community. I'm a scrub and am not that knowledgeable or competent.
 See the About page on the site for credits.
 
 The code is under the [MIT license](LICENSE). The game's models, interface art and sounds, including those in the

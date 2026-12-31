@@ -4,6 +4,7 @@ import { lastChat } from "../calls/chat-calls";
 import { escapeCalledSince, lateRunnerLeft, RESPAWNED_TICKS } from "../calls/late-runner";
 import { mainsLeftoverStall } from "./leftover-stall";
 import { lobbyWalk } from "./lobby-walk";
+import { loneHold, stackedHold } from "./hold-clicks";
 import { noteWalk } from "./note-walk";
 import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 
@@ -11,7 +12,8 @@ export { typedTime } from "../../core/time";
 
 // the death of a runner dying from the trap counts once it has stood still for this many ticks
 const RUNNER_DEATH_STILL_TICKS = 3;
-// how many of a freeze's last ticks a main with nothing queued spams prayers on, since each break only closes one
+// how many of a freeze's last ticks a main with nothing queued spams prayers on, since a hit, shot or death closes the
+// ones clicked before it
 const PRAYER_SPAM_TICKS = 2;
 // how many prayers a main clicks in a tick
 const PRAYERS_PER_TICK = 2;
@@ -201,6 +203,7 @@ export function* holdWaveEndCheck(
   const escaped = () => escapeCalledSince(m, start - RESPAWNED_TICKS);
   const runnersLeft = () => m.game.runners.some(unkilled) || (escaped() && m.game.runnersLeft > 0) || lateRunnerLeft(m);
   let redsBefore = 0;
+  let praying = false;
   while (m.game.healersKilled < m.game.healersTotal || runnersLeft() || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
@@ -213,8 +216,10 @@ export function* holdWaveEndCheck(
     const known = (ticks: number) => deathsKnown(m, calledEndTick(), ticks);
     const redReady = redsBefore > 0;
     redsBefore = m.game.eggsLoaded("red");
+    praying = praysThroughStall(m, praying, dieWithin);
     yield* holdTick(m, {
       redReady,
+      praying,
       dieWithin,
       known,
       drops,
@@ -246,6 +251,8 @@ interface HoldState {
    * next.
    */
   readonly redReady: boolean;
+  /** Whether to click prayers, which open once the stall ends. */
+  readonly praying: boolean;
   readonly dieWithin: (ticks: number, trends?: ReadonlyMap<number, number>) => boolean;
   /** Returns whether the deaths within the ticks are certain, rather than guessed. */
   readonly known: (ticks: number) => boolean;
@@ -261,7 +268,7 @@ interface HoldState {
 // One tick of the hold. A main can't time a blind force, which is as likely to add anti as to save time.
 function* holdTick(
   m: PlayerApi,
-  { redReady, dieWithin, known, drops, runnersDieWithin, blind }: HoldState,
+  { redReady, praying, dieWithin, known, drops, runnersDieWithin, blind }: HoldState,
 ): ScriptSteps {
   const stall = clickLandsFrozen(m) || !redReady ? null : mainsLeftoverStall(m);
   if (stall !== null) {
@@ -273,7 +280,7 @@ function* holdTick(
     m.note("shrank over the call change");
     yield* m.stall("shrink", ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
   } else {
-    const clicks = forceClicks(m, { dieWithin, known, drops });
+    const clicks = forceClicks(m, { praying, dieWithin, known, drops });
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
 }
@@ -327,9 +334,10 @@ export function unseenHealersDie(m: PlayerApi, last: number): boolean {
 // how many ticks before the call change the main shrinks, so that the shrink's freeze covers it
 const SHRINK_LEAD = 2;
 
-// Whether to shrink to keep the force over the next call change. The change closes the interfaces holding the check
-// unless a stall's freeze covers it. The note and tablet read along with it carry the force through. Doesn't shrink
-// while a runner is alive, since holding the check longer keeps logs from respawning, which a broken trap needs.
+// Whether to shrink to keep the force over the next call change. The change closes the interfaces holding the check from
+// the tick before it (e.g. 60.0), unless a stall covers that. It only closes one of the note's and tablet's seconds, so
+// reading both along with the shrink carries the force through. Doesn't shrink while a runner is alive, since holding
+// the check longer keeps logs from respawning, which a broken trap needs.
 function shrinkDue(
   m: PlayerApi,
   dieWithin: (ticks: number) => boolean,
@@ -337,18 +345,18 @@ function shrinkDue(
 ): boolean {
   const toCall = m.game.nextCallChangeTick - m.game.tick;
   const stalled = (m.game.stallEndsOn ?? 0) > m.game.tick;
-  const healersLeft = !dieWithin(toCall) && runnersDieWithin(m, toCall);
+  const healersLeft = !dieWithin(toCall - 1) && runnersDieWithin(m, toCall);
   return !stalled && toCall <= SHRINK_LEAD && healersLeft && m.me.canStall("shrink");
 }
 
 // the tick's clicks that hold the check until the last death, or none to wait
 function forceClicks(
   m: PlayerApi,
-  { dieWithin, known, drops }: Pick<HoldState, "dieWithin" | "known" | "drops">,
+  { praying, dieWithin, known, drops }: Pick<HoldState, "praying" | "dieWithin" | "known" | "drops">,
 ): Command[] {
   const up = m.me.interfacesUp;
   if (clickLandsFrozen(m) || penanceLeftToSpawn(m)) {
-    return heldClicks(m, dieWithin);
+    return heldClicks(m, praying);
   }
   if (up === 0 && checkEndsWave(m, (ticks) => dieWithin(ticks) && known(ticks))) {
     return walkAheadOfCheck(m);
@@ -424,39 +432,22 @@ function releasingClick(m: PlayerApi): Command {
   return m.me.interfacesUp === 1 ? lobbyWalk(m) : m.clicks.closeInterface();
 }
 
-// The clicks while a stall runs, or while penance are left to spawn, which needs the check to run. With nothing queued
-// near a stall's end, prayers hold the delayed check past a death that comes after it. A break only closes one of them.
-function heldClicks(m: PlayerApi, dieWithin: (ticks: number) => boolean): Command[] {
-  const toSpawn = penanceLeftToSpawn(m);
-  if (!clickLandsFrozen(m)) {
-    return m.me.interfacesUp > 0 ? [m.clicks.closeInterface()] : [];
+// Whether to spam prayers over the stall's last ticks. With nothing queued by then, they hold the delayed check past a
+// death that comes after it.
+function praysThroughStall(m: PlayerApi, praying: boolean, dieWithin: (ticks: number) => boolean): boolean {
+  if (!clickLandsFrozen(m) || penanceLeftToSpawn(m)) {
+    return false;
   }
   const checkIn = (m.game.stallEndsOn ?? m.game.tick) - m.game.tick;
-  const queues = m.me.interfacesUp === 0 && checkIn <= PRAYER_SPAM_TICKS && !toSpawn;
-  return queues && !dieWithin(checkIn) ? Array.from({ length: PRAYERS_PER_TICK }, () => m.clicks.prayer("Smite")) : [];
+  return checkIn <= PRAYER_SPAM_TICKS && (praying || m.me.interfacesUp === 0) && !dieWithin(checkIn);
 }
 
-// a tick's clicks that leave the tablet's second interface up, or without an orb, one open and one queued, or without
-// forcing items, a lone prayer box
-function stackedHold(m: PlayerApi): Command[] {
-  const note = m.clicks.read("scrawled-note");
-  const tablet = m.clicks.read("stone-tablet");
-  const orb = m.clicks.feel("locator-orb");
-  if (note.length > 0 && tablet.length > 0) {
-    return [...note, ...tablet, ...(orb.length > 0 ? orb : tablet)];
+// the clicks while a stall runs, or while penance are left to spawn, which needs the check to run
+function heldClicks(m: PlayerApi, praying: boolean): Command[] {
+  if (praying) {
+    return Array.from({ length: PRAYERS_PER_TICK }, () => m.clicks.prayer("Smite"));
   }
-  const notes = [...note, ...m.clicks.read("translated-note")];
-  return notes.length > 0 ? notes : loneHold(m, 0);
-}
-
-// a tick's clicks that leave one interface open for a death to break; Escape closes one of a stack of two, two tablet
-// reads leave the tablet's second, and a prayer leaves its box
-function loneHold(m: PlayerApi, up: number): Command[] {
-  const tablet = m.clicks.read("stone-tablet");
-  if (up >= 2) {
-    return [m.clicks.closeInterface()];
-  }
-  return tablet.length > 0 ? [...tablet, ...tablet] : [m.clicks.prayer("Smite")];
+  return !clickLandsFrozen(m) && m.me.interfacesUp > 0 ? [m.clicks.closeInterface()] : [];
 }
 
 /**

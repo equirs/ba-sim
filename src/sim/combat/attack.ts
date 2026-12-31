@@ -2,6 +2,7 @@ import { record, subjectName } from "../log/wave-log";
 import { ATTACK_STYLES, type AttackStyle } from "../wave/calls";
 import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import type { Game } from "../game";
+import { hurtPlayer } from "../health/hurt-player";
 import type { Arrow, WeaponKind } from "../items/items";
 import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
@@ -82,7 +83,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
     gainXp(game, player, { npc: hit, damage: Math.min(dealt, hit.hitpoints) }, style);
   }
   if (!correct) {
-    player.health.queue({ amount: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1, style: "damage", combat: true });
+    hurtPlayer(game, player, { amount: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1, style: "damage", combat: true });
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
   player.appearance.play(attack.spec ? "spec" : "attack", game.ticks);
