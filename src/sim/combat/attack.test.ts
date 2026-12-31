@@ -124,7 +124,7 @@ describe("attacks", () => {
   it("turn an idle npc on the hitter as the hit lands, and leave one with a target on it", () => {
     // wrong arrows, so the hits deal nothing and the fighter lives
     const { game, input, player, fighter } = armed(tile(24, 44), "field-arrow");
-    const other = game.participants[0]!.player;
+    const other = game.defender;
     input.push(ATTACK);
     while (fighter.hits.length === 0) {
       expect(fighter.target).toBeNull();

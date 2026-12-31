@@ -9,7 +9,7 @@ import type { Target } from "../commands/commands";
 import type { ItemKind, Vial } from "./items";
 
 const SPRING = tile(26, 14);
-const TEAMMATE = { kind: "player", index: 0 } as const;
+const TEAMMATE = { kind: "player", index: 1 } as const;
 
 // a healer holding the vial, with the defender hurt and poisoned beside them
 function healerWith(vial: Vial, options: Partial<GameOptions> = {}) {

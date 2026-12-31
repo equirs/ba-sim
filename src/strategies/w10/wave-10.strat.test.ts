@@ -45,8 +45,8 @@ describe("W10 X 69s preset", () => {
 describe("W10 X 66s preset", () => {
   const options = { ...presetWave(preset("X 66s", 10)), depth: 1, attackersPotted: true };
 
-  it("ends on 66.0 on the recorded seed", () => {
-    const { waveEndTick } = play({ ...options, seed: 1796849384493 }, "s e s e e e".split(" "));
+  it("ends on 66.0 on seed 1", () => {
+    const { waveEndTick } = play({ ...options, seed: 1 }, "s e s e e e".split(" "));
     expect(waveEndTick).toBe(waveTick(66.0));
   });
 });

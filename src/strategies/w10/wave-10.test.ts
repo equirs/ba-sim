@@ -31,6 +31,13 @@ describe("W10 Reg preset", () => {
     expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
   });
 
+  it("has the defender kill the runners that never stacked", () => {
+    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed: 22 };
+    const { deathTicks, allDeadTick } = play({ ...team, maxTicks: waveTick(240.0) }, []);
+    expect(deathTicks.filter((tick) => tick === 105)).toEqual([]);
+    expect(allDeadTick).not.toBeNull();
+  });
+
   it.each([1, 2, 3, 4, 5, 6])("has the main call its stall's end, or a tick later, on seed %i", (seed) => {
     const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed };
     let late: number | null = null;
@@ -62,7 +69,7 @@ describe("W10 X 69s preset", () => {
   const options = { ...presetWave(preset("X 69s", 10)), depth: 1, attackersPotted: true };
 
   it("has the main cape on 60.0 when the last reserve spawns then", () => {
-    const { notes, waveEndTick } = play({ ...options, seed: 43 }, []);
+    const { notes, waveEndTick } = play({ ...options, seed: 157 }, []);
     expect(notes.map(({ label }) => label)).toContain("caped at 60.0 for a 60 spawn");
     expect(waveEndTick).toBe(waveTick(76.2));
   });
@@ -70,7 +77,7 @@ describe("W10 X 69s preset", () => {
   it("has the main cape cooking for the healer player's 72+ after a late restock", () => {
     let called = false;
     let stall: string | null = null;
-    const { waveEndTick } = play({ ...options, seed: 20 }, [], (game) => {
+    const { waveEndTick } = play({ ...options, seed: 4 }, [], (game) => {
       called ||= game.messages.some(({ text }) => text === "72+");
       stall = game.scrollerStall;
     });

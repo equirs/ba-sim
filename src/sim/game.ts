@@ -104,6 +104,7 @@ export class Game {
     east: new Trap("East trap", EAST_TRAP),
     west: new Trap("West trap", WEST_TRAP),
   };
+  /** The players in scroll order, which ends with the defender. */
   readonly participants: Participant[];
   readonly runners: Runners;
   readonly healers: Healers;
@@ -217,14 +218,17 @@ export class Game {
   }
 
   get defender(): Player {
-    return this.participants[0]!.player;
+    return this.participants.at(-1)!.player;
   }
 
   roleOf(player: Player): Role | null {
     return this.participants.find((participant) => participant.player === player)?.role ?? null;
   }
 
-  /** Adds a teammate who starts on the tile, e.g. a scripted collector, named by their role unless given a name. */
+  /**
+   * Adds a teammate who starts on the tile, e.g. a scripted collector, named by their role unless given a name. Call it
+   * in scroll order, since each teammate goes after the others and before the defender.
+   */
   addPlayer(
     start: Tile,
     role: Role,
@@ -240,7 +244,8 @@ export class Game {
     if (role === "attacker" && this.options.attackersPotted === true) {
       player.drunkOn.set("divine-super-combat", this.ticks).set("divine-ranging", this.ticks);
     }
-    this.participants.push({ player, role, controller, scroller, name, ...(seat === undefined ? {} : { seat }) });
+    const teammate = { player, role, controller, scroller, name, ...(seat === undefined ? {} : { seat }) };
+    this.participants.splice(-1, 0, teammate);
     return player;
   }
 

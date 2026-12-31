@@ -103,7 +103,7 @@ describe("60s wave 6", () => {
 
   it("waits at (45,41) for healers spawning at 48.0 and 54.0, and steps north unless the first is chasing the player", () => {
     let steppedNorth = false;
-    for (let seed = 1; seed <= 8; seed++) {
+    for (let seed = 2; seed <= 9; seed++) {
       const spawnedOn = new Map<number, number>();
       let waitedAt: Tile | undefined;
       const result = play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {

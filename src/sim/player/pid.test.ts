@@ -143,7 +143,7 @@ describe("PlayerTurns", () => {
   }
 
   it("forces the scroller to either end, keeping the others in order", () => {
-    const [defender, scroller, healer] = team() as [Participant, Participant, Participant];
+    const [scroller, healer, defender] = team() as [Participant, Participant, Participant];
     const participants = [defender, scroller, healer];
     expect(new PlayerTurns("scroller-first", new Rng(1)).sorted(participants, 1)).toEqual([scroller, defender, healer]);
     expect(new PlayerTurns("scroller-last", new Rng(1)).sorted(participants, 1)).toEqual([defender, healer, scroller]);

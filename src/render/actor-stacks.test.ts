@@ -25,8 +25,8 @@ describe("actor stacks", () => {
       collector,
     ]);
     expect(stacks.lines(collector)).toEqual([
-      { kind: "player", index: 2 },
       { kind: "player", index: 1 },
+      { kind: "player", index: 0 },
       { kind: "fighter", id: fighter.id },
     ]);
     expect(stacks.lines(attacker)).toEqual([]);

@@ -9,8 +9,8 @@ describe("actor menus", () => {
     const { game, input } = testGame();
     game.addPlayer(tile(31, 30), "collector", input);
     const players = [
-      { kind: "player", index: 0 },
       { kind: "player", index: 1 },
+      { kind: "player", index: 0 },
     ] as const;
     const options = menuOptions(game, players, tile(30, 30));
     expect(options.map(menuLabel)).toEqual([

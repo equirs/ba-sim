@@ -1,11 +1,11 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
 import { chebyshev, TICK } from "ba-sim/utils/basics";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { kiteAway, setUpAutoMulti } from "ba-sim/utils/defender";
+import { killLeftoverRunners, kiteAway, setUpAutoMulti, strandedRunners } from "ba-sim/utils/defender";
 import { followsMe, targetsTile } from "ba-sim/utils/penance";
 import { fortyEightOnMain, AUTO_MULTI_EAST, AUTO_MULTI_WEST } from "ba-sim/presets";
-import { SOUTH_OF_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
-import { RENDER_EDGE } from "ba-sim/tiles/w10";
+import { SOUTH_OF_TRAP, WEST_CANNON, WEST_LAUNCHER, WEST_OF_TRAP } from "ba-sim/tiles";
+import { EAST_LOGS, RENDER_EDGE } from "ba-sim/tiles/w10";
 
 // healers on you get stuck north of trap at (45,39)
 const STEP_SOUTH = tile(SOUTH_OF_TRAP.x, SOUTH_OF_TRAP.y - 1);
@@ -13,6 +13,8 @@ const STEP_SOUTH = tile(SOUTH_OF_TRAP.x, SOUTH_OF_TRAP.y - 1);
 // through its los.
 const ONTO_ROW_31 = tile(STEP_SOUTH.x, RENDER_EDGE.y);
 const TRAP_FOOD = 5;
+// multi is over by now
+const LEFTOVERS_FROM = 66.0;
 
 /**
  * Food nw of trap kills the first runner, an auto multi setup west of trap stacks the other 5. Once it
@@ -43,6 +45,8 @@ export default defenderScript({
     if (lureTheSixty) {
       yield* lureFromRowThirtyTwo(d);
     }
+    // kill any runner that left the stack
+    yield* killLeftoverRunners(d, { logs: EAST_LOGS, trapFood: WEST_OF_TRAP });
     // 60s is on main, so your healers walk straight into the player healer next to it
     yield* d.walkTo(WEST_CANNON);
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
@@ -68,7 +72,7 @@ const LEAVE_FOR_THE_RENDER_EDGE = 57.6;
  */
 function* holdRowThirtyOne(d: DefenderApi): ScriptSteps<boolean> {
   let headed = false;
-  while (!multikilled(d)) {
+  while (!multiOver(d)) {
     if (fortyEightOnMain(d) && d.time >= STEP_TO_THE_LURE - TICK / 2) {
       return true;
     }
@@ -94,8 +98,8 @@ function* holdRowThirtyOne(d: DefenderApi): ScriptSteps<boolean> {
 }
 
 // stack only eats together while it's rendered
-function multikilled(d: DefenderApi): boolean {
-  return d.game.runners.every((runner) => runner.dying);
+function multiOver(d: DefenderApi): boolean {
+  return d.game.runners.every((runner) => runner.dying) || strandedRunners(d, LEFTOVERS_FROM);
 }
 
 // 1n of the render edge, in the 60s's los, use this if main has the 48s in the pocket
@@ -109,7 +113,7 @@ const MOST_LURE_TICKS = 6;
 function* lureFromRowThirtyTwo(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(LEAVE_FOR_THE_RENDER_EDGE);
   yield* d.startWalking(RENDER_LURE);
-  yield* d.waitUntil(() => multikilled(d));
+  yield* d.waitUntil(() => multiOver(d));
   yield* d.waitUntil(() => d.game.healersOut >= SIXTY_SECOND || d.time >= LAST_LATE_LURE);
   const lured = yield* d.waitUntil(() => sixtyOnMe(d), MOST_LURE_TICKS);
   if (!lured) {

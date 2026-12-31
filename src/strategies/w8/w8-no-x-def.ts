@@ -66,14 +66,18 @@ export default defenderScript({
     yield* relureApart(d, RELURE);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     yield* d.waitUntilTime(FIRE_FROM);
-    if (yield* stopWhen(() => strandedRunners(d, LEFTOVERS_FROM), shootHealers(d, EAST_LAUNCHER))) {
+    if (yield* stopWhen(() => strandedRunners(d, LEFTOVERS_FROM), shootReds(d))) {
       d.note("fed leftover runners");
       yield* killLeftoverRunners(d);
-      yield* shootHealers(d, EAST_LAUNCHER);
+      yield* shootReds(d);
     }
-    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
+
+function* shootReds(d: DefenderApi): ScriptSteps {
+  yield* shootHealers(d, EAST_LAUNCHER);
+  yield* shootLeftovers(d, EAST_SIDE_CANNON);
+}
 
 /**
  * Drop enough trap food for every runner left, saving 4 of the call for the triangle (3 if the trap needs more).

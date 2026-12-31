@@ -102,11 +102,11 @@ describe("Timeline", () => {
     timeline.seek(recording.ticks);
     expect(timeline.game.waveEndTick).toBe(recording.ticks);
     expect(timeline.game.participants.map(({ role, scroller }) => [role, scroller])).toEqual([
-      ["defender", false],
       ["attacker", true],
       ["attacker", false],
       ["healer", false],
       ["collector", false],
+      ["defender", false],
     ]);
   });
 
@@ -193,11 +193,11 @@ describe("Timeline", () => {
     timeline.restart(OPTIONS, { scrollOrder: "ACHLD" });
     stepTo(timeline, 10);
     expect(timeline.game.participants.map(({ role }) => role)).toEqual([
-      "defender",
       "attacker",
       "collector",
       "healer",
       "collector",
+      "defender",
     ]);
     timeline.play("leech");
     expect(timeline.player.position).toEqual(timeline.game.layout.startSlots[3]);

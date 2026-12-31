@@ -16,7 +16,7 @@ const runTo = (game: Game, tick: number) => {
 function targeted(seed = 1) {
   const { game } = testGame({ seed, spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
   const player = game.addPlayer(tile(24, 42), "attacker", new InputQueue());
-  game.participants.splice(0, 1);
+  game.participants.pop();
   return { game, player };
 }
 

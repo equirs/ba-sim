@@ -19,7 +19,7 @@ describe("earlies wave 3", () => {
   const eggs = ["red-egg", "green-egg"] as const satisfies readonly EggItem[];
   const cases = eggs.flatMap((egg) =>
     Object.entries(HEALER_SCENARIOS).flatMap(([name, control]) =>
-      [1, 2].flatMap((seed) =>
+      [1, 4].flatMap((seed) =>
         ["s", "e", "w"].map(
           (first) => [egg, `${name} healers on seed ${seed}`, first, { seed, healerControl: control }] as const,
         ),

@@ -54,7 +54,7 @@ describe("standard wave 4", () => {
 
   it("calls sh once the first three healers have all their first call foods", () => {
     let calledOn: number | null = null;
-    play({ ...options, seed: 1 }, [], (game) => {
+    play({ ...options, seed: 23 }, [], (game) => {
       const sh = game.messages.find(({ channel, text }) => channel === "friends" && text.toLowerCase() === "sh");
       calledOn ??= sh?.tick ?? null;
     });

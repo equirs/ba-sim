@@ -9,13 +9,13 @@ const run = (seed: number) => play({ ...presetWave(preset("Standard", 9)), depth
 
 describe("the healer's x call", () => {
   it("has the main cape over the call change when the healers need more of the called food", () => {
-    const caped = run(11).notes.find(({ label }) => label === CAPED);
+    const caped = run(20).notes.find(({ label }) => label === CAPED);
     expect(caped).toBeDefined();
     expect(caped!.tick).toBeGreaterThan(waveTick(87.0));
   });
 
   it("isn't made in a wave that ends by 90.0", () => {
-    const wave = run(1);
+    const wave = run(4);
     expect(wave.waveEndTick).toBeLessThanOrEqual(waveTick(90.0));
     expect(wave.notes.map(({ label }) => label)).not.toContain(CAPED);
   });

@@ -107,7 +107,7 @@ describe("Blue wave 9 without a zombie", () => {
       ...presetWave(preset("Blue", 9)),
       depth: 1,
       attackersPotted: true,
-      seed: 8,
+      seed: 7,
       maxTicks: waveTick(120),
     };
     const { waveEndTick } = play(wave, [], (game) => {
@@ -138,8 +138,8 @@ describe("Blue wave 9 without a zombie", () => {
 
 describe("Wave 9's last healer", () => {
   it.each([
-    { name: "Standard", seed: 88, by: 95.4 },
-    { name: "Blue", seed: 188, by: 105.0 },
+    { name: "Standard", seed: 68, by: 95.4 },
+    { name: "Blue", seed: 5, by: 105.0 },
   ])("gets found by the healer player after it wanders off ($name)", ({ name, seed, by }) => {
     const wave = { ...presetWave(preset(name, 9)), depth: 1, attackersPotted: true, seed, maxTicks: waveTick(by) };
     const result = play(wave, []);
@@ -167,7 +167,7 @@ describe("W9 Standard", () => {
   it("has the defender lead a short-fed 12s around from the logs to the trap, then step onto the trap food", () => {
     let sprayedOut = false;
     let onTheFood = false;
-    const wave = { ...standard, attackersPotted: false, seed: 63, maxTicks: waveTick(42.0) };
+    const wave = { ...standard, attackersPotted: false, seed: 16, maxTicks: waveTick(42.0) };
     const result = play(wave, [], (game) => {
       const target = game.healers.list.find(({ id }) => id === 2)?.target;
       const following = target?.kind === "player" && target.player === game.defender;
@@ -190,7 +190,7 @@ describe("W9 Standard", () => {
   it("has the main pin an rp healer that follows it west of the cannon until the healer player feeds it", () => {
     let pinned = 0;
     let fed = false;
-    const wave = { ...standard, attackersPotted: false, seed: 164, maxTicks: waveTick(48.0) };
+    const wave = { ...standard, attackersPotted: false, seed: 35, maxTicks: waveTick(48.0) };
     const result = play(wave, [], (game) => {
       const twentyFour = game.healers.list.find(({ id }) => id === 4);
       if (twentyFour !== undefined && sameTile(twentyFour.position, tile(37, 35))) {
@@ -206,7 +206,7 @@ describe("W9 Standard", () => {
   it("has the waiting main shoot a fighter in reach, then stall with its cape", () => {
     let hitpoints = Infinity;
     let stalled = false;
-    const wave = { ...standard, attackersPotted: false, seed: 52, maxTicks: waveTick(75.0) };
+    const wave = { ...standard, attackersPotted: false, seed: 40, maxTicks: waveTick(75.0) };
     play(wave, [], (game) => {
       const six = game.combat.fighter.list.find(({ id }) => id === 1);
       hitpoints = six?.hitpoints ?? hitpoints;
@@ -239,7 +239,7 @@ describe("W9 Standard", () => {
 
   it("has the healer give the 48s's food to the others when the 48s can't come by 54.0", () => {
     const foods = new Map<number, number>();
-    play({ ...standard, attackersPotted: false, seed: 545, maxTicks: waveTick(59.4) }, [], (game) => {
+    play({ ...standard, attackersPotted: false, seed: 517, maxTicks: waveTick(59.4) }, [], (game) => {
       game.healers.list.forEach(({ id, foodsEaten }) => foods.set(id, foodsEaten));
     });
     expect([3, 4, 5, 6].map((id) => foods.get(id))).toEqual([2, 2, 2, 2]);
@@ -283,7 +283,7 @@ describe("W9 Standard", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 11, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 28, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

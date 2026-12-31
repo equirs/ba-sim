@@ -10,6 +10,13 @@ import { preset } from "../catalog";
 const options = { ...presetWave(preset("No X", 8)), depth: 1, attackersPotted: true };
 
 describe("W8 No X", () => {
+  it("has the defender feed runners that the multi missed once the reds run out", () => {
+    const moves = "we s eeeeswse sss ewswew sssw swwsw".split(" ");
+    const { allDeadTick } = play({ ...options, seed: 93, maxTicks: waveTick(180.0) }, moves);
+    // 155.4 without the food
+    expect(allDeadTick).toBeLessThan(waveTick(114.0));
+  });
+
   it("lets a ws s second runner reach the Henke mainstack as the defender drops it", () => {
     let reached = false;
     play(options, "wswsss s s s s s s".split(" "), (game) => {
@@ -57,7 +64,7 @@ describe("W8 No X", () => {
 
   it("has the defender step out for an unimportant healer's spray, not the 30s's or 36s's", () => {
     const sprayers: number[] = [];
-    const { notes } = play({ ...options, seed: 12, maxTicks: waveTick(53.4) }, [], (game) => {
+    const { notes } = play({ ...options, seed: 3, maxTicks: waveTick(53.4) }, [], (game) => {
       const onDefender = game.healers.playerSprays.filter(
         ({ tick, player }) => tick === game.ticks && player === game.defender,
       );
@@ -118,7 +125,7 @@ describe("W8 X", () => {
 
   it("poisons the 30s before 33.0 after a wrong guess at the second call", () => {
     let poisonedOn: number | null = null;
-    play({ ...xOptions, seed: 1798222401844, maxTicks: waveTick(33.0) }, [], (game) => {
+    play({ ...xOptions, seed: 1, maxTicks: waveTick(33.0) }, [], (game) => {
       const thirty = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       poisonedOn ??= thirty !== undefined && thirty.foodsEaten > 0 ? game.ticks : null;
     });
@@ -154,7 +161,7 @@ describe("W8 X", () => {
   });
 
   it.each([
-    { name: "a single first call blue, by staying west for more", seed: 54, wanted: 5 },
+    { name: "a single first call blue, by staying west for more", seed: 3, wanted: 5 },
     { name: "eggs that all broke converting, from around the trap", seed: 199, wanted: 1 },
   ])("has the collector make up for $name", ({ seed, wanted }) => {
     const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed };
@@ -189,7 +196,7 @@ describe("W8 X", () => {
   it("feeds a 30s that walks past the healer player on the way back from the restock", () => {
     const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
     let foods = 0;
-    play({ ...threeX, seed: 1797873477900, attackersPotted: true, maxTicks: waveTick(57.0) }, [], (game) => {
+    play({ ...threeX, seed: 53, attackersPotted: true, maxTicks: waveTick(57.0) }, [], (game) => {
       foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
     });
     expect(foods).toBe(5);

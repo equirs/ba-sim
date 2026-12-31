@@ -1,11 +1,13 @@
 import { defenderScript, tile, type DefenderApi, type HealerView, type ScriptSteps } from "ba-sim";
-import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { chebyshev, sameTile, stopWhen, TICK } from "ba-sim/utils/basics";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
   distractCrashedRunners,
   eastStart,
+  killLeftoverRunners,
   relureEastOfCannon,
   stackHardCrashes,
+  strandedRunners,
   type EastRelure,
   hendiTriangle,
 } from "ba-sim/utils/defender";
@@ -72,9 +74,7 @@ export default defenderScript({
     yield* d.waitUntilTime(LEAVE_TRAP_TIMES.find((time) => time >= d.time) ?? d.time);
     yield* hendiTriangle(d, RELURE_WAIT);
     yield* relure(d);
-    yield* d.waitUntilTime(FIRE_FROM);
-    yield* shootHealers(d, EAST_LAUNCHER);
-    yield* shootLeftovers(d, EAST_SIDE_CANNON);
+    yield* finishWave(d);
   },
 });
 
@@ -99,8 +99,25 @@ function* lateMulti(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(LATE_LEAVE_TRAP);
   yield* hendiTriangle(d, RELURE_WAIT, 3);
   yield* relure(d);
+  yield* finishWave(d);
+}
+
+// multi is over by now (runners die by 73.8)
+const LEFTOVERS_FROM = 75.0;
+
+// shoot reds, but go feed any runners the multi missed
+function* finishWave(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(FIRE_FROM);
+  if (yield* stopWhen(() => strandedRunners(d, LEFTOVERS_FROM), shootReds(d))) {
+    d.note("fed leftover runners");
+    yield* killLeftoverRunners(d);
+    yield* shootReds(d);
+  }
+}
+
+function* shootReds(d: DefenderApi): ScriptSteps {
   yield* shootHealers(d, EAST_LAUNCHER);
+  yield* shootLeftovers(d, EAST_SIDE_CANNON);
 }
 
 // Bring the 48s east of the cannon for reds. 42s too, if healer didn't alch or it was a bad spread. Don't let the 60s

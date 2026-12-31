@@ -152,7 +152,7 @@ describe("W5 54s", () => {
   }
 
   it("gives the 24s a second call food after missing the 30.0 and 30.6 foods, which the reds still bring in by 54.0", () => {
-    const first = { ...options, seed: 4, pidOrder: "scroller-first" } as const;
+    const first = { ...options, seed: 2, pidOrder: "scroller-first" } as const;
     const result = play(first, ["s", "s", "s", "s", "s"], missThirtyFood(5));
     expect(result.notes.map((note) => note.label)).toContain(
       "missed the 30.0 food, so the 24s took a second call food",

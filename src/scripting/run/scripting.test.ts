@@ -253,11 +253,11 @@ describe("seated teammates", () => {
   it("go by their seat's name in the scroll order", () => {
     const { game } = new ScriptedGame({ ...testGame().game.options }, [], "AHHCD");
     expect(game.participants.map(({ name }) => name)).toEqual([
-      "Defender",
       "Attacker",
       "2nd Healer",
       "Main Healer",
       "Collector",
+      "Defender",
     ]);
   });
 });

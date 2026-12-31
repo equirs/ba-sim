@@ -46,7 +46,7 @@ describe("eggless wave 3", () => {
   it("feeds the 12s healer in its window when it goes to the defender after a south runner", () => {
     let onDefender = false;
     let fedOn = Infinity;
-    play({ ...options, seed: 7 }, ["s", "s", "e", "e"], (game) => {
+    play({ ...options, seed: 5 }, ["s", "s", "e", "e"], (game) => {
       const twelve = game.healers.list.find(({ id }) => id === 2);
       onDefender ||= twelve?.target?.kind === "player" && twelve.target.player === game.defender;
       if (fedOn === Infinity && (twelve?.foodsEaten ?? 0) > 0) {

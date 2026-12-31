@@ -25,7 +25,7 @@ describe("57s wave 6", () => {
   it("ends at 57.0 with the main's stall and the team's eggs, on any healer scenario", () => {
     const recorded = {
       ...options,
-      seed: 1793988372868,
+      seed: 3,
       forcedCalls: {
         collector: ["blue-egg", "red-egg"],
         defender: ["tofu", "crackers"],

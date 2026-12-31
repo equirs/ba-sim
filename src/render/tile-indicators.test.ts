@@ -11,8 +11,8 @@ describe("teammateTiles", () => {
     const healer = game.addPlayer(tile(30, 30), "healer", new InputQueue());
     game.addPlayer(tile(31, 30), "collector", new InputQueue());
     expect(teammateTiles(game, healer)).toEqual([
-      { tile: tile(33, 16), color: PALETTE.defenderTile },
       { tile: tile(31, 30), color: PALETTE.collectorTile },
+      { tile: tile(33, 16), color: PALETTE.defenderTile },
     ]);
   });
 });
@@ -28,7 +28,7 @@ const style = (a: number): TileStyle => ({
 describe("indicatedTiles", () => {
   it("lists hovered, destination, teammates in the true tile's style with role colors, then the true tile", () => {
     const { game } = testGame();
-    const player = game.participants[0]!.player;
+    const player = game.defender;
     game.addPlayer(tile(31, 30), "collector", new InputQueue());
     const section = { highlight: true, style: style(200) };
     const tiles = indicatedTiles({
@@ -49,7 +49,7 @@ describe("indicatedTiles", () => {
 
   it("leaves out sections that are off, and everything while the plugin is off", () => {
     const { game } = testGame();
-    const player = game.participants[0]!.player;
+    const player = game.defender;
     const preview = { destination: null, landings: [], steps: [] };
     const frame = { game, player, preview, hoveredTile: tile(20, 20), pathMarkers: null };
     const off = { highlight: false, style: style(255) };
@@ -61,7 +61,7 @@ describe("indicatedTiles", () => {
 
   it("puts Path Markers' landings under the indicators, in its own style", () => {
     const { game } = testGame();
-    const player = game.participants[0]!.player;
+    const player = game.defender;
     const path = style(30);
     const tiles = indicatedTiles({
       game,

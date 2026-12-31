@@ -50,7 +50,7 @@ describe("using an item with no effect", () => {
     player.position = OPEN_FLOOR;
     const start = tile(OPEN_FLOOR.x + 5, OPEN_FLOOR.y);
     game.addPlayer(start, "collector", new InputQueue());
-    input.push({ type: "interact", target: { kind: "use", item: "tofu", on: { kind: "player", index: 1 } } });
+    input.push({ type: "interact", target: { kind: "use", item: "tofu", on: { kind: "player", index: 0 } } });
     game.tick();
     for (let tick = 0; tick < 10 && player.interaction !== null; tick++) {
       game.tick();

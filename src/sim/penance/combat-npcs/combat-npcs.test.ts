@@ -37,7 +37,7 @@ describe("fighters and rangers", () => {
 
   it("pick a target every 10 ticks, and fighters walk in to attack it every 4 ticks", () => {
     const { game, player } = waveWithFighters();
-    game.participants.splice(0, 1);
+    game.participants.pop();
     runTo(game, 19);
     const [fighter] = game.combat.fighter.list;
     expect(fighter!.target).toBeNull();
@@ -56,7 +56,7 @@ describe("fighters and rangers", () => {
 
   it("keep and chase a target that stays out of their sight on their picks", () => {
     const { game, player } = waveWithFighters();
-    game.participants.splice(0, 1);
+    game.participants.pop();
     runTo(game, 20);
     const ranger = game.combat.ranger.list[0]!;
     expect(ranger.target).toBe(player);
@@ -161,7 +161,7 @@ describe("a ranger on its target", () => {
 describe("a ranger hit by a player", () => {
   const hitAt = (landsOn: number) => {
     const { game, player } = waveWithFighters();
-    game.participants.splice(0, 1);
+    game.participants.pop();
     player.position = tile(18, 41);
     runTo(game, 10);
     const ranger = game.combat.ranger.list[0]!;

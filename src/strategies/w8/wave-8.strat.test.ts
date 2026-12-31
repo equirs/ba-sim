@@ -13,7 +13,7 @@ describe("W8 X", () => {
   });
 
   it("ends on 72.0 when the 30s follows the healer player to the restock", () => {
-    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 76 };
+    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 138 };
     const { waveEndTick } = play({ ...wave, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
     expect(waveEndTick).toBe(waveTick(72.0));
   });

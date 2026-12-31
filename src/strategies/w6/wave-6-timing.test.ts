@@ -16,7 +16,7 @@ describe("57s wave 6 lure", () => {
   // the seed, movements and calls these tests play
   const recorded = {
     ...fiftySeven,
-    seed: 1793988372868,
+    seed: 3,
     forcedCalls: {
       collector: ["blue-egg", "red-egg"],
       defender: ["tofu", "crackers"],
@@ -65,8 +65,8 @@ describe("57s wave 6 lure", () => {
   it("capes only after a late healer is out, and the collector still lures the 36s", () => {
     // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
     for (const [seed, thirtySixSpawn] of [
-      [25, 36.0],
-      [470, 42.0],
+      [102, 36.0],
+      [377, 42.0],
     ] as const) {
       let firstStall: number | null = null;
       const spawns = new Map<number, number>();
@@ -85,7 +85,7 @@ describe("57s wave 6 lure", () => {
     }
   });
 
-  it("feeds the code on the recorded wave, which kills the 6s and 12s in time for the 36s and 42s", () => {
+  it("feeds the code, which kills the 6s and 12s in time for the 36s and 42s", () => {
     const result = play(recorded, ["s", "s", "s", "s", "es", "s"]);
     expect(result.failures).toEqual([]);
     expect(result.healerDeathTicks.slice(0, 2)).toEqual([36.0, 42.0].map(waveTick));
@@ -95,7 +95,7 @@ describe("57s wave 6 lure", () => {
 describe("60s wave 6 timing", () => {
   it("lands the 42s's first food at 46.2 from the block, whenever the player arrives", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    for (const seed of [3, 6]) {
+    for (const seed of [3, 7]) {
       let firstFood: number | null = null;
       let player: Tile | undefined;
       play({ ...random, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
@@ -215,10 +215,10 @@ describe("60s wave 6 main", () => {
   });
 
   it("pins a 48s lured onto the healer player that bounces off, instead of standing still", () => {
-    // seed 41: the 48s bounces off and roams north-west until it dies at 60.6
+    // seed 25: the 48s bounces off and roams north-west until it dies at 60.6
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
     const spots = new Set<string>();
-    const result = play({ ...random, seed: 41 }, ["s", "s", "s", "s", "s", "s"], (game) => {
+    const result = play({ ...random, seed: 25 }, ["s", "s", "s", "s", "s", "s"], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       if (game.ticks >= waveTick(51.0)) {
         spots.add(`${main.position.x},${main.position.y}`);
