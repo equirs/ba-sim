@@ -39,11 +39,11 @@ export interface WaveRolls {
   combatSide(sides: readonly Tile[], npc: CombatNpc): Tile;
 
   /** Rolls the damage of a player's hit, 0 on a miss. */
-  playerHit(rolls: AttackRolls, defenceRoll: number): number;
+  playerHit(rolls: AttackRolls, defenceRoll: number, npc: CombatNpc): number;
   /** Rolls the damage of Slice and Dice's four hits. */
-  clawSpec(rolls: AttackRolls, defenceRoll: number): readonly number[];
+  clawSpec(rolls: AttackRolls, defenceRoll: number, npc: CombatNpc): readonly number[];
   /** Rolls Burning barrage's three hits. */
-  burningSpec(rolls: AttackRolls, defenceRoll: number): BurningSpec;
+  burningSpec(rolls: AttackRolls, defenceRoll: number, npc: CombatNpc): BurningSpec;
   /** Rolls whether a hit burns, from its chance between 0 and 1. */
   burns(chance: number): boolean;
   /** Rolls the damage of a fighter's or ranger's hit on a player, 0 on a miss. */

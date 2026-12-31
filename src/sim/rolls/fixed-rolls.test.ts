@@ -5,13 +5,13 @@ import type { GameOptions } from "../game-options";
 import { FOODS } from "../items/items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
-import type { HealerChoice } from "./fixed-choices";
+import type { FixedChoices, NpcChoice } from "./fixed-choices";
 import { checkChoicesUsed } from "./unused-choices";
 
 const IN_SIGHT = tile(38, 43);
 
 // a game with a main and a collector in sight of the healer spawn along with the defender
-function fixedGame(healer: readonly HealerChoice[] = [], options: Partial<GameOptions> = {}): Game {
+function fixedGame(healer: readonly NpcChoice[] = [], options: Partial<GameOptions> = {}): Game {
   const { game } = testGame({ fixedChoices: { healers: { 1: healer } }, ...options });
   game.addPlayer(IN_SIGHT, "attacker", new InputQueue(), { scroller: true, name: "Main", seat: "main attacker" });
   game.addPlayer(IN_SIGHT, "collector", new InputQueue(), { name: "Collector", seat: "collector" });
@@ -54,7 +54,7 @@ describe("a healer's fixed choices", () => {
   });
 
   it("must alternate players and runners", () => {
-    const twice: HealerChoice = { kind: "player", player: "main" };
+    const twice: NpcChoice = { kind: "player", player: "main" };
     expect(() => fixedGame([twice, twice])).toThrow("healer 1 must alternate players and runners");
   });
 
@@ -64,7 +64,7 @@ describe("a healer's fixed choices", () => {
 });
 
 describe("a fixed roam", () => {
-  const sprayDefender: HealerChoice = { kind: "player", player: "defender" };
+  const sprayDefender: NpcChoice = { kind: "player", player: "defender" };
   const sprayed = (game: Game) => () => game.healers.list[0]?.lastSprayed === "player";
 
   it("starts once the healer is idle", () => {
@@ -75,7 +75,7 @@ describe("a fixed roam", () => {
   });
 
   it("waits for its tick", () => {
-    const roam: HealerChoice = { kind: "roam", to: tile(30, 30), on: 40 };
+    const roam: NpcChoice = { kind: "roam", to: tile(30, 30), on: 40 };
     const game = fixedGame([sprayDefender, roam], { spawnRunners: false });
     tickUntil(game, () => game.ticks === 39);
     expect(game.healers.list[0]!.destination).not.toEqual(tile(30, 30));
@@ -86,6 +86,32 @@ describe("a fixed roam", () => {
   it("fails if the healer wasn't idle on its tick", () => {
     const game = fixedGame([sprayDefender, { kind: "roam", to: tile(30, 30), on: 1 }], { spawnRunners: false });
     expect(() => tickUntil(game, () => game.ticks === 40)).toThrow("it wasn't idle then");
+  });
+});
+
+describe("a fighter's fixed choices", () => {
+  const main: NpcChoice = { kind: "player", player: "main" };
+  const roam: NpcChoice = { kind: "roam", to: tile(40, 40) };
+
+  function fighterGame(fighter: readonly NpcChoice[]) {
+    const options = { fixedChoices: { fighters: { 1: fighter } }, spawnCombatNpcs: true };
+    const game = fixedGame([], options);
+    const spawned = () => game.combat.fighter.list[0];
+    return { game, spawned };
+  }
+
+  it("roam until its first target", () => {
+    const { game, spawned } = fighterGame([roam, main]);
+    tickUntil(game, () => spawned()?.destination.x === 40);
+    expect(spawned()!.target).toBeNull();
+    game.participants[0]!.player.position = spawned()!.position;
+    tickUntil(game, () => spawned()!.target !== null);
+    expect(spawned()!.target).toBe(game.participants[0]!.player);
+  });
+
+  it("can't roam after a target, or target runners", () => {
+    expect(() => fighterGame([main, roam])).toThrow("fighter 1 only roams before its first target");
+    expect(() => fighterGame([main, { kind: "runner", runner: 1 }])).toThrow("fighter 1 can't target runners");
   });
 });
 
@@ -139,19 +165,41 @@ describe("fixed hits", () => {
   const rolls = { attackRoll: 19999, maxHit: 40 };
   const defenceRoll = 9999;
 
+  // rolls hits on the wave's first fighter
+  function hits(fixedChoices: FixedChoices) {
+    const { game } = testGame({ fixedChoices, spawnCombatNpcs: true });
+    tickUntil(game, () => game.combat.fighter.list.length > 0);
+    const npc = game.combat.fighter.list[0]!;
+    return {
+      game,
+      hit: () => game.rolls.playerHit(rolls, defenceRoll, npc),
+      spec: () => game.rolls.clawSpec(rolls, defenceRoll, npc),
+    };
+  }
+
   it("average to the game's odds", () => {
     // 3 in 4 swings land
-    const average = fixedGame().rolls;
-    expect(average.playerHit(rolls, defenceRoll)).toBe(15);
-    expect(average.clawSpec(rolls, defenceRoll)).toEqual([28, 14, 8, 6]);
+    const average = hits({});
+    expect(average.hit()).toBe(15);
+    expect(average.spec()).toEqual([28, 14, 8, 6]);
   });
 
   it("can all hit the max or miss", () => {
-    const [max, miss] = (["max", "miss"] as const).map(
-      (playerHits) => testGame({ fixedChoices: { playerHits } }).game.rolls,
-    );
-    expect(max!.playerHit(rolls, defenceRoll)).toBe(40);
-    expect(miss!.playerHit(rolls, defenceRoll)).toBe(0);
-    expect(miss!.clawSpec(rolls, defenceRoll)).toEqual([0, 0, 0, 0]);
+    expect(hits({ playerHits: "max" }).hit()).toBe(40);
+    const miss = hits({ playerHits: "miss" });
+    expect(miss.hit()).toBe(0);
+    expect(miss.spec()).toEqual([0, 0, 0, 0]);
+  });
+
+  it("miss the chosen npc once for each time it's listed", () => {
+    const fighter = { kind: "fighter", id: 1 } as const;
+    const { hit, spec } = hits({ misses: [fighter, { kind: "ranger", id: 1 }, fighter] });
+    expect([hit(), spec(), hit()]).toEqual([0, [0, 0, 0, 0], 15]);
+  });
+
+  it("fail when a listed miss never happens", () => {
+    const { game } = hits({ misses: [{ kind: "fighter", id: 1 }] });
+    game.combat.fighter.kill(game.combat.fighter.list[0]!, game.ticks);
+    expect(() => checkChoicesUsed(game)).toThrow("choices never used: a miss on fighter 1");
   });
 });

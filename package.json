@@ -17,6 +17,7 @@
     "test:strats": "vitest run --project strats",
     "coverage": "vitest run --project unit --coverage",
     "baseline": "tsx tools/preset-baseline.ts",
+    "fix-seed": "tsx tools/fix-seed.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tools",
     "format": "prettier --write \"{src,tools}/**/*.ts\" \"*.{ts,js}\"",

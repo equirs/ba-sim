@@ -1,17 +1,26 @@
 import type { Game } from "../game";
+import type { ChoosingKind } from "./fixed-choices";
 import { FixedRolls } from "./fixed-rolls";
 
+/** A wave had fixed choices that never happened. */
+export class UnusedChoicesError extends Error {}
+
 /**
- * Throws if a wave with fixed rolls has choices left that can't happen anymore, since its runner or healer is gone or
- * the wave is over. Does nothing for a seeded wave.
+ * Throws if a wave with fixed rolls has choices left that can't happen anymore, since the npc is gone or the wave is
+ * over. Does nothing for a seeded wave.
  */
 export function checkChoicesUsed(game: Game): void {
   if (!(game.rolls instanceof FixedRolls)) {
     return;
   }
-  const unused = [...unusedRunnerMoves(game), ...unusedHealerChoices(game, game.rolls), ...unusedCalls(game)];
+  const unused = [
+    ...unusedRunnerMoves(game),
+    ...unusedNpcChoices(game, game.rolls),
+    ...unusedMisses(game, game.rolls),
+    ...unusedCalls(game),
+  ];
   if (unused.length > 0) {
-    throw new Error(`choices never used: ${unused.join("; ")}`);
+    throw new UnusedChoicesError(`choices never used: ${unused.join("; ")}`);
   }
 }
 
@@ -24,11 +33,22 @@ function unusedRunnerMoves(game: Game): string[] {
   });
 }
 
-function unusedHealerChoices(game: Game, { healers }: FixedRolls): string[] {
-  const diedOn = game.healers.deathTicks();
-  return healers
-    .filter(({ id }) => isOver(game) || diedOn[id - 1] !== null)
-    .flatMap((healer) => healer.left().map((choice) => `healer ${healer.id} to ${choice}`));
+function unusedNpcChoices(game: Game, { npcs }: FixedRolls): string[] {
+  return npcs
+    .filter((npc) => isOver(game) || hasDied(game, npc))
+    .flatMap((npc) => npc.left().map((choice) => `${npc.kind} ${npc.id} to ${choice}`));
+}
+
+function unusedMisses(game: Game, { misses }: FixedRolls): string[] {
+  return misses.filter((npc) => isOver(game) || hasDied(game, npc)).map(({ kind, id }) => `a miss on ${kind} ${id}`);
+}
+
+function hasDied(game: Game, { kind, id }: { readonly kind: ChoosingKind; readonly id: number }): boolean {
+  if (kind === "healer") {
+    return game.healers.deathTicks()[id - 1] !== null;
+  }
+  const { out, list } = game.combat[kind];
+  return id <= out && !list.some((npc) => npc.id === id && !npc.dying);
 }
 
 function unusedCalls(game: Game): string[] {

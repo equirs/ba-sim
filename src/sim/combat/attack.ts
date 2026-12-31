@@ -175,7 +175,7 @@ function slash({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const damage =
     game.options.alwaysMaxHit === true
       ? maxClawSpecDamage(rolls.maxHit)
-      : game.rolls.clawSpec(rolls, npcDefenceRoll(npc.defenceLevel));
+      : game.rolls.clawSpec(rolls, npcDefenceRoll(npc.defenceLevel), npc);
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
 }
 
@@ -184,7 +184,7 @@ function burningBarrage(game: Game, rolls: AttackRolls, npc: CombatNpc): Swing[]
   const max = game.options.alwaysMaxHit === true;
   const { hits, burnChance } = max
     ? maxBurningClawSpecDamage(rolls.maxHit)
-    : game.rolls.burningSpec(rolls, npcDefenceRoll(npc.defenceLevel));
+    : game.rolls.burningSpec(rolls, npcDefenceRoll(npc.defenceLevel), npc);
   return hits.map((damage, i) => ({
     npc,
     damage,
@@ -209,7 +209,7 @@ function darkBowRoll(game: Game, rolls: AttackRolls, npc: CombatNpc, spec: boole
 function roll(game: Game, rolls: AttackRolls, npc: CombatNpc): number {
   return game.options.alwaysMaxHit === true
     ? rolls.maxHit
-    : game.rolls.playerHit(rolls, npcDefenceRoll(npc.defenceLevel));
+    : game.rolls.playerHit(rolls, npcDefenceRoll(npc.defenceLevel), npc);
 }
 
 /** Returns a bow's hit delay in ticks for the distance in tiles. */
