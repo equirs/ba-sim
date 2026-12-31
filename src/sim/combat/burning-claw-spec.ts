@@ -1,5 +1,6 @@
 import type { Rng } from "../rng";
 import { rollsHit } from "./rolls";
+import { averageHits } from "./spec-odds";
 
 /** Burning barrage's three hits and each hit's chance to burn. */
 export interface BurningSpec {
@@ -34,6 +35,13 @@ export function burningClawSpecDamage(rng: Rng, attackRoll: number, defenceRoll:
 export function maxBurningClawSpecDamage(maxHit: number): BurningSpec {
   const best = LANDED[0];
   return { hits: best.split(Math.floor((maxHit * best.max) / 4)), burnChance: best.burn };
+}
+
+/** Returns the average damage of each of Burning barrage's hits, from the chance for a swing to land. */
+export function averageBurningClawSpecDamage(chance: number, maxHit: number): number[] {
+  const landed = LANDED.map(({ min, max, split }) => split(Math.round((maxHit * (min + max)) / 8)));
+  const missed = MISSED.reduce((sum, damage) => sum + damage, 0) / MISSED.length;
+  return averageHits(chance, landed, [missed, 0, 0]);
 }
 
 function quarter(total: number): number {

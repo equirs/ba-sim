@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DEFENDER_DISPENSER, HEALER_DISPENSER } from "../arena-layout";
 import { InputQueue } from "../controller";
 import type { Game } from "../game";
@@ -181,10 +181,10 @@ describe("clicks around an arrive delay", () => {
     healer.position = OPEN_FLOOR;
     healer.previousPosition = OPEN_FLOOR;
     healer.destination = OPEN_FLOOR;
-    // a healer that sprayed and has no search due only moves on a roam roll, which never comes up here
+    // a healer that sprayed and has no search due only moves to roam
     healer.lastSprayed = "player";
     healer.nextSearchOn = Number.POSITIVE_INFINITY;
-    vi.spyOn(game.healerRng, "nextInt").mockReturnValue(1);
+    game.rolls.healerRoam = () => null;
     input.push({ type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } });
     for (let tick = 0; tick < 6 && chebyshev(player.position, OPEN_FLOOR) > 1; tick++) {
       game.tick();

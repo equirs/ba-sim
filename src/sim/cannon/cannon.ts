@@ -15,7 +15,6 @@ export type EggColor = (typeof EGG_COLORS)[number];
 const SHOOTER_COUNT_LAG = 4;
 const DAMAGE: Record<EggColor, number> = { red: RED_DAMAGE, green: GREEN_DAMAGE, blue: 0 };
 const SPLASH_DAMAGE = 1;
-const SPLASH_ODDS = 2;
 
 /** An egg on its way, which follows its target wherever it goes. Red hits the tick after it lands. */
 export interface EggFlight {
@@ -179,7 +178,7 @@ export class Cannon {
     // a failed roll hits the rest for 0 as well
     let rolling = true;
     for (const npc of searchOrder(game, near)) {
-      rolling &&= game.cannonRng.nextInt(SPLASH_ODDS) === 0;
+      rolling &&= game.rolls.splash();
       npc.takeHit(rolling ? SPLASH_DAMAGE : 0, game.ticks, damageBy(by));
       recordHits(game, npc);
     }

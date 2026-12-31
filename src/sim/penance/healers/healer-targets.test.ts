@@ -143,7 +143,7 @@ describe("healer targets", () => {
   it("walks to the destination left from the tick before a first-check spray", () => {
     const game = hiddenDefender();
     const healer = firstHealer(game);
-    game.healerRng.nextInt = () => 1;
+    game.rolls.healerRoam = () => null;
     healer.position = tile(39, 42);
     healer.target = { kind: "player", player: game.defender };
     game.defender.position = tile(35, 43);
@@ -165,7 +165,7 @@ describe("healer targets", () => {
   it("has no destination left after a second-check spray", () => {
     const game = hiddenDefender();
     const healer = firstHealer(game);
-    game.healerRng.nextInt = () => 1;
+    game.rolls.healerRoam = () => null;
     healer.position = tile(39, 43);
     healer.target = { kind: "player", player: game.defender };
     game.defender.position = tile(37, 43);
@@ -182,9 +182,9 @@ describe("healer targets", () => {
     const game = hiddenDefender();
     const healer = firstHealer(game);
     let rolls = 0;
-    game.healerRng.nextInt = () => {
+    game.rolls.healerRoam = () => {
       rolls++;
-      return 1;
+      return null;
     };
     healer.position = tile(38, 43);
     healer.target = { kind: "player", player: game.defender };

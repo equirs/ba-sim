@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rng } from "../rng";
-import { burningClawSpecDamage } from "./burning-claw-spec";
-import { clawSpecDamage } from "./claw-spec";
+import { averageBurningClawSpecDamage, burningClawSpecDamage } from "./burning-claw-spec";
+import { averageClawSpecDamage, clawSpecDamage } from "./claw-spec";
 import { npcDefenceRoll, rollsHit } from "./rolls";
 import { hitChance, specKillChance, type KillingSpec, type SpecTarget } from "./spec-odds";
 
@@ -58,5 +58,27 @@ describe("spec kill odds", () => {
       const exact = specKillChance(spec, rolls, target, level);
       expect(Math.abs(exact - sampledKills(spec, rolls, target, level))).toBeLessThan(0.01);
     }
+  });
+});
+
+describe("spec averages", () => {
+  const defence = npcDefenceRoll(66);
+
+  it.each([
+    ["Slice and Dice", averageClawSpecDamage, clawSpecDamage],
+    [
+      "Burning barrage",
+      averageBurningClawSpecDamage,
+      (...args: Parameters<typeof clawSpecDamage>) => burningClawSpecDamage(...args).hits,
+    ],
+  ] as const)("match %s's sampled hits", (_, average, sample) => {
+    const rng = new Rng(7);
+    const totals = average(1, 34).map(() => 0);
+    for (let i = 0; i < SAMPLES; i++) {
+      sample(rng, 20000, defence, 34).forEach((damage, hit) => (totals[hit]! += damage));
+    }
+    average(hitChance(20000, defence), 34).forEach((damage, hit) => {
+      expect(Math.abs(damage - totals[hit]! / SAMPLES)).toBeLessThan(0.75);
+    });
   });
 });

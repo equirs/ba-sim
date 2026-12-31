@@ -1,11 +1,5 @@
 import { EGG_ITEMS, FOODS, POISON_FOODS, type EggItem, type Food, type PoisonFood } from "../items/items";
-import { Rng } from "../rng";
-
-// keep each role's calls from shifting the others'
-const CALL_RNG_SALT = 0x43414c;
-const POISON_CALL_RNG_SALT = 0x48454c;
-const EGG_CALL_RNG_SALT = 0x454743;
-const ATTACK_CALL_RNG_SALT = 0x415454;
+import type { WaveRolls } from "../rolls/wave-rolls";
 
 /** The styles an attacker can be called, each answered by a melee stance or its arrows. */
 export const ATTACK_STYLES = ["accurate", "aggressive", "defensive", "controlled"] as const;
@@ -20,21 +14,18 @@ export interface ForcedCalls {
 }
 
 /**
- * A role's calls through a wave, in order from the first call. Each sequence rolls from its own seeded stream, so
- * nothing players do can change a later call. Forced calls come first, skipping back to back repeats since the call
- * always changes.
+ * A role's calls through a wave, in order from the first call. Forced calls come first, skipping back to back repeats
+ * since the call always changes.
  */
 export class CallSequence<T> {
-  private readonly rng: Rng;
   private readonly calls: T[];
   private changes = -1;
 
   constructor(
-    seed: number,
     private readonly options: readonly T[],
+    private readonly roll: (others: readonly T[]) => T,
     forced: readonly T[] = [],
   ) {
-    this.rng = new Rng(seed);
     this.calls = forced.filter((call, i) => call !== forced[i - 1]);
   }
 
@@ -49,7 +40,7 @@ export class CallSequence<T> {
     while (this.calls.length <= changes) {
       const current = this.calls.at(-1);
       const others = this.options.filter((option) => option !== current);
-      this.calls.push(others[this.rng.nextInt(others.length)]!);
+      this.calls.push(this.roll(others));
     }
     return this.calls[changes]!;
   }
@@ -63,11 +54,11 @@ export interface WaveCalls {
   readonly attacker: CallSequence<AttackStyle>;
 }
 
-export function waveCalls(seed: number, forced: ForcedCalls = {}): WaveCalls {
+export function waveCalls(rolls: WaveRolls, forced: ForcedCalls = {}): WaveCalls {
   return {
-    defender: new CallSequence(seed ^ CALL_RNG_SALT, FOODS, forced.defender),
-    healer: new CallSequence(seed ^ POISON_CALL_RNG_SALT, POISON_FOODS, forced.healer),
-    collector: new CallSequence(seed ^ EGG_CALL_RNG_SALT, EGG_ITEMS, forced.collector),
-    attacker: new CallSequence(seed ^ ATTACK_CALL_RNG_SALT, ATTACK_STYLES, forced.attacker),
+    defender: new CallSequence(FOODS, (others) => rolls.call("defender", others), forced.defender),
+    healer: new CallSequence(POISON_FOODS, (others) => rolls.call("healer", others), forced.healer),
+    collector: new CallSequence(EGG_ITEMS, (others) => rolls.call("collector", others), forced.collector),
+    attacker: new CallSequence(ATTACK_STYLES, (others) => rolls.call("attacker", others), forced.attacker),
   };
 }

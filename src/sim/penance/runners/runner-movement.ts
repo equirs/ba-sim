@@ -44,7 +44,7 @@ export function freeMovementDestination(game: Game, runner: Runner): Tile {
     return toCave;
   }
   const { x, y } = runner.position;
-  switch (runner.rollDirection(game.rng)) {
+  switch (runner.rollDirection(game.rolls)) {
     case "south":
       return tile(x, y - FREE_MOVEMENT_TILES);
     case "west":

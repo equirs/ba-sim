@@ -1,15 +1,13 @@
 import { blocksPenance } from "../arena-layout";
 import type { Game } from "../game";
-import type { Rng } from "../rng";
 import { sameTile, tile, type Tile } from "../tile";
 
 /**
- * Returns a random tile north, south, east or west of the tile, which penance step to from their target's own tile. It
- * can be blocked, and they stay put that tick if so.
+ * Returns the tiles north, south, east and west of the tile. Penance step to a random one from their target's own tile,
+ * and stay put that tick if it's blocked.
  */
-export function randomSide(rng: Rng, { x, y }: Tile): Tile {
-  const sides = [tile(x, y + 1), tile(x, y - 1), tile(x + 1, y), tile(x - 1, y)];
-  return sides[rng.nextInt(sides.length)]!;
+export function sidesOf({ x, y }: Tile): Tile[] {
+  return [tile(x, y + 1), tile(x, y - 1), tile(x + 1, y), tile(x - 1, y)];
 }
 
 /**

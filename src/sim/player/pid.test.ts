@@ -3,7 +3,7 @@ import { InputQueue } from "../controller";
 import type { Game, Participant } from "../game";
 import type { PidOrder } from "./pid";
 import { PlayerTurns } from "./pid";
-import { Rng } from "../rng";
+import { SeededRolls } from "../rolls/seeded-rolls";
 import { FIRST_CALL_CHANGE } from "../wave/schedule";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
@@ -145,8 +145,16 @@ describe("PlayerTurns", () => {
   it("forces the scroller to either end, keeping the others in order", () => {
     const [scroller, healer, defender] = team() as [Participant, Participant, Participant];
     const participants = [defender, scroller, healer];
-    expect(new PlayerTurns("scroller-first", new Rng(1)).sorted(participants, 1)).toEqual([scroller, defender, healer]);
-    expect(new PlayerTurns("scroller-last", new Rng(1)).sorted(participants, 1)).toEqual([defender, healer, scroller]);
+    expect(new PlayerTurns("scroller-first", new SeededRolls(1)).sorted(participants, 1)).toEqual([
+      scroller,
+      defender,
+      healer,
+    ]);
+    expect(new PlayerTurns("scroller-last", new SeededRolls(1)).sorted(participants, 1)).toEqual([
+      defender,
+      healer,
+      scroller,
+    ]);
   });
 
   it("rolls the healer ahead of the scroller about half the time", () => {
@@ -154,7 +162,7 @@ describe("PlayerTurns", () => {
     let healerFirst = 0;
     for (let seed = 1; seed <= seeds; seed++) {
       const participants = team();
-      const turns = new PlayerTurns("rolled", new Rng(seed)).sorted(participants, FIRST_CALL_CHANGE);
+      const turns = new PlayerTurns("rolled", new SeededRolls(seed)).sorted(participants, FIRST_CALL_CHANGE);
       if (turns.findIndex(({ role }) => role === "healer") < turns.findIndex(({ scroller }) => scroller)) {
         healerFirst++;
       }
@@ -165,7 +173,7 @@ describe("PlayerTurns", () => {
 
   it("rolls new PIDs during a long wave", () => {
     const participants = team();
-    const turns = new PlayerTurns("rolled", new Rng(5));
+    const turns = new PlayerTurns("rolled", new SeededRolls(5));
     const orders = new Set<string>();
     for (let tick = 1; tick <= 600; tick++) {
       orders.add(

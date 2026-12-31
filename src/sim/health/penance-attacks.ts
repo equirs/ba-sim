@@ -1,5 +1,4 @@
 import type { CombatKind, CombatNpc } from "../penance/combat-npcs/combat-npc";
-import { rollDamage, rollsHit } from "../combat/rolls";
 import type { Game } from "../game";
 import type { Player } from "../player/player";
 import { chebyshev } from "../tile";
@@ -28,8 +27,7 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
   const wave = game.options.wave - 1;
   const attackRoll = (level[wave]! + 9) * 64;
   const defenceRoll = playerDefenceRoll(game, player, npc.kind === "fighter" ? "crush" : "ranged");
-  const rng = game.penanceHitRng;
-  const rolled = rollsHit(rng, attackRoll, defenceRoll) ? rollDamage(rng, maxHit[wave]!) : 0;
+  const rolled = game.rolls.penanceHit({ attackRoll, maxHit: maxHit[wave]! }, defenceRoll);
   const amount = Math.min(rolled, player.health.hitpoints);
   const distance = chebyshev(npc.position, player.position);
   const delay = npc.kind === "fighter" ? 0 : 1 + Math.floor((3 + distance) / 6);

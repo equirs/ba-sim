@@ -83,3 +83,18 @@ function uniformKill(min: number, max: number, damage: (total: number) => number
   }
   return kills / (max - min + 1);
 }
+
+/**
+ * Returns the average damage of each of a spec's hits. Takes the chance for a swing to land, the hits by which swing
+ * lands first, and the average hits when they all miss.
+ */
+export function averageHits(
+  chance: number,
+  landed: readonly (readonly number[])[],
+  missed: readonly number[],
+): number[] {
+  return missed.map((miss, hit) => {
+    const onLanding = landed.reduce((sum, hits, swing) => sum + chance * (1 - chance) ** swing * hits[hit]!, 0);
+    return Math.round(onLanding + (1 - chance) ** landed.length * miss);
+  });
+}

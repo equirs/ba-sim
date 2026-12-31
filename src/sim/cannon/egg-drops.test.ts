@@ -9,7 +9,7 @@ const eggs = (items: readonly GroundItem[]) => items.filter(({ kind }) => kind.e
 
 function withDrop(shape: number, options: Partial<GameOptions> = {}) {
   const { game } = testGame({ spawnHealers: false, spawnRunners: false, ...options });
-  game.eggRng.nextInt = () => shape;
+  game.rolls.eggDrop = (shapes) => shapes[shape]!;
   game.eggDrops.drop(game, tile(30, 30));
   return game;
 }
@@ -25,7 +25,7 @@ describe("egg drops", () => {
 
   it("fall on the penance's tile when their own is blocked", () => {
     const { game } = testGame({ spawnHealers: false, spawnRunners: false });
-    game.eggRng.nextInt = () => 0;
+    game.rolls.eggDrop = (shapes) => shapes[0]!;
     game.map.isWalkable = (t) => t.x !== 30 || t.y !== 31;
     game.eggDrops.drop(game, tile(30, 30));
     expect(eggs(game.ground.at(tile(30, 30)))).toHaveLength(2);
@@ -33,7 +33,7 @@ describe("egg drops", () => {
 
   it("fall on the penance's tile instead of a trap's", () => {
     const { game } = testGame({ spawnHealers: false, spawnRunners: false });
-    game.eggRng.nextInt = () => 1;
+    game.rolls.eggDrop = (shapes) => shapes[1]!;
     const { x, y } = game.traps.east.tile;
     const at = tile(x - 1, y + 1);
     game.eggDrops.drop(game, at);

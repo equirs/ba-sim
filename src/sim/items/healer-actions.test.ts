@@ -154,7 +154,7 @@ describe("healer role", () => {
     target.destination = target.position;
     target.lastSprayed = "runner";
     target.nextSearchOn = Infinity;
-    game.healerRng.nextInt = () => 1;
+    game.rolls.healerRoam = () => null;
     player.position = tile(45, 39);
     const food = { kind: "healer", id: target.id, food: game.poisonCall } as const;
     player.interaction = food;

@@ -4,6 +4,7 @@ import type { GameOptions } from "../../sim/game-options";
 import type { HealerControl } from "../../sim/penance/healers/healer-control";
 import type { PidOrder } from "../../sim/player/pid";
 import type { Seat } from "../../sim/player/scroll-order";
+import { checkChoicesUsed } from "../../sim/rolls/unused-choices";
 import { runnerCounts } from "../../sim/waves";
 import type { ScriptNote } from "../api/player-api";
 import { ScriptedGame, teamPlays, type Team } from "./scripted-game";
@@ -104,7 +105,7 @@ export function sweep(options: SweepOptions): SweepResult[] {
 
 /**
  * Plays one wave with the team's scripts, ending as ScriptedGame.finish does. Calls `onTick`
- * after each tick, e.g. to print the wave as it plays.
+ * after each tick, e.g. to print the wave as it plays. Throws if a fixed choice can't happen or never got used.
  */
 export function play(options: SweepOptions, movements: readonly string[], onTick?: (game: Game) => void): SweepResult {
   const scripted = new ScriptedGame(
@@ -129,6 +130,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
   scripted.finish(options.maxTicks, onTick);
   scripted.dispose();
   const { game } = scripted;
+  checkChoicesUsed(game);
   return {
     movements,
     usedMovements: movements.map((forced, i) => forced.slice(0, game.runners.byId(i + 1)?.freeMovements.length ?? 0)),

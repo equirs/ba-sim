@@ -4,7 +4,6 @@ import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import { damageBy } from "../penance/hits";
 import type { Player } from "../player/player";
 import { roleLevel, type LevelOptions } from "../player/role-level";
-import type { Rng } from "../rng";
 
 /** A player's hit on its way to a fighter or ranger. */
 export interface PendingHit {
@@ -33,9 +32,6 @@ export class AttackHits {
   /** Wrong-style hits so far, which cost honour after the first. */
   wrongHits = 0;
   private pending: PendingHit[] = [];
-
-  /** Rolls players' accuracy and damage, apart from other streams so attacks can't change what else happens. */
-  constructor(readonly rng: Rng) {}
 
   add(hit: PendingHit): void {
     this.pending.push(hit);

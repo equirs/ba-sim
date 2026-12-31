@@ -33,7 +33,7 @@ export function finishConverting(game: Game, player: Player): void {
   for (const [egg, count] of held) {
     for (let i = 0; i < count; i++) {
       player.inventory.remove(egg);
-      if (game.cannonRng.nextInt(100) < percent) {
+      if (game.rolls.eggSurvives(percent)) {
         results.push(CONVERTS_TO[egg]);
       } else {
         lost = true;

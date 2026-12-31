@@ -51,7 +51,7 @@ export class EggDrops {
   /** Drops 6 eggs around a dead penance. An egg whose tile is blocked falls on the penance's own tile. */
   drop(game: Game, from: Tile): void {
     record(game, "Eggs", `drop centered on ${at(from)}`, "item");
-    const shape = SHAPES[game.eggRng.nextInt(SHAPES.length)]!;
+    const shape = game.rolls.eggDrop(SHAPES);
     for (const [kind, dx, dy] of shape) {
       const spot = tile(from.x + dx, from.y + dy);
       const item = { kind, tile: isBlocked(game, spot) ? from : spot, good: false };

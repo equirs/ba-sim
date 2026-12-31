@@ -22,7 +22,9 @@ import { NpcView, ZoneEntries } from "./penance/npc-view";
 import { breakInterfaces, breakTeammates, replaceMainModals, runTeammateQueue } from "./player/interfaces";
 import { PlayerTurns } from "./player/pid";
 import { Player } from "./player/player";
-import { Rng } from "./rng";
+import { FixedRolls } from "./rolls/fixed-rolls";
+import { SeededRolls } from "./rolls/seeded-rolls";
+import type { WaveRolls } from "./rolls/wave-rolls";
 import type { Tile } from "./tile";
 import type { Runner } from "./penance/runners/runner";
 import { Runners } from "./penance/runners/runners";
@@ -79,24 +81,13 @@ export interface GameMessage {
 
 const NO_PENANCE = { cap: 0, total: 0 };
 
-// keep healer, PID, cannon, combat, egg drop, penance hit and regen rolls from shifting each other
-const HEALER_RNG_SALT = 0x484c52;
-const PID_RNG_SALT = 0x504944;
-const CANNON_RNG_SALT = 0x43414e;
-const COMBAT_RNG_SALT = 0x434f4d;
-const EGG_RNG_SALT = 0x454747;
-const ATTACK_RNG_SALT = 0x415452;
-const PENANCE_HIT_RNG_SALT = 0x504e48;
-const REGEN_RNG_SALT = 0x52474e;
-
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
   readonly layout: ArenaLayout;
   readonly map: CollisionMap;
   /** The game region the arena's tile coordinates are local to. */
   readonly region: number;
-  readonly rng: Rng;
-  readonly healerRng: Rng;
+  readonly rolls: WaveRolls;
   private readonly calls: WaveCalls;
   private readonly turns: PlayerTurns;
   readonly ground = new GroundItems();
@@ -119,18 +110,8 @@ export class Game {
   readonly zoneEntries = new ZoneEntries();
   private readonly npcViews = new Map<Player, NpcView<Runner | Healer>>();
   readonly schedule = new WaveSchedule();
-  /** Rolls red eggs' splash, apart from other streams so eggs can't change what else happens. */
-  readonly cannonRng: Rng;
-  /** Moves fighters and rangers, apart from other streams so they can't change what else happens. */
-  readonly combatRng: Rng;
   readonly combat: Record<CombatKind, CombatNpcs>;
-  /** Rolls egg drops, apart from other streams so they can't change what else happens. */
-  readonly eggRng: Rng;
   readonly eggDrops = new EggDrops();
-  /** Rolls fighters' and rangers' hits on players, apart from other streams so they can't change what else happens. */
-  readonly penanceHitRng: Rng;
-  // rolls each player's regen timer as they join
-  private readonly regenRng: Rng;
   /** The egg color called for the collector. */
   eggCall: EggItem;
   /** The style called for the attackers. */
@@ -141,7 +122,7 @@ export class Game {
   /** The egg each call called for the collector, the wave's first call first. */
   readonly eggCalls: EggItem[] = [];
   /** The players' hits on their way to fighters and rangers. */
-  readonly attacks: AttackHits;
+  readonly attacks = new AttackHits();
   /** The ranged attacks fired, which the views draw. */
   readonly shots: Shot[] = [];
   /** The tick the calls last changed, which the wave's start counts as. */
@@ -177,22 +158,16 @@ export class Game {
     this.layout = arenaLayout(options.wave);
     this.map = arenaMap(options.wave);
     this.region = arenaRegion(options.wave);
-    this.rng = new Rng(options.seed);
-    this.calls = waveCalls(options.seed, options.forcedCalls);
+    this.rolls =
+      options.fixedChoices === undefined ? new SeededRolls(options.seed) : new FixedRolls(this, options.fixedChoices);
+    this.calls = waveCalls(this.rolls, options.forcedCalls);
     this.call = this.calls.defender.next();
     this.poisonCall = this.calls.healer.next();
     this.eggCall = this.calls.collector.next();
     this.eggCalls.push(this.eggCall);
     this.attackCall = this.calls.attacker.next();
-    this.attacks = new AttackHits(new Rng(options.seed ^ ATTACK_RNG_SALT));
-    this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
-    this.cannonRng = new Rng(options.seed ^ CANNON_RNG_SALT);
-    this.combatRng = new Rng(options.seed ^ COMBAT_RNG_SALT);
-    this.eggRng = new Rng(options.seed ^ EGG_RNG_SALT);
-    this.penanceHitRng = new Rng(options.seed ^ PENANCE_HIT_RNG_SALT);
-    this.regenRng = new Rng(options.seed ^ REGEN_RNG_SALT);
     this.combat = combatGroups(options.wave, options.spawnCombatNpcs === true);
-    this.turns = new PlayerTurns(options.pidOrder ?? "rolled", new Rng(options.seed ^ PID_RNG_SALT));
+    this.turns = new PlayerTurns(options.pidOrder ?? "rolled", this.rolls);
     // every scroll order lists the defender last
     const defender = this.newPlayer(this.layout.startSlots[4]);
     defender.inventory.add("horn");
@@ -250,7 +225,7 @@ export class Game {
   }
 
   private newPlayer(start: Tile): Player {
-    const player = new Player(start, 1 + this.regenRng.nextInt(REGEN_INTERVAL), this.options.pretypedWrongPins);
+    const player = new Player(start, this.rolls.regenStart(REGEN_INTERVAL), this.options.pretypedWrongPins);
     watchInterfaces(this, player.interfaces, player);
     return player;
   }

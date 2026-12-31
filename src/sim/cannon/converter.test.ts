@@ -18,7 +18,7 @@ function nextToConverter(standing = true, role: Role = "collector", options: Par
     }
   }
   game.tick();
-  game.cannonRng.nextInt = () => 84;
+  game.rolls.eggSurvives = () => true;
   return { game, input, player };
 }
 
@@ -50,7 +50,7 @@ describe("the collector converter", () => {
 
   it("loses eggs to a failed roll, and says so", () => {
     const { game, input, player } = nextToConverter();
-    game.cannonRng.nextInt = () => 85;
+    game.rolls.eggSurvives = () => false;
     input.push(CONVERT);
     game.tick();
     game.tick();
@@ -67,7 +67,7 @@ describe("the collector converter", () => {
   ])("keeps an egg at level %i on a roll below %i", (collectorLevel, percent) => {
     const eggsLeft = (roll: number) => {
       const { game, input, player } = nextToConverter(true, "collector", { collectorLevel });
-      game.cannonRng.nextInt = () => roll;
+      game.rolls.eggSurvives = (survives) => roll < survives;
       input.push(CONVERT);
       game.tick();
       game.tick();
@@ -82,7 +82,7 @@ describe("the collector converter", () => {
     ["never", 0, [0, 0, 0]],
   ] as const)("%s keeps eggs when the options say so", (eggConversion, roll, left) => {
     const { game, input, player } = nextToConverter(true, "collector", { eggConversion });
-    game.cannonRng.nextInt = () => roll;
+    game.rolls.eggSurvives = (survives) => roll < survives;
     input.push(CONVERT);
     game.tick();
     game.tick();

@@ -1,6 +1,6 @@
 import type { Participant } from "../game";
 import type { Player } from "./player";
-import type { Rng } from "../rng";
+import type { WaveRolls } from "../rolls/wave-rolls";
 
 /**
  * How PIDs order the players' turns in a tick. The scroller's turn runs the wave's spawn checks and call changes, so a
@@ -8,10 +8,6 @@ import type { Rng } from "../rng";
  * the extremes, and "rolled" gives each player a random PID.
  */
 export type PidOrder = "scroller-first" | "scroller-last" | "rolled";
-
-// the range for each player, unconfirmed in BA
-const MIN_TICKS_PER_PID = 100;
-const MAX_TICKS_PER_PID = 150;
 
 interface RolledPid {
   readonly pid: number;
@@ -24,7 +20,7 @@ export class PlayerTurns {
 
   constructor(
     private readonly order: PidOrder,
-    private readonly rng: Rng,
+    private readonly rolls: Pick<WaveRolls, "pid">,
   ) {}
 
   /** Returns the participants in the order they act on the tick, keeping the order given where PIDs don't decide it. */
@@ -43,13 +39,8 @@ export class PlayerTurns {
     if (current !== undefined && tick < current.expiresOn) {
       return current.pid;
     }
-    // a player's first PID comes from before the wave, so it can expire at any point in its range
-    const ticks =
-      current === undefined
-        ? 1 + this.rng.nextInt(MAX_TICKS_PER_PID)
-        : MIN_TICKS_PER_PID + this.rng.nextInt(MAX_TICKS_PER_PID - MIN_TICKS_PER_PID + 1);
-    const next = { pid: this.rng.next(), expiresOn: tick + ticks };
-    this.rolled.set(player, next);
-    return next.pid;
+    const { pid, ticks } = this.rolls.pid(current === undefined);
+    this.rolled.set(player, { pid, expiresOn: tick + ticks });
+    return pid;
   }
 }

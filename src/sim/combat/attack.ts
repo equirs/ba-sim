@@ -8,22 +8,13 @@ import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
 import { chebyshev } from "../tile";
 import { bounceTargets } from "./bounces";
-import { burningClawSpecDamage, maxBurningClawSpecDamage } from "./burning-claw-spec";
-import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";
+import { maxBurningClawSpecDamage } from "./burning-claw-spec";
+import { maxClawSpecDamage } from "./claw-spec";
 import { GEAR } from "./gear";
 import { dealtDamage } from "./attack-hits";
 import { gainXp } from "./xp";
 
-import {
-  combatLevels,
-  meleeRolls,
-  npcDefenceRoll,
-  rangedRolls,
-  rollDamage,
-  rollsHit,
-  snapshotRolls,
-  type AttackRolls,
-} from "./rolls";
+import { combatLevels, meleeRolls, npcDefenceRoll, rangedRolls, snapshotRolls, type AttackRolls } from "./rolls";
 import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyle } from "./weapons";
 
 // a wrong-style attack splats the attacker for 2 a tick after it starts, before its hit lands
@@ -184,22 +175,21 @@ function slash({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const damage =
     game.options.alwaysMaxHit === true
       ? maxClawSpecDamage(rolls.maxHit)
-      : clawSpecDamage(game.attacks.rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
+      : game.rolls.clawSpec(rolls, npcDefenceRoll(npc.defenceLevel));
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
 }
 
 // Burning barrage lands two hits, then one the tick after. With "Always max hit" each one burns.
 function burningBarrage(game: Game, rolls: AttackRolls, npc: CombatNpc): Swing[] {
-  const { rng } = game.attacks;
   const max = game.options.alwaysMaxHit === true;
   const { hits, burnChance } = max
     ? maxBurningClawSpecDamage(rolls.maxHit)
-    : burningClawSpecDamage(rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
+    : game.rolls.burningSpec(rolls, npcDefenceRoll(npc.defenceLevel));
   return hits.map((damage, i) => ({
     npc,
     damage,
     delay: i < 2 ? 0 : 1,
-    burns: burnChance > 0 && (max || rng.next() < burnChance),
+    burns: burnChance > 0 && (max || game.rolls.burns(burnChance)),
   }));
 }
 
@@ -216,12 +206,10 @@ function darkBowRoll(game: Game, rolls: AttackRolls, npc: CombatNpc, spec: boole
 }
 
 // with "Always max hit", every hit lands for the max
-function roll(game: Game, { attackRoll, maxHit }: AttackRolls, npc: CombatNpc): number {
-  if (game.options.alwaysMaxHit === true) {
-    return maxHit;
-  }
-  const { rng } = game.attacks;
-  return rollsHit(rng, attackRoll, npcDefenceRoll(npc.defenceLevel)) ? rollDamage(rng, maxHit) : 0;
+function roll(game: Game, rolls: AttackRolls, npc: CombatNpc): number {
+  return game.options.alwaysMaxHit === true
+    ? rolls.maxHit
+    : game.rolls.playerHit(rolls, npcDefenceRoll(npc.defenceLevel));
 }
 
 /** Returns a bow's hit delay in ticks for the distance in tiles. */

@@ -3,6 +3,7 @@ import type { ForcedCalls } from "./wave/calls";
 import type { HealerControl } from "./penance/healers/healer-control";
 import type { AttackerLoadouts } from "./player/attacker-loadout";
 import type { PidOrder } from "./player/pid";
+import type { FixedChoices } from "./rolls/fixed-choices";
 
 export interface GameOptions {
   readonly wave: number;
@@ -27,6 +28,8 @@ export interface GameOptions {
   readonly runnerMovements: readonly string[];
   /** Forced healer choices, for tests. */
   readonly healerControl?: HealerControl;
+  /** Plays the wave with these choices and fixed defaults instead of rolling from the seed, for tests. */
+  readonly fixedChoices?: FixedChoices;
   /** How PIDs order the players' turns, rolled by default. */
   readonly pidOrder?: PidOrder;
   /** Whether fighters and rangers spawn, which needs an attacker to kill them for the wave to end. */

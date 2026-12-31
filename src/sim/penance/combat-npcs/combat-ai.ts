@@ -5,9 +5,8 @@ import type { Player } from "../../player/player";
 import { npcCanSee } from "../../map/line-of-sight";
 import { BURN } from "../hits";
 import { deathTick } from "../npc-death";
-import { penanceStep, randomSide } from "../penance-step";
+import { penanceStep, sidesOf } from "../penance-step";
 import { holdsByRedClick } from "../red-click-hold";
-import { rollRoam } from "../roam";
 import { tilesNextTo } from "../../player/reach";
 import { chebyshev, sameTile, tile, type Tile } from "../../tile";
 import { ATTACK_INTERVAL, type CombatNpc } from "./combat-npc";
@@ -25,7 +24,7 @@ function pickTarget(game: Game, npc: CombatNpc): void {
   }
   const seen = game.participants.filter(({ player }) => npcCanSee(game.map, npc.position, player.position));
   if (seen.length > 0) {
-    npc.target = seen[game.combatRng.nextInt(seen.length)]!.player;
+    npc.target = game.rolls.combatPlayer(seen, npc).player;
     record(game, npc, `targets ${subjectName(game, npc.target)}`, "target");
   }
 }
@@ -54,7 +53,7 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   pickTarget(game, npc);
   if (npc.target === null) {
     // idle walks roll like the healers'
-    npc.destination = rollRoam(game.combatRng, npc.spawnTile) ?? npc.destination;
+    npc.destination = game.rolls.combatRoam(npc) ?? npc.destination;
     step(game, npc, npc.destination);
     return;
   }
@@ -66,7 +65,7 @@ function fight(game: Game, npc: CombatNpc, target: Player): void {
   if (sameTile(npc.position, target.position)) {
     // it can't attack this tick, even once it has stepped off
     if (!holdsByRedClick(game, target, npc, npc.position)) {
-      step(game, npc, randomSide(game.combatRng, npc.position));
+      step(game, npc, game.rolls.combatSide(sidesOf(npc.position), npc));
     }
     return;
   }

@@ -4,7 +4,7 @@ import { DEFAULT_PRETYPED_WRONG_PINS } from "../../sim/items/bank-pin";
 import { packLoadouts, unpackLoadouts } from "./loadout-ids";
 
 /** Every setting that changes how a wave plays out. */
-export type Conditions = Required<GameOptions>;
+export type Conditions = Required<Omit<GameOptions, "fixedChoices">>;
 
 /** The conditions of a fresh page, which its fields in index.html start with. */
 export const DEFAULT_CONDITIONS: Omit<Conditions, "wave" | "seed"> = {

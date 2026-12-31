@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
@@ -17,7 +17,7 @@ function clickFood(from: Tile, healerAt: Tile, healerTo: Tile) {
   healer.lastSprayed = "player";
   healer.nextSearchOn = Number.POSITIVE_INFINITY;
   healer.destination = healerTo;
-  vi.spyOn(game.healerRng, "nextInt").mockReturnValue(1);
+  game.rolls.healerRoam = () => null;
   input.push({ type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } });
   return { game, player, healer };
 }

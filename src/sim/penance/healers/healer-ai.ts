@@ -4,15 +4,13 @@ import { interfacesOf } from "../../player/interfaces";
 import { npcCanSee } from "../../map/line-of-sight";
 import { HEALER_POISON } from "../../health/poison";
 import { deathTick } from "../npc-death";
-import { penanceStep, randomSide } from "../penance-step";
-import type { Rng } from "../../rng";
+import { penanceStep, sidesOf } from "../penance-step";
 import type { Runner } from "../runners/runner";
 import { chebyshev, sameTile, tile, type Tile } from "../../tile";
 import type { Healer, HealerTarget } from "./healer";
 import { healerRule, luresSeat, type LureTarget } from "./healer-control";
 import { narniaDestination } from "./narnia-roam";
 import { heldByRedClick } from "../red-click-hold";
-import { rollRoam } from "../roam";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -109,12 +107,15 @@ function search(game: Game, healer: Healer): HealerTarget | null {
 
 function randomPlayer(game: Game, healer: Healer): HealerTarget | null {
   const seen = game.participants.filter(({ player }) => npcCanSee(game.map, healer.position, player.position));
+  if (seen.length === 0) {
+    return null;
+  }
   const { prefer = [] } = healerRule(game.options.healerControl, healer.id);
   const role = prefer.find((wanted) => seen.some((seat) => seat.role === wanted));
-  const rolled = pick(game.healerRng, role === undefined ? seen : seen.filter((each) => each.role === role));
+  const rolled = game.rolls.healerPlayer(role === undefined ? seen : seen.filter((each) => each.role === role), healer);
   const lure = nextLure(game, healer);
-  const seat = seen.find((each) => luresSeat(lure, each.seat)) ?? rolled;
-  return seat === null ? null : { kind: "player", player: seat.player };
+  const { player } = seen.find((each) => luresSeat(lure, each.seat)) ?? rolled;
+  return { kind: "player", player };
 }
 
 function randomRunner(game: Game, healer: Healer): HealerTarget | null {
@@ -125,16 +126,15 @@ function randomRunner(game: Game, healer: Healer): HealerTarget | null {
       chebyshev(healer.position, runner.position) <= RUNNER_SEARCH_RANGE &&
       npcCanSee(game.map, healer.position, runner.position),
   );
-  const runner = pickRunner(game, healer, inRange);
-  return runner === null ? null : { kind: "runner", runner };
+  return inRange.length === 0 ? null : { kind: "runner", runner: pickRunner(game, healer, inRange) };
 }
 
-function pickRunner(game: Game, healer: Healer, inRange: readonly Runner[]): Runner | null {
+function pickRunner(game: Game, healer: Healer, inRange: readonly Runner[]): Runner {
   const forced = healerRule(game.options.healerControl, healer.id).runner;
   const lure = nextLure(game, healer);
   const lured = inRange.find((runner) => runner.id === lure);
-  if (forced === undefined || inRange.length === 0) {
-    const rolled = pick(game.healerRng, inRange);
+  if (forced === undefined) {
+    const rolled = game.rolls.healerRunner(inRange, healer);
     return lured ?? rolled;
   }
   return lured ?? (forced === "oldest" ? inRange[0]! : inRange.at(-1)!);
@@ -142,10 +142,6 @@ function pickRunner(game: Game, healer: Healer, inRange: readonly Runner[]): Run
 
 function nextLure(game: Game, healer: Healer): LureTarget {
   return healerRule(game.options.healerControl, healer.id).lures?.[healer.targetsTaken] ?? null;
-}
-
-function pick<T>(rng: Rng, from: readonly T[]): T | null {
-  return from.length === 0 ? null : from[rng.nextInt(from.length)]!;
 }
 
 // a spray before the step leaves last tick's destination in place, which the healer then walks to while idle: a target
@@ -157,7 +153,7 @@ function pursue(game: Game, healer: Healer, target: HealerTarget): void {
   const at = targetTile(target);
   if (sameTile(healer.position, at)) {
     // it can't spray this tick, even once it has stepped off
-    healer.destination = randomSide(game.healerRng, at);
+    healer.destination = game.rolls.healerSide(sidesOf(at), healer);
     step(game, healer);
     return;
   }
@@ -225,10 +221,10 @@ function roam(game: Game, healer: Healer): void {
     // once per roam, so the healer walks to one far tile rather than away from the healer player's every step
     if (!healer.narniaPicked) {
       healer.narniaPicked = true;
-      healer.destination = narniaDestination(game);
+      healer.destination = narniaDestination(game, healer);
     }
   } else if (mode === "random") {
-    healer.destination = rollRoam(game.healerRng, game.layout.healerSpawn) ?? healer.destination;
+    healer.destination = game.rolls.healerRoam(game.layout.healerSpawn, healer) ?? healer.destination;
   }
   step(game, healer);
 }

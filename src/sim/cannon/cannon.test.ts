@@ -227,8 +227,8 @@ describe("green poison", () => {
 describe("a red egg's splash", () => {
   it("reaches 3 tiles, stops rolling at a miss, and shows 0 on the rest", () => {
     const { game, input, healers } = atLauncher([tile(40, 37), tile(40, 40), tile(41, 39), tile(40, 41)]);
-    const rolls = [0, 1];
-    game.cannonRng.nextInt = () => rolls.shift() ?? 1;
+    const splashes = [true, false];
+    game.rolls.splash = () => splashes.shift() ?? false;
     input.push({ type: "fire", egg: "red", at: "healer" });
     const fired = game.ticks + 1;
     while (game.ticks < fired + 5) {

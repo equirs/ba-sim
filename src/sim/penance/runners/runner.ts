@@ -2,7 +2,7 @@ import { Stun } from "../../cannon/stun";
 import type { GroundItem } from "../../items/ground-items";
 import { hitLands, recordHit, type Hit, type HitCause } from "../hits";
 import { deathTick } from "../npc-death";
-import type { Rng } from "../../rng";
+import type { WaveRolls } from "../../rolls/wave-rolls";
 import { regenIsDue } from "../regen";
 import { RunnerTimers } from "./runner-timers";
 import type { Tile } from "../../tile";
@@ -61,20 +61,16 @@ export class Runner {
     this.previousPosition = position;
   }
 
-  /** Picks the next free movement direction: forced if set, else south 4/6, west 1/6, east 1/6. */
-  rollDirection(rng: Rng): Direction {
-    const direction = FORCED[this.forcedMovements.charAt(this.movementsRolled++)] ?? this.roll(rng);
+  /** Picks the next free movement direction, forced if set. */
+  rollDirection(rolls: WaveRolls): Direction {
+    const direction = FORCED[this.forcedMovements.charAt(this.movementsRolled++)] ?? this.roll(rolls);
     this.freeMovements.push(direction);
     return direction;
   }
 
-  private roll(rng: Rng): Direction {
+  private roll(rolls: WaveRolls): Direction {
     this.rolledFreely = true;
-    const roll = rng.nextInt(6);
-    if (roll < 4) {
-      return "south";
-    }
-    return roll === 4 ? "west" : "east";
+    return rolls.runnerMove(this);
   }
 
   /**

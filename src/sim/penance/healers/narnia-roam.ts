@@ -2,6 +2,7 @@ import { blocksPenance } from "../../arena-layout";
 import type { Game } from "../../game";
 import type { CollisionMap } from "../../map/collision-map";
 import { chebyshev, tile, type Tile } from "../../tile";
+import type { Healer } from "./healer";
 
 // how close to the farthest floor tile from the healer players a narnia destination may be
 const FAR_SLACK = 3;
@@ -36,12 +37,12 @@ function penanceFloor(game: Game): readonly Tile[] {
   return floor;
 }
 
-/** Returns a rolled floor tile among the farthest from the healer players, where a worst-case healer roams. */
-export function narniaDestination(game: Game): Tile {
+/** Rolls a floor tile among the farthest from the healer players, where a worst-case healer roams. */
+export function narniaDestination(game: Game, healer: Healer): Tile {
   const healers = game.participants.filter(({ role }) => role === "healer").map(({ player }) => player.position);
   const floor = penanceFloor(game);
   const distance = (at: Tile) => Math.min(...healers.map((from) => chebyshev(at, from)));
   const farthest = Math.max(...floor.map(distance));
   const far = floor.filter((at) => distance(at) >= farthest - FAR_SLACK);
-  return far[game.healerRng.nextInt(far.length)]!;
+  return game.rolls.narniaTile(far, healer);
 }
