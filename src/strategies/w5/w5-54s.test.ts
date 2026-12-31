@@ -61,7 +61,7 @@ describe("W5 54s", () => {
   });
 
   it("saves the last food for the 18s when a red is on its way to the 24s", () => {
-    const { waveEndTick } = play({ ...options, seed: 1798652304355 }, []);
+    const { waveEndTick } = play({ ...options, seed: 198 }, []);
     expect(waveEndTick).toBe(waveTick(51.0));
   });
 

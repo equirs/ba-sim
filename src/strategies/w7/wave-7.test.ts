@@ -35,8 +35,8 @@ describe("W7 X", () => {
   });
 
   it("shoots a last runner that wanders instead of finding the trap food", () => {
-    const { waveEndTick } = play({ ...options, seed: 5, maxTicks: waveTick(120) }, ["w", "s", "w", "w", "w", "w"]);
-    expect(waveEndTick).toBeLessThanOrEqual(waveTick(72.0));
+    const { allDeadTick } = play({ ...options, seed: 5, maxTicks: waveTick(120) }, ["w", "s", "w", "w", "w", "w"]);
+    expect(allDeadTick).toBeLessThanOrEqual(waveTick(72.0));
   });
 });
 

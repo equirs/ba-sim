@@ -154,7 +154,14 @@ function pursue(game: Game, healer: Healer, target: HealerTarget): void {
   if (spray(game, healer, target) || heldByRedClick(game, { kind: "healer", id: healer.id }, healer.position)) {
     return;
   }
-  healer.destination = closestAdjacentTile(game, healer.position, targetTile(target));
+  const at = targetTile(target);
+  if (sameTile(healer.position, at)) {
+    // it can't spray this tick, even once it has stepped off
+    healer.destination = randomSide(game.healerRng, at);
+    step(game, healer);
+    return;
+  }
+  healer.destination = closestAdjacentTile(healer.position, at);
   step(game, healer);
   spray(game, healer, target);
 }
@@ -165,7 +172,7 @@ export function nextDestination(game: Game, healer: Healer): Tile {
   // the step off a target's own tile is random, and reading it mustn't roll
   return target === null || sameTile(position, targetTile(target))
     ? healer.destination
-    : closestAdjacentTile(game, position, targetTile(target));
+    : closestAdjacentTile(position, targetTile(target));
 }
 
 function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
@@ -202,14 +209,8 @@ function targetTile(target: HealerTarget): Tile {
   return target.kind === "player" ? target.player.position : target.runner.position;
 }
 
-/**
- * Returns the tile next to the target, north, south, east or west of it, that is closest to the healer. A healer on
- * the target's own tile steps off in a random direction.
- */
-function closestAdjacentTile(game: Game, from: Tile, to: Tile): Tile {
-  if (sameTile(from, to)) {
-    return randomSide(game.healerRng, to);
-  }
+/** Returns the tile next to the target, north, south, east or west of it, that is closest to the healer. */
+function closestAdjacentTile(from: Tile, to: Tile): Tile {
   const around = [tile(to.x, to.y + 1), tile(to.x, to.y - 1), tile(to.x + 1, to.y), tile(to.x - 1, to.y)];
   const distance = (t: Tile) => (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
   return around.reduce((best, t) => (distance(t) < distance(best) ? t : best));

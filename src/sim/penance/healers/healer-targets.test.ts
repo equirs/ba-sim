@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Runner } from "../runners/runner";
 import { testGame } from "../../test-game";
 import { damageBy } from "../hits";
-import { tile, type Tile } from "../../tile";
+import { chebyshev, tile, type Tile } from "../../tile";
 import { firstHealer, hiddenDefender, tickUntil } from "./healer-test-game";
 
 // the defender's tile at the end of each tick, then the first healer's tile from tick 11, on wave 1
@@ -96,6 +96,19 @@ describe("healer targets", () => {
     expect(healer.lastSprayed).toBe("player");
     expect(game.messages.map(({ text }) => text)).toContain("You have been poisoned!");
     expect(game.messages.at(-1)!.to).toBe(game.defender);
+  });
+
+  it("steps off a player's tile without spraying, and sprays a tick later", () => {
+    const { game } = testGame();
+    const healer = firstHealer(game);
+    game.defender.position = tile(42, 39);
+    healer.position = game.defender.position;
+    healer.target = { kind: "player", player: game.defender };
+    game.tick();
+    expect(chebyshev(healer.position, game.defender.position)).toBe(1);
+    expect(healer.sprayedOn).toBeNull();
+    game.tick();
+    expect(healer.sprayedOn).toBe(game.ticks);
   });
 
   it("only messages the player the first time it is sprayed while poisoned", () => {

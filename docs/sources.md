@@ -395,6 +395,11 @@ Times are seconds into the wave unless they say ticks.
 - `living`: Players can't attack one whose death hasn't taken effect yet (logs 2026-11-29: no attack on the kill tick or
   the next).
 
+### src/sim/penance/healers/healer-ai.ts
+
+- `pursue`: a healer on its target's tile steps off without spraying (logs, 2026-11-29 to 12-30: 30 of 30, 19 from
+  players and 11 from runners, where 789 of 793 walk-ins sprayed at once). Most sprayed a tick later.
+
 ### src/sim/penance/healers/healer.ts
 
 - a 6s healer regenerates at 66.6s (comprehensive defender guide, BaSim)

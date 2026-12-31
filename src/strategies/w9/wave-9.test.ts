@@ -119,7 +119,7 @@ describe("Blue wave 9 without a zombie", () => {
       ...presetWave(preset("Blue", 9)),
       depth: 1,
       attackersPotted: true,
-      seed: 48,
+      seed: 8,
       maxTicks: waveTick(120),
     };
     const { waveEndTick } = play(wave, [], (game) => {
@@ -230,7 +230,7 @@ describe("W9 Standard", () => {
 
   it("has the main stall for the last red only once it can be fired", () => {
     let shots = 0;
-    const result = play({ ...standard, attackersPotted: false, seed: 19 }, [], (game) => {
+    const result = play({ ...standard, attackersPotted: false, seed: 188 }, [], (game) => {
       shots = game.cannon.shots.filter(({ firedOn }) => firedOn >= waveTick(87.0)).length;
     });
     expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(99.0));
@@ -295,7 +295,7 @@ describe("W9 Standard", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 469, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 11, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

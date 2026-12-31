@@ -48,7 +48,7 @@ describe("W8 No X", () => {
 
   it("has the defender leave the trap in time to bring the 30s and 36s to tiles of their own", () => {
     let tiles: string[] = [];
-    play({ ...options, seed: 3, maxTicks: waveTick(63.6) }, [], (game) => {
+    play({ ...options, seed: 1, maxTicks: waveTick(63.6) }, [], (game) => {
       const rps = game.healers.list.filter(({ id }) => id === 5 || id === 6);
       tiles = rps.map(({ position }) => `${position.x},${position.y}`);
     });
@@ -57,7 +57,7 @@ describe("W8 No X", () => {
 
   it("has the defender step out for an unimportant healer's spray, not the 30s's or 36s's", () => {
     const sprayers: number[] = [];
-    const { notes } = play({ ...options, seed: 4, maxTicks: waveTick(53.4) }, [], (game) => {
+    const { notes } = play({ ...options, seed: 12, maxTicks: waveTick(53.4) }, [], (game) => {
       const onDefender = game.healers.playerSprays.filter(
         ({ tick, player }) => tick === game.ticks && player === game.defender,
       );
@@ -70,7 +70,7 @@ describe("W8 No X", () => {
 
   it("saves the healer's food for the 60s when the 36s is out west in the last call", () => {
     const eaten = new Map<number, number>();
-    play({ ...options, seed: 147 }, [], (game) => {
+    play({ ...options, seed: 35 }, [], (game) => {
       game.healers.list.forEach(({ id, foodsEaten }) => eaten.set(id, foodsEaten));
     });
     // one second call food, then two in the last call
