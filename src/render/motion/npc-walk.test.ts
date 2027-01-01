@@ -36,6 +36,16 @@ describe("an npc's model", () => {
     expect([held, walked]).toEqual([0, 1]);
   });
 
+  // a paused wave draws each tick at its end
+  it("is still on its step as the tick ends", () => {
+    const walk = new NpcWalk({ x: 0.5, y: 0.5 });
+    const step = { tick: 0, from: tile(0, 0), to: tile(1, 0) };
+    walk.play(step, () => false);
+    expect(walk.motion).toEqual({ at: { x: 1.5, y: 0.5 }, step, lastStep: step });
+    walk.play(undefined, () => false);
+    expect(walk.motion).toEqual({ at: { x: 1.5, y: 0.5 }, step: null, lastStep: step });
+  });
+
   it("only steps while it moves", () => {
     const walk = new NpcWalk({ x: 0.5, y: 0.5 });
     const step = { tick: 0, from: tile(0, 0), to: tile(1, 0) };

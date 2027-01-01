@@ -96,12 +96,13 @@ export class CombatNpcMeshes {
 
   private place(game: Game, npc: CombatNpc, progress: number, terrain: Terrain): Mesh {
     const body = this.pools[npc.kind].take();
-    const { at, step } = this.motions.motion(game, npc, progress);
+    const { at, step, lastStep } = this.motions.motion(game, npc, progress);
     body.position.copy(terrain.underActor(at));
     const now = game.ticks + progress;
     const goal: TurnGoal = {
       at,
       step,
+      lastStep,
       faceActor: npc.target === null ? null : playerMotion(npc.target, game.ticks, progress).at,
     };
     body.rotation.y = this.turning.update(npc, goal, now).radians;

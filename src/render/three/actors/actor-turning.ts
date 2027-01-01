@@ -25,6 +25,8 @@ export interface TurnGoal {
   readonly faceActor?: Point | null;
   /** The tile step it is taking, if any. */
   readonly step?: Step | null;
+  /** Its last step, which an actor standing still faces when its earlier turns weren't drawn (e.g. after a rewind). */
+  readonly lastStep?: Step | null;
 }
 
 /** An actor's turn this frame. */
@@ -80,8 +82,10 @@ export class ActorTurning {
   update(actor: object, goal: TurnGoal, ticks: number): ActorTurn {
     const cycle = Math.floor(ticks * CYCLES_PER_TICK);
     let state = this.states.get(actor);
-    const orientation = goalAngle(goal, state?.orientation ?? 0);
-    if (state === undefined || cycle < state.cycle || cycle - state.cycle > MAX_TURN_CYCLES) {
+    const jumped = state === undefined || cycle < state.cycle || cycle - state.cycle > MAX_TURN_CYCLES;
+    const undrawn = jumped && goal.lastStep ? stepAngle(goal.lastStep) : undefined;
+    const orientation = goalAngle(goal, undrawn ?? state?.orientation ?? 0);
+    if (state === undefined || jumped) {
       state = { rotation: orientation, orientation, cycle, turning: false };
       this.states.set(actor, state);
     }

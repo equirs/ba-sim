@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { playFixed, type FixedWave } from "../../scripting/run/play-fixed";
+import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
 const ATTACKERS = [
@@ -21,6 +22,29 @@ function egglessSpecs(fixed: FixedWave): string[] {
   });
   return specs.sort();
 }
+
+describe("earlies wave 2", () => {
+  // the eggs drop 5 tiles from where coll waits
+  it.each([
+    { egg: "red", wanted: 2 },
+    { egg: "green", wanted: 2 },
+    { egg: "blue", wanted: 1 },
+  ] as const)("takes $egg eggs from a 6s fighter that dies far from its spawn", ({ egg, wanted }) => {
+    let bagged = 0;
+    const { failures, waveEndTick } = playFixed(
+      preset("Earlies", 2),
+      { runners: "s", calls: { c: egg }, fighters: { 1: "(21,44)" } },
+      (game, scripted) => {
+        if (game.ticks <= waveTick(13.8)) {
+          bagged = Math.max(bagged, scripted.playerOf("collector")!.eggBag.length);
+        }
+      },
+    );
+    expect(failures).toEqual([]);
+    expect(bagged).toBe(wanted);
+    expect(waveEndTick).toBe(waveTick(36.0));
+  });
+});
 
 describe("eggless wave 2", () => {
   // a south first runner moves the later spawns

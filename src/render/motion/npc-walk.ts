@@ -14,8 +14,10 @@ const ARRIVED = 1e-6;
 /** Where an npc's model is, and how it's moving. */
 export interface NpcMotion {
   readonly at: Point;
-  /** The step the model is taking, if any. */
+  /** The step the model is taking or has just finished, if it's moving. */
   readonly step: Step | null;
+  /** The last step the model moved along, even if it has stopped since. */
+  readonly lastStep: Step | null;
 }
 
 /**
@@ -26,6 +28,7 @@ export class NpcWalk {
   private x: number;
   private y: number;
   private moving = false;
+  private lastStep: Step | null = null;
   /** The cycles an animation stopped the model for that it has yet to make up. */
   private behind = 0;
   private steps: PenanceStep[] = [];
@@ -38,6 +41,7 @@ export class NpcWalk {
   copy(): NpcWalk {
     const copy = new NpcWalk({ x: this.x, y: this.y });
     copy.moving = this.moving;
+    copy.lastStep = this.lastStep;
     copy.behind = this.behind;
     copy.steps = [...this.steps];
     return copy;
@@ -55,7 +59,8 @@ export class NpcWalk {
   }
 
   get motion(): NpcMotion {
-    return { at: { x: this.x, y: this.y }, step: this.moving ? (this.steps[0] ?? null) : null };
+    const { x, y, moving, lastStep } = this;
+    return { at: { x, y }, step: moving ? lastStep : null, lastStep };
   }
 
   private advance(held: boolean, cycles: number): void {
@@ -69,6 +74,7 @@ export class NpcWalk {
       this.behind += cycles;
       return;
     }
+    this.lastStep = step;
     const distance = this.speed(cycles) * cycles;
     const [x, y] = [step.to.x + 0.5, step.to.y + 0.5];
     this.x = toward(this.x, x, distance);

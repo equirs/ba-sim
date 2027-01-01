@@ -1,6 +1,5 @@
 import { collectorScript, tile, type EggColor, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
-import { fireWhenReady, nearestEgg } from "ba-sim/utils/cannon";
-import { livingCombatNpc } from "ba-sim/utils/penance";
+import { fireWhenReady, takeEggs } from "ba-sim/utils/cannon";
 import {
   BY_THE_FIGHTER_SPAWN,
   EAST_HOPPER,
@@ -67,27 +66,12 @@ function* blues(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.closeLauncher());
 }
 
-const SEARCH_RADIUS = 4;
 // leaves time to load and reach the launcher before the shot
 const GIVE_UP_ON_EGGS = 18.0;
-const FIGHTER_SPAWN = 6.0;
 
-// takes called eggs dropped by 6s fighter
+// take called eggs from the 6s fighter, stand by it as it dies
 function* takeFighterEggs(c: CollectorApi, wanted: number): ScriptSteps {
-  // fighter can die while you block 6s runner
-  const firstFighter = () => c.game.combatNpcs.some(({ kind, id }) => kind === "fighter" && id === 1);
-  yield* c.waitUntil(() => firstFighter() || c.time > FIGHTER_SPAWN);
-  yield* c.waitUntil(() => livingCombatNpc(c, "fighter", 1) === undefined);
-  while (c.me.bagEggs < wanted && c.time < GIVE_UP_ON_EGGS) {
-    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS });
-    if (spot === undefined) {
-      yield* c.wait();
-    } else {
-      const before = c.me.bagEggs;
-      yield* c.send(c.clicks.take(spot, c.heard!));
-      yield* c.waitUntil(() => c.me.bagEggs > before || c.me.idle, Infinity);
-    }
-  }
+  yield* takeEggs(c, wanted, () => c.time >= GIVE_UP_ON_EGGS);
 }
 
 function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {

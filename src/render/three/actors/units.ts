@@ -195,11 +195,12 @@ export class Units {
   private placeHealer(frame: UnitFrame, healer: Healer): { readonly body: Mesh; readonly labels: Label[] } {
     const { game, player, terrain, progress } = frame;
     const body = this.healers.take();
-    const { at: center, step } = this.motions.motion(game, healer, progress);
+    const { at: center, step, lastStep } = this.motions.motion(game, healer, progress);
     body.position.copy(terrain.underActor(center));
     const goal: TurnGoal = {
       at: center,
       step,
+      lastStep,
       faceActor: healerTargetAt(healer, (actor) => this.motions.places(game)(actor, progress)),
     };
     const turn = this.turning.update(healer, goal, game.ticks + progress);
@@ -226,9 +227,9 @@ export class Units {
     { runner, slot }: RunnerPlacement,
   ): { readonly body: Mesh; readonly labels: Label[] } {
     const body = this.runners.take();
-    const { at: center, step } = this.motions.motion(game, runner, progress);
+    const { at: center, step, lastStep } = this.motions.motion(game, runner, progress);
     body.position.copy(terrain.underActor(center));
-    const turn = this.turning.update(runner, { at: center, step }, game.ticks + progress);
+    const turn = this.turning.update(runner, { at: center, step, lastStep }, game.ticks + progress);
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(runner);
     this.pose(game, runner, { body, turn, now: game.ticks + progress });

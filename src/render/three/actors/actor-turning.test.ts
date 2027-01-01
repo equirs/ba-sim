@@ -75,6 +75,13 @@ describe("actor turning", () => {
     expect(turn.radians).toBeCloseTo(-1.5 * Math.PI);
   });
 
+  it("faces its last step after a jump in time", () => {
+    const [turning, actor] = [new ActorTurning(), {}];
+    const still = { at: AT, step: null };
+    expect(turning.update(actor, { ...still, lastStep: EAST }, 10).radians).toBeCloseTo(-1.5 * Math.PI);
+    expect(turning.update(actor, { ...still, lastStep: WEST }, 20).radians).toBeCloseTo(-0.5 * Math.PI);
+  });
+
   it("keeps its last orientation with nothing to face", () => {
     const [turning, actor] = [new ActorTurning(), {}];
     turning.update(actor, { at: AT, step: EAST }, 10);
