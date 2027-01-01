@@ -1,30 +1,7 @@
 # Working on BA Sim
 
-A guide to the code for people and AI tools. The [README](README.md) covers what the project is and how to run it. File
-an issue or ask the owner before you open a pull request.
-
-## Layout
-
-| Folder                                         | Contents                                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `src/ba-sim`                                   | The public scripting API: `core`, `mechanics`, `tiles`, `utils` and `presets` |
-| `src/sim`                                      | The game's state and rules, advanced one 0.6 second tick at a time            |
-| `src/scripting`                                | Runs scripts, sandboxes them, and limits what each player sees                |
-| `src/strategies`                               | The built-in scripts by wave, and `catalog.ts`, which lists the presets       |
-| `src/script-library`                           | Scripts that users save or import                                             |
-| `src/editor`                                   | The script editor page                                                        |
-| `src/render`                                   | The 2D and 3D views of the arena                                              |
-| `src/gui`                                      | The game client's interface, drawn on a canvas                                |
-| `src/ui`                                       | The page around the game: panels, settings, plugins, tutorials                |
-| `src/restart`                                  | Plays restarted waves in a Web Worker                                         |
-| `src/engine`, `markers`, `metronome`, `assets` | Real-time ticks, tile markers, metronome sounds, art loading                  |
-| `src/api-docs`                                 | The TypeDoc plugin for the API reference                                      |
-| `tools`                                        | Command line tools                                                            |
-
-`src/main.ts` starts the page. `index.html` is put together from the `.html` partials next to the code that uses them.
-
-Imports go one way: `ba-sim` imports nothing outside its folder, `sim` only imports `ba-sim`, and `scripting` builds on
-both. Tests can break this rule. `sim` never touches the DOM, so tests and workers run it without a page.
+A guide to the code for people and AI tools. The [README](README.md) covers what the project is, how to run it and how the
+code is laid out. File an issue or ask the owner before you open a pull request.
 
 ## Where to make a change
 
@@ -32,10 +9,6 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
   entries in [docs/sources.md](docs/sources.md) first, since most values come from logs or tests in the real game. Add
   an entry with your evidence.
 - **A strat:** `src/strategies/w<wave>`. Code shared by a preset's scripts goes in `src/ba-sim/presets`.
-- **A strat's tests:** results go in `*.strat.test.ts` (e.g. the wave ends at 42.0). What a script does goes in
-  `*.test.ts` (e.g. the healer stays out of sight), even if the test checks it by an end time.
-  Play these with `playFixed`, which takes each runner's moves, healer's targets and calls instead of a seed. To find the
-  choices for a situation, run `npm run fix-seed -- Standard 9 1-60 --note "led healers around"`.
 - **A helper for any strat:** `src/ba-sim/utils`, exported from its package file (e.g. `utils/healer.ts`).
 - **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. Once the site is deployed, add
   changes that can break scripts to [docs/breaking-changes.md](docs/breaking-changes.md).
@@ -43,8 +16,29 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
 - **A BA term:** `src/ui/tutorials/glossary.html` for terms a player might look up, or "BA terms" below for basics that
   every player knows.
 
+## Tests
+
+- **Behavior** goes in `*.test.ts` (e.g. the healer stays out of sight), even if the test checks it by an end time.
+  Don't use random seeds for these, since a small change can give a seed a different wave that no longer tests anything.
+  Use `playFixed`, which takes the runners' moves, healers' targets, calls and misses:
+
+  ```ts
+  playFixed(preset("Standard", 9), { runners: "s s w", healers: { 4: "m 2 d" }, until: 42.0 });
+  ```
+
+- **Strat results** go in `*.strat.test.ts` (e.g. how often the wave ends by 42.0). Play these over many random
+  seeds or runner movements, e.g. with `sweep`.
+- To find the choices for a situation, run `npm run fix-seed -- Standard 9 1-60 --note "led healers around"`. It turns a
+  seed into fixed choices.
+- Leave out choices that the test doesn't need. The defaults are in `FixedRolls`.
+- Check that the situation happens, not only that nothing went wrong (e.g. the 12s targets the defender, and is fed on
+  14.4).
+- Break the behavior and make sure the test fails before you rely on it.
+
 ## Easy to get wrong
 
+- Imports go one way: `ba-sim` imports nothing outside its folder, `sim` only imports `ba-sim`, and `scripting` builds on
+  both. Tests can break this rule. `sim` never touches the DOM, so tests and workers run it without a page.
 - Script steps need `yield*`. A call like `d.walkTo(tile(45, 35))` does nothing without it. A lint rule catches this.
 - Built-in scripts can only import the modules in `SCRIPT_MODULES` (`src/scripting/sandbox/script-module.ts`). A sibling
   import works in some tests but breaks the page.

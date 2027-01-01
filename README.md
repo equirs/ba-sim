@@ -86,11 +86,30 @@ npm test           # all tests: test:unit for how the code and scripts behave, t
 npm run coverage   # unit tests, with a coverage report in coverage/index.html
 npm run lint       # ESLint, including complexity limits
 npm run build      # typechecks and builds the site into dist/
-npm run deploy     # builds the site and deploys it to Cloudflare (only I can do this)
 ```
 
 The game's art isn't shared in this repo. Local copies load it from `assets.basim.app`. The sim is still usable in 2D
 without any of the proprietary assets.
+
+## Code layout
+
+| Folder                                         | Contents                                                                      |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| `src/ba-sim`                                   | The public scripting API: `core`, `mechanics`, `tiles`, `utils` and `presets` |
+| `src/sim`                                      | The game's state and rules, advanced one 0.6 second tick at a time            |
+| `src/scripting`                                | Runs scripts, sandboxes them, and limits what each player sees                |
+| `src/strategies`                               | The built-in scripts by wave, and `catalog.ts`, which lists the presets       |
+| `src/script-library`                           | Scripts that users save or import                                             |
+| `src/editor`                                   | The script editor page                                                        |
+| `src/render`                                   | The 2D and 3D views of the arena                                              |
+| `src/gui`                                      | The game client's interface, drawn on a canvas                                |
+| `src/ui`                                       | The page around the game: panels, settings, plugins, tutorials                |
+| `src/restart`                                  | Plays restarted waves in a Web Worker                                         |
+| `src/engine`, `markers`, `metronome`, `assets` | Real-time ticks, tile markers, metronome sounds, art loading                  |
+| `src/api-docs`                                 | The TypeDoc plugin for the API reference                                      |
+| `tools`                                        | Command line tools                                                            |
+
+`src/main.ts` starts the page. `index.html` is put together from the `.html` partials next to the code that uses them.
 
 ## Contributing
 
@@ -101,7 +120,7 @@ It would be extra helpful if you included:
 - a screenshot, video clip or RuneLite log of the real game
 
 If you want to contribute: Create an issue or ask me first before you start working on something and open a PR.
-[AGENTS.md](AGENTS.md) explains more about how the code is laid out.
+[AGENTS.md](AGENTS.md) explains where to make changes, how to test them, and what's easy to get wrong.
 
 ## Credits and license
 
