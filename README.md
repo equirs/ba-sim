@@ -112,6 +112,18 @@ without any of the proprietary assets.
 
 `src/main.ts` starts the page. `index.html` is put together from the `.html` partials next to the code that uses them.
 
+## Releasing
+
+Versions are `0.x.y` during pre-release. Raise `x` for new features or changes that can break scripts, and `y` for fixes.
+
+```sh
+npm version minor        # or patch: raises the version, commits it and tags the commit, e.g. v0.2.0
+git push --follow-tags
+npm run deploy           # stops unless the commit has its version's tag and nothing is uncommitted
+```
+
+Then publish a release from the tag on GitHub, which the version on the site links to.
+
 ## Contributing
 
 If something doesn't match the game: File an issue with the wave, what happened and what you expected.

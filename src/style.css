@@ -562,8 +562,15 @@ body {
 }
 
 /* the size of the <small> note above it */
-.side__footer button {
+.side__footer button,
+.side__source {
   font-size: smaller;
+}
+
+.side__source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .plugin {

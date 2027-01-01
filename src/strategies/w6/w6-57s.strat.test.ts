@@ -8,13 +8,16 @@ import { preset } from "../catalog";
 describe("57s wave 6", () => {
   const options = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220, attackersPotted: true };
 
-  it.each(["s", "e", "w"])("ends at 57.0 whatever runners 2 to 4 do first after one that goes %s", (first) => {
+  const moves = ["s", "e", "w"];
+  const firstTwo = moves.flatMap((first) => moves.map((second) => [first, second] as const));
+
+  it.each(firstTwo)("ends at 57.0 whatever runners 3 and 4 do first after %s and %s", (first, second) => {
     for (const result of sweep({
       ...options,
       healerControl: HEALER_SCENARIOS.best,
       seed: 1,
       runners: 4,
-      prefix: [first],
+      prefix: [first, second],
     })) {
       expect(result.failures).toEqual([]);
       expect(result.waveEndTick).toBe(waveTick(57.0));

@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "npm run typecheck && typedoc && vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && npx -y wrangler@4 deploy",
+    "deploy": "tsx tools/check-release.ts && npm run build && npx -y wrangler@4 deploy",
     "docs": "typedoc",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
