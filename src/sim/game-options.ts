@@ -32,6 +32,8 @@ export interface GameOptions {
   readonly fixedChoices?: FixedChoices;
   /** How PIDs order the players' turns, rolled by default. */
   readonly pidOrder?: PidOrder;
+  /** The index of the first penance to spawn, 0 by default. One near 65535 makes later spawns overflow. */
+  readonly firstNpcIndex?: number;
   /** Whether fighters and rangers spawn, which needs an attacker to kill them for the wave to end. */
   readonly spawnCombatNpcs?: boolean;
   /** Whether runners spawn, which they do by default. */

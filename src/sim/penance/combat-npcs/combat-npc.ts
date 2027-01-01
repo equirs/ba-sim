@@ -27,6 +27,8 @@ const FLINCH_TICKS = Math.floor(ATTACK_INTERVAL / 2);
 
 /** A penance fighter or ranger. */
 export class CombatNpc {
+  /** Its number among all penance, which orders their turns. */
+  index = 0;
   position: Tile;
   previousPosition: Tile;
   readonly spawnTile: Tile;

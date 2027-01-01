@@ -36,7 +36,7 @@ import { seatLoadout } from "./player/attacker-loadout";
 import type { Shot } from "./combat/shots";
 import { combatGroups, type CombatNpcs } from "./penance/combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./wave/death-messages";
-import { npcsBySpawn } from "./penance/npc-order";
+import { byIndex, NpcIndices } from "./penance/npc-indices";
 import { tickPenance, turnPenance } from "./penance/penance-turns";
 import { walkingSeats } from "./player/lobby-walk";
 import type { Seat } from "./player/scroll-order";
@@ -107,6 +107,7 @@ export class Game {
   readonly log = new WaveLog();
   /** The players' combat experience by tick, which the client shows as XP drops. */
   readonly xpGains: XpGain[] = [];
+  readonly npcIndices: NpcIndices;
   readonly zoneEntries = new ZoneEntries();
   private readonly npcViews = new Map<Player, NpcView<Runner | Healer>>();
   readonly schedule = new WaveSchedule();
@@ -155,6 +156,7 @@ export class Game {
     readonly options: GameOptions,
     controller: Controller = new InputQueue(),
   ) {
+    this.npcIndices = new NpcIndices(options.firstNpcIndex);
     this.layout = arenaLayout(options.wave);
     this.map = arenaMap(options.wave);
     this.region = arenaRegion(options.wave);
@@ -327,10 +329,11 @@ export class Game {
         this.waveEndTick ??= this.ticks;
       }
       this.ground.restock("logs", this.layout.logSpawns);
+      // the order sets their indices
       this.runners.spawnIfRoom(this);
-      this.healers.spawnIfRoom(this);
       this.combat.fighter.spawnIfRoom(this);
       this.combat.ranger.spawnIfRoom(this);
+      this.healers.spawnIfRoom(this);
     }
   }
 
@@ -340,8 +343,7 @@ export class Game {
   }
 
   private updateNpcViews(): void {
-    const npcs = npcsBySpawn(this.runners.list, this.healers.list);
-    this.zoneEntries.update(npcs, this.ticks);
+    const npcs = byIndex([...this.runners.list, ...this.healers.list]);
     for (const { player } of this.participants) {
       let view = this.npcViews.get(player);
       if (view === undefined) {

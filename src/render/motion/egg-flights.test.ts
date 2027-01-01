@@ -6,7 +6,7 @@ import { tile, type Tile } from "../../sim/tile";
 import { eggPlace, flightCycles } from "./egg-flights";
 
 const target = (position: Tile, previousPosition = position) => ({
-  id: 1,
+  index: 0,
   position,
   previousPosition,
   dying: false,

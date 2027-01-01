@@ -10,7 +10,7 @@ export type EggAim = (typeof EGG_AIMS)[number];
 
 /** What an egg can hit. */
 export interface EggTarget {
-  readonly id: number;
+  readonly index: number;
   readonly position: Tile;
   readonly previousPosition: Tile;
   readonly dying: boolean;
@@ -25,7 +25,7 @@ const zoneOf = ({ x, y }: Tile) => ({ x: Math.floor(x / ZONE_SIZE), y: Math.floo
 
 /**
  * Returns what a shot hits: the nearest of the kind by actual distance, then the westmost zone, the southmost zone, the
- * first to enter its zone, and the lowest id. Tiles are from before this tick's step, as a click reads them.
+ * first to enter its zone, and the lowest index. Tiles are from before this tick's step, as a click reads them.
  */
 export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget | null {
   const npcs = aimedNpcs(game, at);
@@ -46,7 +46,7 @@ export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget
       zoneA.x - zoneB.x ||
       zoneA.y - zoneB.y ||
       game.zoneEntries.entryOf(a) - game.zoneEntries.entryOf(b) ||
-      a.id - b.id
+      a.index - b.index
     );
   });
   return sorted[0] ?? null;
@@ -73,7 +73,10 @@ export function searchOrder<T extends EggTarget>(game: Game, near: readonly T[])
     const zoneA = zoneOf(a.position);
     const zoneB = zoneOf(b.position);
     return (
-      zoneB.x - zoneA.x || zoneB.y - zoneA.y || game.zoneEntries.entryOf(b) - game.zoneEntries.entryOf(a) || b.id - a.id
+      zoneB.x - zoneA.x ||
+      zoneB.y - zoneA.y ||
+      game.zoneEntries.entryOf(b) - game.zoneEntries.entryOf(a) ||
+      b.index - a.index
     );
   });
 }

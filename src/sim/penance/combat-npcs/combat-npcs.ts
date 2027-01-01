@@ -40,6 +40,7 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
         defence: this.counts.defence,
         tick: game.ticks,
       });
+      npc.index = game.npcIndices.next();
       this.list.push(npc);
       game.zoneEntries.update([npc], game.ticks);
       record(game, npc, `spawns at ${at(npc.position)}`, "life");
@@ -57,15 +58,15 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
     npc.target = null;
   }
 
-  /** Finishes the deaths due this tick, which drop eggs and remove the npcs. */
-  tickDeaths(game: Game): void {
-    const finished = (npc: CombatNpc) => npc.deadOn !== null && game.ticks >= npc.deadOn;
-    for (const npc of this.list.filter(finished)) {
-      record(game, npc, "despawns", "life");
-      this.markDead(game);
-      game.eggDrops.drop(game, npc.position);
+  /** Finishes the npc's death if it's due this tick, which drops eggs and removes the npc. */
+  tickDeath(game: Game, npc: CombatNpc): void {
+    if (npc.deadOn === null || game.ticks < npc.deadOn) {
+      return;
     }
-    this.list = this.list.filter((npc) => !finished(npc));
+    record(game, npc, "despawns", "life");
+    this.markDead(game);
+    game.eggDrops.drop(game, npc.position);
+    this.list = this.list.filter((other) => other !== npc);
   }
 
   /**

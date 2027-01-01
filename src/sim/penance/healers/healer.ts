@@ -18,6 +18,8 @@ export type HealerTarget =
   { readonly kind: "player"; readonly player: Player } | { readonly kind: "runner"; readonly runner: Runner };
 
 export class Healer {
+  /** Its number among all penance, which orders their turns. */
+  index = 0;
   previousPosition: Tile;
   /** Where the healer last headed. Nothing clears it, so an idle healer keeps walking there. */
   destination: Tile;
@@ -63,7 +65,7 @@ export class Healer {
   timerRuns = false;
 
   constructor(
-    /** The spawn order, which also orders healers' actions within a tick. */
+    /** The spawn order among healers, from 1. */
     readonly id: number,
     public position: Tile,
     readonly maxHitpoints: number,

@@ -33,8 +33,10 @@ export class Runners extends PenanceGroup<Runner, PenanceCounts> {
     const forced = game.options.runnerMovements[this.spawned] ?? "";
     this.spawned++;
     const runner = new Runner(this.spawned, game.layout.runnerSpawn, huntRange, forced);
+    runner.index = game.npcIndices.next();
     runner.spawnedOn = game.ticks;
     record(game, runner, `spawns at ${at(runner.position)}`, "life");
+    game.zoneEntries.update([runner], game.ticks);
     this.add(runner);
   }
 

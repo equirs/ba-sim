@@ -417,14 +417,18 @@ Times are seconds into the wave unless they say ticks.
 - `STILL_TICKS`: healer logs: 205 of 206 killed by a poison tick start the animation once they've stood still this long
 - `deathTick`: Logs (2026-11-29, NPCs standing still): 22/22 a tick later, 7/7 and 4/4 at once.
 
-### src/sim/penance/npc-order.ts
+### src/sim/penance/npc-indices.ts
 
-- `npcsBySpawn`: Returns the runners and healers in the order they act, which logs show follows spawn order.
+- `NpcIndices`: all npcs in the world share one counter, which rises by about 17 a tick (143 logged waves). Counting only
+  the wave's penance keeps the same order.
+- `NpcIndices`: a spawn check's runner comes first, then its fighter, ranger and healer (logs: 533 of 533)
+- `LAST_INDEX`, `FIRST_AFTER_OVERFLOW`: logged indices run from 33314 to 65533, and the counter started over during 7 of
+  143 waves. The exact limits are assumed.
+- `byIndex`: later runners with a lower index act first, which can cause unusual crashes (player report, 2027-01-01)
 
 ### src/sim/penance/penance-turns.ts
 
-- `tickPenance`: Runners and healers act in index order, which logs show follows spawn order with a spawn check's runner
-  before its healer.
+- `tickPenance`: runners and healers act in index order (logs). That fighters and rangers share it is assumed.
 
 ### src/sim/penance/red-click-hold.ts
 

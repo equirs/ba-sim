@@ -47,6 +47,8 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
     }
     this.spawned++;
     const healer = new Healer(this.spawned, game.layout.healerSpawn, this.counts.hitpoints, game.ticks);
+    healer.index = game.npcIndices.next();
+    game.zoneEntries.update([healer], game.ticks);
     this.list.push(healer);
     record(game, healer, `spawns at ${at(healer.position)}`, "life");
     this.alive++;

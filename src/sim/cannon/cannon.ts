@@ -4,6 +4,7 @@ import { DEALT_POISON, damageBy, hitLands } from "../penance/hits";
 import { GREEN_DAMAGE } from "../penance/healers/healer";
 import type { Player } from "../player/player";
 import { eggFlightTicks, HOPPER_CAP, RED_DAMAGE, SPLASH_RADIUS } from "../../ba-sim/mechanics";
+import { penanceOf } from "../penance/penance";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, searchOrder, type EggAim, type EggTarget } from "./egg-targets";
 import { GreenPoison } from "./green-poison";
@@ -145,7 +146,7 @@ export class Cannon {
    */
   landBlue(game: Game): void {
     for (const { target, from } of this.takeDue(game.ticks, ["blue"])) {
-      if (penance(game).includes(target) && !target.stun.holds(game.ticks)) {
+      if (penanceOf(game).some((npc) => npc === target) && !target.stun.holds(game.ticks)) {
         target.takeBlue(game.ticks, from);
         record(game, target, "is hit by a blue egg", "combat");
       }
@@ -168,7 +169,7 @@ export class Cannon {
   private landRed(game: Game, { target, by }: EggFlight): void {
     target.takeHit(DAMAGE.red, game.ticks, damageBy(by));
     recordHits(game, target);
-    const near = penance(game).filter(
+    const near = penanceOf(game).filter(
       (npc) =>
         npc !== target &&
         (!npc.dying || lostHitpointsOn(npc, game.ticks)) &&
@@ -187,8 +188,4 @@ export class Cannon {
 
 function lostHitpointsOn(npc: EggTarget, tick: number): boolean {
   return npc.hitpoints === 0 && hitLands(npc, tick);
-}
-
-function penance(game: Game): EggTarget[] {
-  return [...game.runners.list, ...game.healers.list, ...game.combat.fighter.list, ...game.combat.ranger.list];
 }

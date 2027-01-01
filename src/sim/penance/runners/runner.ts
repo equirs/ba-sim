@@ -15,6 +15,8 @@ export type Direction = "south" | "west" | "east";
 const FORCED: Record<string, Direction> = { s: "south", w: "west", e: "east" };
 
 export class Runner {
+  /** Its number among all penance, which orders their turns. */
+  index = 0;
   readonly timers = new RunnerTimers();
   target: GroundItem | null = null;
   destination: Tile;
@@ -49,7 +51,7 @@ export class Runner {
   private movementsRolled = 0;
 
   constructor(
-    /** The spawn order, which also orders runners' actions within a tick. */
+    /** The spawn order among runners, from 1. */
     readonly id: number,
     public position: Tile,
     /** How close food must be for the runner to start targeting, 4 or 5 tiles by defender level. */

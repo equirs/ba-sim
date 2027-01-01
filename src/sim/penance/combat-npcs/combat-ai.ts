@@ -10,7 +10,6 @@ import { holdsByRedClick } from "../red-click-hold";
 import { tilesNextTo } from "../../player/reach";
 import { chebyshev, sameTile, tile, type Tile } from "../../tile";
 import { ATTACK_INTERVAL, type CombatNpc } from "./combat-npc";
-import type { CombatNpcs } from "./combat-npcs";
 
 // counts from the spawn
 const RETARGET_INTERVAL = 10;
@@ -30,9 +29,11 @@ function pickTarget(game: Game, npc: CombatNpc): void {
 }
 
 /** Runs one npc's turn. */
-export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): void {
+export function tickCombatNpc(game: Game, npc: CombatNpc): void {
+  const group = game.combat[npc.kind];
   npc.previousPosition = npc.position;
   if (npc.dying) {
+    group.tickDeath(game, npc);
     return;
   }
   takeBurns(game, npc);
@@ -110,6 +111,5 @@ function step(game: Game, npc: CombatNpc, to: Tile): void {
   }
   npc.position = next;
   npc.steppedOn = game.ticks;
-  game.zoneEntries.update([npc], game.ticks);
   record(game, npc, `moves to ${at(next)}`, "move");
 }
