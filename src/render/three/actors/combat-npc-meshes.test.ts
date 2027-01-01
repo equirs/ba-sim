@@ -4,6 +4,7 @@ import { tile } from "../../../sim/tile";
 import { ActorStacks } from "../../actor-stacks";
 import { Terrain } from "../arena/terrain";
 import { CombatNpcMeshes } from "./combat-npc-meshes";
+import { NpcMotions } from "./npc-motions";
 
 const FIRST_SPAWN = 10;
 
@@ -20,7 +21,7 @@ function eastPerNorth(progress: number): number {
   defender.previousPosition = tile(24, 32);
   defender.position = tile(26, 32);
   defender.stepsThisTick = [tile(25, 32), tile(26, 32)];
-  const meshes = new CombatNpcMeshes({}, {});
+  const meshes = new CombatNpcMeshes({}, {}, new NpcMotions({}));
   meshes.update(game, progress, Terrain.FLAT, {
     stacks: new ActorStacks(game, defender),
     hideDeadNpcs: false,

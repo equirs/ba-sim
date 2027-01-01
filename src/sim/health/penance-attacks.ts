@@ -35,11 +35,14 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
     game.shots.push({
       kind: "arrow",
       arrow: "ranger-arrow",
+      by: npc,
       from: npc.position,
       target: player,
       distance,
       tick: game.ticks,
     });
+  } else {
+    game.meleeAttacks.push({ by: npc, target: player, tick: game.ticks, spec: null });
   }
   const ranged = npc.kind === "ranger" ? { rangedFiredOn: game.ticks } : {};
   hurtPlayer(game, player, { amount, landsOn: game.ticks + delay, style: "damage", combat: true, ...ranged });

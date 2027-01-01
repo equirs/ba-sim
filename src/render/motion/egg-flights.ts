@@ -1,7 +1,7 @@
 import type { EggFlight } from "../../sim/cannon/cannon";
 import type { Arc } from "./projectiles";
 import type { Point } from "../camera";
-import { projectilePlace, type ProjectilePath, type ProjectilePlace } from "./projectile-path";
+import { projectilePlace, type ProjectilePath, type ProjectilePlace, type ProjectileTime } from "./projectile-path";
 
 const CYCLES_PER_TICK = 30;
 // the logged projectile: it starts this many client cycles after the shot, then flies 49 + 5 * distance more
@@ -19,7 +19,7 @@ export function flightCycles({ firedOn, distance }: EggFlight): { readonly start
 /** Returns where the client draws an egg partway through a tick, or null before it starts and after it lands. */
 export function eggPlace(
   flight: EggFlight,
-  time: { readonly tick: number; readonly progress: number },
+  time: ProjectileTime,
   groundHeight: (point: Point) => number,
 ): ProjectilePlace | null {
   return projectilePlace(eggPath(flight), time, groundHeight);

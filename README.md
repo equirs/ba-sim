@@ -76,6 +76,26 @@ export default healerScript({
 - The API can still change during pre-release. After that, changes that can break existing scripts will be listed in
   [Breaking changes](docs/breaking-changes.md).
 
+## Code layout
+
+| Folder                                         | Contents                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| `src/ba-sim`                                   | Public scripting API                                         |
+| `src/sim`                                      | Game state and rules                                         |
+| `src/scripting`                                | Script runner + sandbox, game state seen by scripts          |
+| `src/strategies`                               | Built-in scripts and the preset `catalog.ts`                 |
+| `src/script-library`                           | User-saved / user-imported scripts                           |
+| `src/editor`                                   | Script editor page                                           |
+| `src/render`                                   | 2D and 3D views of the arena                                 |
+| `src/gui`                                      | Game client interface, drawn on a canvas                     |
+| `src/ui`                                       | Sim-only UI: panels, settings, plugins, tutorials            |
+| `src/restart`                                  | Plays restarted waves in a Web Worker                        |
+| `src/engine`, `markers`, `metronome`, `assets` | Real-time ticks, tile markers, metronome sounds, art loading |
+| `src/api-docs`                                 | TypeDoc plugin for the API reference                         |
+| `tools`                                        | Command line tools                                           |
+
+`src/main.ts` starts the page. `index.html` is put together from the `.html` partials next to the code that uses them.
+
 ## Running locally
 
 Requires Node 22.13 or newer.
@@ -91,26 +111,6 @@ npm run build      # typechecks and builds the site into dist/
 
 The game's art isn't shared in this repo. Local copies load it from `assets.basim.app`. The sim is still usable in 2D
 without any of the proprietary assets.
-
-## Code layout
-
-| Folder                                         | Contents                                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `src/ba-sim`                                   | The public scripting API: `core`, `mechanics`, `tiles`, `utils` and `presets` |
-| `src/sim`                                      | The game's state and rules, advanced one 0.6 second tick at a time            |
-| `src/scripting`                                | Runs scripts, sandboxes them, and limits what each player sees                |
-| `src/strategies`                               | The built-in scripts by wave, and `catalog.ts`, which lists the presets       |
-| `src/script-library`                           | Scripts that users save or import                                             |
-| `src/editor`                                   | The script editor page                                                        |
-| `src/render`                                   | The 2D and 3D views of the arena                                              |
-| `src/gui`                                      | The game client's interface, drawn on a canvas                                |
-| `src/ui`                                       | The page around the game: panels, settings, plugins, tutorials                |
-| `src/restart`                                  | Plays restarted waves in a Web Worker                                         |
-| `src/engine`, `markers`, `metronome`, `assets` | Real-time ticks, tile markers, metronome sounds, art loading                  |
-| `src/api-docs`                                 | The TypeDoc plugin for the API reference                                      |
-| `tools`                                        | Command line tools                                                            |
-
-`src/main.ts` starts the page. `index.html` is put together from the `.html` partials next to the code that uses them.
 
 ## Releasing
 

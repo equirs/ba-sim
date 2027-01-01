@@ -6,6 +6,7 @@ import type { WaveRolls } from "../../rolls/wave-rolls";
 import { regenIsDue } from "../regen";
 import { RunnerTimers } from "./runner-timers";
 import type { Tile } from "../../tile";
+import type { PenanceStep } from "../trail";
 
 const RUNNER_HITPOINTS = 5;
 
@@ -41,6 +42,8 @@ export class Runner {
   /** Ticks until the runner leaves the arena, once it has died or reached the cave. */
   despawnIn: number | null = null;
   previousPosition: Tile;
+  /** Every step it has taken, oldest first. */
+  readonly trail: PenanceStep[] = [];
   speech: { readonly text: RunnerSpeech; readonly tick: number } | null = null;
   /** The last tick the runner searched for food, which needs a player within render distance. */
   searchedOn: number | null = null;

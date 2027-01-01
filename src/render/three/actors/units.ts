@@ -1,12 +1,4 @@
-import {
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  Line,
-  LineBasicMaterial,
-  type Mesh,
-  type MeshLambertMaterial,
-} from "three";
+import { type BufferGeometry, Group, type Mesh, type MeshLambertMaterial } from "three";
 import type { HealerInfoOptions } from "../../healer-info";
 import { npcLabel } from "../../npc-label";
 import type { Game } from "../../../sim/game";
@@ -15,19 +7,18 @@ import type { Runner } from "../../../sim/penance/runners/runner";
 import type { ActorStacks } from "../../actor-stacks";
 import type { Point } from "../../camera";
 import { Healer } from "../../../sim/penance/healers/healer";
-import { actorAlong, actorSteps, stepAt } from "../../motion/interpolate";
-import { playerMotion } from "../../motion/player-motion";
+import type { MovingActor } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
-import { placeRunners, runnerPathLine, type RunnerPlacement } from "../../motion/runner-placement";
+import { placeRunners, type RunnerPlacement } from "../../motion/runner-placement";
 import { runnerInfoRuns, type RunnerInfoOptions } from "../../motion/runner-state";
 import { modelHeight } from "./actor-anchor";
-import { ActorTurning, type TurnGoal } from "./actor-turning";
+import { ActorTurning, type ActorTurn, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
 import { showWave } from "../models/penance-shades";
 import type { Clickable } from "../clickbox";
 import type { DisplayOptions, OverheadNpc } from "../../view";
 import type { Label } from "../labels";
-import type { Animator } from "../models/model-animations";
+import type { Animator, ModelAnimations } from "../models/model-animations";
 import { CombatNpcMeshes } from "./combat-npc-meshes";
 import { setOpacity } from "../effects/fade";
 import { Pool } from "../pool";
@@ -37,6 +28,8 @@ import { EggMeshes } from "../effects/egg-meshes";
 import { SprayPuffs } from "../effects/spray-puffs";
 import { ProjectileMeshes } from "../effects/projectile-meshes";
 import type { Terrain } from "../arena/terrain";
+import type { NpcMotions } from "./npc-motions";
+import { RunnerPaths } from "./runner-paths";
 import { UnitPoses } from "./unit-poses";
 
 const RUNNER_HEIGHT = 0.9;
@@ -45,13 +38,10 @@ const HEALER_HEIGHT = 1.3;
 const UNDRAWN_HEIGHT = 200 / 128;
 // keeps a healer's label off the client's hitsplats, which are halfway up its model
 const LABEL_BELOW_OVERHEADS = 0.2;
-// ticks a healer's last hit stays up
 // ticks a runner's overhead text stays up
 const SPEECH_TICKS = 2;
 // world units between the overhead text lines of stacked runners
 const LINE_SPACING = 0.35;
-// points a runner's path line can hold, more than any path across the arena
-const PATH_POINTS = 80;
 
 // the display options units follow
 type UnitOptions = HealerInfoOptions &
@@ -86,8 +76,7 @@ export class Units {
   private readonly heights = new WeakMap<OverheadNpc, number>();
   private readonly animators = new WeakMap<Mesh, Animator>();
   private readonly poses = new UnitPoses();
-  private readonly paths = new Pool(this.group, pathLine);
-  // tints that multiply a cache model's own colors, or a stand-in's colors
+  private readonly paths = new RunnerPaths();
   // the stand-in's colors, as a cache model's death animation shows the death
   private readonly runnerColors: { readonly alive: string; readonly dying: string } | null;
   private readonly turning = new ActorTurning();
@@ -97,34 +86,27 @@ export class Units {
   private readonly eggHits: EggHits;
   private readonly combat: CombatNpcMeshes;
 
-  constructor(models: CacheModels, animations: CacheAnimations) {
+  constructor(
+    models: CacheModels,
+    animations: CacheAnimations,
+    private readonly motions: NpcMotions,
+  ) {
     const { runner, healer } = models;
     this.puffs = new SprayPuffs(models, animations);
-    this.combat = new CombatNpcMeshes(models, animations);
+    this.combat = new CombatNpcMeshes(models, animations, motions);
     this.eggs = new EggMeshes(models, animations);
     this.projectiles = new ProjectileMeshes(models, animations);
     this.eggHits = new EggHits(models, animations);
-    this.group.add(this.puffs.group, this.eggs.group, this.projectiles.group, this.eggHits.group, this.combat.group);
-    this.healers = new Pool(this.group, () => {
-      if (healer === undefined) {
-        return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
-      }
-      const { mesh, animator } = animatedMesh(healer, animations.healer);
-      if (animator !== null) {
-        this.animators.set(mesh, animator);
-      }
-      return mesh;
-    });
-    this.runners = new Pool(this.group, () => {
-      if (runner === undefined) {
-        return capsule(0.25, RUNNER_HEIGHT, PALETTE.runner);
-      }
-      const { mesh, animator } = animatedMesh(runner, animations.runner);
-      if (animator !== null) {
-        this.animators.set(mesh, animator);
-      }
-      return mesh;
-    });
+    this.group.add(
+      this.puffs.group,
+      this.eggs.group,
+      this.projectiles.group,
+      this.eggHits.group,
+      this.combat.group,
+      this.paths.group,
+    );
+    this.healers = this.pool(healer, animations.healer, () => capsule(0.3, HEALER_HEIGHT, PALETTE.healer));
+    this.runners = this.pool(runner, animations.runner, () => capsule(0.25, RUNNER_HEIGHT, PALETTE.runner));
     this.runnerColors = runner === undefined ? { alive: PALETTE.runner, dying: PALETTE.runnerDying } : null;
   }
 
@@ -168,8 +150,9 @@ export class Units {
       frame.progress,
       new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
     );
-    this.eggs.update(game, frame.progress, frame.terrain);
-    this.projectiles.update(game, frame.progress, frame.terrain);
+    const placeOf = this.motions.places(game);
+    this.eggs.update(game, frame.progress, frame.terrain, placeOf);
+    this.projectiles.update(game, frame.progress, frame.terrain, placeOf);
     const combatLabels = this.combat.update(game, frame.progress, frame.terrain, {
       stacks,
       hideDeadNpcs: frame.options.hideDeadNpcs,
@@ -192,35 +175,63 @@ export class Units {
     return [...labels, ...shown.flatMap((healer) => healer.labels), ...combatLabels];
   }
 
+  private pool(
+    model: BufferGeometry | undefined,
+    animations: ModelAnimations | undefined,
+    standIn: () => Mesh,
+  ): Pool<Mesh> {
+    return new Pool(this.group, () => {
+      if (model === undefined) {
+        return standIn();
+      }
+      const { mesh, animator } = animatedMesh(model, animations);
+      if (animator !== null) {
+        this.animators.set(mesh, animator);
+      }
+      return mesh;
+    });
+  }
+
   private placeHealer(frame: UnitFrame, healer: Healer): { readonly body: Mesh; readonly labels: Label[] } {
     const { game, player, terrain, progress } = frame;
     const body = this.healers.take();
-    const center = actorAlong(healer, progress);
+    const { at: center, step } = this.motions.motion(game, healer, progress);
     body.position.copy(terrain.underActor(center));
-    const step = stepAt(healer.previousPosition, actorSteps(healer), progress);
-    const goal: TurnGoal = { at: center, step, faceActor: healerTargetAt(healer, game.ticks, progress) };
+    const goal: TurnGoal = {
+      at: center,
+      step,
+      faceActor: healerTargetAt(healer, (actor) => this.motions.places(game)(actor, progress)),
+    };
     const turn = this.turning.update(healer, goal, game.ticks + progress);
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(healer);
-    this.animators.get(body)?.show(this.poses.healer(game.ticks + progress, healer, turn));
+    this.pose(game, healer, { body, turn, now: game.ticks + progress });
     showWave(body, game.options.wave);
     const opacity = frame.stacks.opacity(healer);
     setOpacity(body, opacity);
     return { body, labels: healerLabels(frame, healer, center).map((label) => ({ ...label, opacity })) };
   }
 
+  private pose(
+    game: Game,
+    npc: Runner | Healer,
+    { body, turn, now }: { readonly body: Mesh; readonly turn: ActorTurn; readonly now: number },
+  ): void {
+    this.animators.get(body)?.show(this.poses.npc(now, npc, turn, this.motions.played(game, npc, now)));
+  }
+
   // runners moving in a stack overlap as in the client, which draws them in its list's order, so the last shows on top
   private placeRunner(
     { game, player, terrain, progress, options, stacks }: UnitFrame,
-    { runner, center, slot }: RunnerPlacement,
+    { runner, slot }: RunnerPlacement,
   ): { readonly body: Mesh; readonly labels: Label[] } {
     const body = this.runners.take();
+    const { at: center, step } = this.motions.motion(game, runner, progress);
     body.position.copy(terrain.underActor(center));
-    const step = stepAt(runner.previousPosition, actorSteps(runner), progress);
     const turn = this.turning.update(runner, { at: center, step }, game.ticks + progress);
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(runner);
-    this.animators.get(body)?.show(this.poses.runner(game.ticks + progress, runner, turn));
+    this.pose(game, runner, { body, turn, now: game.ticks + progress });
     showWave(body, game.options.wave);
     if (this.runnerColors !== null) {
       (body.material as MeshLambertMaterial).color.set(
@@ -235,33 +246,13 @@ export class Units {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
     }
     if (options.showRunnerTargetLines && opacity > 0) {
-      this.drawPath(game, terrain, center, runner);
+      this.paths.draw(game, terrain, center, runner);
     }
     const info = runnerInfoRuns(game, runner, options);
     if (info.length > 0 && opacity > 0) {
       labels.push({ runs: info, at: line(1) });
     }
     return { body, labels: labels.map((label) => ({ ...label, opacity })) };
-  }
-
-  // the runner's path to its destination, blue when it is heading for food
-  private drawPath(
-    game: Game,
-    terrain: Terrain,
-    at: { x: number; y: number },
-    runner: RunnerPlacement["runner"],
-  ): void {
-    const line = this.paths.take();
-    const points = runnerPathLine(game, runner, at)
-      .slice(0, PATH_POINTS)
-      .map((point) => terrain.at(point, 0.05));
-    const position = line.geometry.getAttribute("position");
-    points.forEach((point, i) => position.setXYZ(i, point.x, point.y, point.z));
-    position.needsUpdate = true;
-    line.geometry.setDrawRange(0, points.length);
-    (line.material as LineBasicMaterial).color.set(
-      runner.target === null ? PALETTE.runnerFreePath : PALETTE.runnerTarget,
-    );
   }
 }
 
@@ -273,20 +264,6 @@ function healerLabels({ terrain, options: healerInfo }: UnitFrame, healer: Heale
 }
 
 // where a healer's target is drawn, which the healer keeps facing
-function healerTargetAt({ target }: Healer, tick: number, progress: number): Point | null {
-  if (target === null) {
-    return null;
-  }
-  return target.kind === "player"
-    ? playerMotion(target.player, tick, progress).at
-    : actorAlong(target.runner, progress);
-}
-
-// a line with room for a whole path, drawn up to the points in use; its bounds change, so it is never culled
-function pathLine(): Line {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(PATH_POINTS * 3), 3));
-  const line = new Line(geometry, new LineBasicMaterial());
-  line.frustumCulled = false;
-  return line;
+function healerTargetAt({ target }: Healer, placeOf: (actor: MovingActor) => Point): Point | null {
+  return target === null ? null : placeOf(target.kind === "player" ? target.player : target.runner);
 }

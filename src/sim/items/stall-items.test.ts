@@ -291,8 +291,8 @@ describe("stall items", () => {
     expect(player.equipment.get("shield")?.kind).toBe("elemental-shield");
     expect(player.equipment.weapon).toBeNull();
     expect(player.inventory.slots[free]).toBe("3rd-age-bow");
-    expect(player.appearance.graphic).toEqual({ shield: "elemental-shield", tick: game.ticks });
-    expect(player.appearance.animation).toBeNull();
+    expect(player.appearance.graphic).toEqual({ kind: "elemental-shield", tick: game.ticks });
+    expect(player.appearance.animation?.kind).toBe("wield");
   });
 
   it("drop a shield's Wield clicked during another stall", () => {

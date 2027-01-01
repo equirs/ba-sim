@@ -2,6 +2,7 @@ import { Group, Mesh, MeshLambertMaterial, SphereGeometry } from "three";
 import type { EggColor } from "../../../sim/cannon/cannon";
 import type { Game } from "../../../sim/game";
 import { eggPlace, flightCycles } from "../../motion/egg-flights";
+import type { PlaceOf } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
 import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "../models/cache-models";
 import { facing, toWorld } from "../coordinates";
@@ -45,10 +46,11 @@ export class EggMeshes {
     this.pools = { red: pool("red"), green: pool("green"), blue: pool("blue") };
   }
 
-  update(game: Game, progress: number, terrain: Terrain): void {
+  update(game: Game, progress: number, terrain: Terrain, placeOf: PlaceOf): void {
+    const time = { tick: game.ticks, progress, placeOf };
     const now = (game.ticks + progress) * CYCLES_PER_TICK;
     for (const shot of game.cannon.shots) {
-      const place = eggPlace(shot, { tick: game.ticks, progress }, (point) => terrain.heightAt(point));
+      const place = eggPlace(shot, time, (point) => terrain.heightAt(point));
       if (place !== null) {
         const egg = this.pools[shot.color].take();
         const { velocity } = place;

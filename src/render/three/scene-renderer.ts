@@ -42,6 +42,7 @@ import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./arena/terrain";
 import { TileOverlays } from "./arena/tile-overlays";
+import { NpcMotions } from "./actors/npc-motions";
 import { Players } from "./actors/players";
 import { GroundDetail } from "./arena/ground-detail";
 import { renderObjectsDepth } from "./arena/objects-depth";
@@ -67,6 +68,7 @@ export class SceneRenderer implements GameView {
   private readonly orbit: OrbitCamera;
   private readonly labels: LabelLayer;
   private readonly shapes: ScreenShapeLayer;
+  private readonly npcs: NpcMotions;
   private readonly units: Units;
   private readonly players: Players;
   private readonly items: GroundItemsView;
@@ -82,10 +84,11 @@ export class SceneRenderer implements GameView {
     private readonly options: DisplayOptions,
     private readonly assets: ClientAssets,
   ) {
-    const { models, animations, loadModel, loadRig } = assets;
+    const { models, animations } = assets;
     this.orbit = new OrbitCamera(options);
-    this.units = new Units(models, animations);
-    this.players = new Players(models, animations, { loadModel, loadRig });
+    this.npcs = new NpcMotions(animations);
+    this.units = new Units(models, animations, this.npcs);
+    this.players = new Players(assets, this.npcs);
     this.items = new GroundItemsView(models);
     this.objects = new ArenaObjects(models, animations);
     // the stencil lets the top of a ground item pile cover the models under it
@@ -121,7 +124,7 @@ export class SceneRenderer implements GameView {
     this.camera.rotation.copy(this.orbit.rotation());
     this.camera.fov = this.orbit.fieldOfView();
     this.camera.updateProjectionMatrix();
-    this.objects.update(game, terrain, progress);
+    this.objects.update(game, terrain, progress, this.npcs.places(game));
     const stacks = new ActorStacks(game, player, this.options);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),

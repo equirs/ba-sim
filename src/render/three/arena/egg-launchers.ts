@@ -2,7 +2,8 @@ import { Group, Mesh, MeshBasicMaterial, type BufferGeometry } from "three";
 import type { EggFlight } from "../../../sim/cannon/cannon";
 import type { Game } from "../../../sim/game";
 import { sameTile, type Tile } from "../../../sim/tile";
-import { actorAlong } from "../../motion/interpolate";
+import type { Point } from "../../camera";
+import type { MovingActor, PlaceOf } from "../../motion/interpolate";
 import { ActorTurning, type TurnGoal } from "../actors/actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
 import { objectGeometry } from "../client-scene";
@@ -41,7 +42,7 @@ export class EggLaunchers {
     this.bases = [];
   }
 
-  update(game: Game, terrain: Terrain, progress: number): void {
+  update(game: Game, terrain: Terrain, progress: number, placeOf: PlaceOf): void {
     const model = this.models.eggLauncher;
     if (model === undefined) {
       return;
@@ -58,7 +59,11 @@ export class EggLaunchers {
       if (tile !== undefined) {
         const shot = game.cannon.shots.filter(({ from }) => sameTile(from, tile)).at(-1);
         mesh.position.copy(terrain.tileCenter(tile));
-        mesh.rotation.y = this.turning.update(mesh, aim(game, tile, shot, progress), game.ticks + progress).radians;
+        mesh.rotation.y = this.turning.update(
+          mesh,
+          aim(game, tile, shot, (actor) => placeOf(actor, progress)),
+          game.ticks + progress,
+        ).radians;
         animator?.show(this.pose(game, shot, progress));
       }
     });
@@ -102,10 +107,10 @@ function launcherClickables(tile: Tile, npc: Mesh, base: Mesh | undefined): Clic
 }
 
 // which way a launcher turns: to its last shot's target until the egg lands, north before any shot, else where it was
-function aim(game: Game, tile: Tile, shot: EggFlight | undefined, progress: number): TurnGoal {
+function aim(game: Game, tile: Tile, shot: EggFlight | undefined, placeOf: (actor: MovingActor) => Point): TurnGoal {
   const at = { x: tile.x + 0.5, y: tile.y + 0.5 };
   if (shot === undefined) {
     return { at, faceTile: { x: at.x, y: at.y + 1 } };
   }
-  return game.ticks <= shot.landsOn ? { at, faceActor: actorAlong(shot.target, progress) } : { at };
+  return game.ticks <= shot.landsOn ? { at, faceActor: placeOf(shot.target) } : { at };
 }

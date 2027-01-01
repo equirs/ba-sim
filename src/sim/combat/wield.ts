@@ -31,7 +31,8 @@ export function wield(game: Game, player: Player, slot: number): void {
     player.spec.armed = false;
   }
   if (isStallShield(kind)) {
-    player.appearance.graphic = { shield: kind, tick: game.ticks };
+    player.appearance.play("wield", game.ticks);
+    player.appearance.showGraphic(kind, game.ticks);
   }
 }
 

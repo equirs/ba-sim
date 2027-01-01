@@ -1,3 +1,4 @@
+import type { Role } from "../../../../sim/game";
 import type { ClipName } from "../model-animations";
 
 /** An item's or kit's models unposed, as the cache export's rig mode writes them. */
@@ -30,11 +31,11 @@ export interface RigItem {
 /** Sequence ids by clip name. */
 export type ClipTable = Partial<Record<ClipName, number>>;
 
-/** The rig mode's manifest of attackers' parts and the sequences they play. */
+/** The rig mode's manifest of players' parts and the sequences they play. */
 export interface RigManifest {
   readonly items: Readonly<Record<string, RigItem>>;
-  /** The role icon in the jaw slot. */
-  readonly role: RigItem;
+  /** Each role's icon, in the jaw slot. */
+  readonly roles: Readonly<Record<Role, RigItem>>;
   /** Each default kit's file by the appearance slot it fills. */
   readonly kits: Readonly<Record<string, string>>;
   readonly clips: {
@@ -45,6 +46,8 @@ export interface RigManifest {
     readonly sidesteps: readonly ClipName[];
     readonly unarmed: ClipTable;
     readonly attacks: Readonly<Record<string, ClipTable>>;
+    /** The flinches of worn items that change it. */
+    readonly hits: Readonly<Record<string, number>>;
     readonly actions: ClipTable;
     /** Each skillcape's Skill Cape emote sequence, by item. */
     readonly capes: Readonly<Record<string, number>>;
@@ -69,6 +72,8 @@ export interface Sequence {
   readonly frames: readonly number[];
   /** Each frame's length in client cycles (20 ms). */
   readonly lengths: readonly number[];
+  /** A playing sequence only gives way to one with at least its priority. */
+  readonly priority: number;
   /** The groups a movement pose drives while the sequence plays over it. */
   readonly interleave?: readonly number[];
   /** The item the sequence holds in each hand, plus 512; 0 empties the hand and -1 leaves it. */
@@ -76,7 +81,7 @@ export interface Sequence {
   readonly leftHand: number;
 }
 
-/** Every sequence attackers play, with the frames and framemaps they use. */
+/** Every sequence players play, with the frames and framemaps they use. */
 export interface RigSequences {
   readonly framemaps: Readonly<Record<string, Framemap>>;
   readonly frames: Readonly<Record<string, Frame>>;

@@ -10,6 +10,7 @@ import {
 } from "../../../ba-sim/mechanics";
 import type { Runner } from "../runners/runner";
 import type { Tile } from "../../tile";
+import type { PenanceStep } from "../trail";
 
 /** The damage of a green egg's hit and of each poison hit after it. */
 export const GREEN_DAMAGE = 1;
@@ -21,6 +22,8 @@ export class Healer {
   /** Its number among all penance, which orders their turns. */
   index = 0;
   previousPosition: Tile;
+  /** Every step it has taken, oldest first. */
+  readonly trail: PenanceStep[] = [];
   /** Where the healer last headed. Nothing clears it, so an idle healer keeps walking there. */
   destination: Tile;
   target: HealerTarget | null = null;

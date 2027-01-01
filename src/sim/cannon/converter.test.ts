@@ -31,8 +31,10 @@ describe("the collector converter", () => {
     input.push(CONVERT);
     game.tick();
     expect(counts(player)).toEqual([5, 5, 5]);
+    expect(player.appearance.animation?.kind).toBe("convert");
     game.tick();
     expect(counts(player)).toEqual([5, 10, 0]);
+    expect(player.appearance.animation?.kind).toBe("stock");
     expect(game.messages.at(-1)!.text).toBe("You convert all of your eggs successfully!");
   });
 

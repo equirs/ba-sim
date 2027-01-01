@@ -32,6 +32,8 @@ describe("divine potions", () => {
     });
     expect(player.health.hitpoints).toBe(89);
     expect(player.inventory.count("divine-super-combat-3")).toBe(1);
+    expect(player.appearance.animation?.kind).toBe("drink");
+    expect(player.appearance.graphic?.kind).toBe("divine-potion");
     drink("divine-ranging-4");
     expect(combatLevels(boostingPotions(player, game.ticks)).ranged).toBe(112);
   });

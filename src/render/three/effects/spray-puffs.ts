@@ -1,6 +1,7 @@
 import { type BufferGeometry, Group, type Mesh, type MeshLambertMaterial } from "three";
 import type { Game } from "../../../sim/game";
 import type { Healer } from "../../../sim/penance/healers/healer";
+import { latestGraphicOn } from "../../motion/npc-graphics";
 import {
   animatedMesh,
   type AnimatedMesh,
@@ -46,7 +47,8 @@ export class SprayPuffs {
     bodies.forEach((body, healer) => {
       const { sprayedOn, lastSprayed } = healer;
       const clip = lastSprayed === null ? undefined : this.animations[PUFF_MODELS[lastSprayed]]?.clips.play;
-      const seconds = sprayedOn === null ? null : now - sprayedOn * TICK_SECONDS;
+      const showing = sprayedOn !== null && latestGraphicOn(healer, game.cannon.shots) === sprayedOn;
+      const seconds = showing ? now - sprayedOn * TICK_SECONDS : null;
       if (clip !== undefined && seconds !== null && seconds >= 0 && seconds < clip.seconds) {
         const puff = this.pools![lastSprayed!].take();
         puff.position.copy(body.position);

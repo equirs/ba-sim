@@ -1,3 +1,4 @@
+import type { Role } from "../../../../sim/game";
 import type { LoadedModel } from "../cache-models";
 import type { Clip, ClipName } from "../model-animations";
 import type { ExportedModel } from "../model-merge";
@@ -13,8 +14,9 @@ const ITEM_OFFSET = 512;
 /** What a dressed model plays: the worn gear's movement and attacks, an action (e.g. "scan") or a cape's emote. */
 export type RigUse = "worn" | { readonly action: ClipName } | { readonly emote: string };
 
-/** An attacker dressed in the worn items, by item name, for one use. */
+/** A player dressed in the worn items, by item name, for one use. */
 export interface RigSpec {
+  readonly role: Role;
   readonly worn: readonly string[];
   readonly use: RigUse;
 }
@@ -26,11 +28,11 @@ export type RigLoader = (spec: RigSpec) => Promise<LoadedModel | null>;
 export type RigBuilder = (model: ExportedModel, clips: Partial<Record<ClipName, Clip>>) => Promise<LoadedModel>;
 
 /**
- * Returns a loader that dresses attackers from the rig files and poses each clip as the client does, for any gear. It
+ * Returns a loader that dresses players from the rig files and poses each clip as the client does, for any gear. It
  * reads the manifest and the sequences once, and each part file the first time a model wears it.
  */
 export function rigLoader(fetchFile: <T>(file: string) => Promise<T | null>, build: RigBuilder): RigLoader {
-  const manifest = fetchFile<RigManifest>("rig-attacker");
+  const manifest = fetchFile<RigManifest>("rig-manifest");
   const sequences = fetchFile<RigSequences>("rig-sequences");
   const files = new Map<string, Promise<ExportedRig | null>>();
   const rig = (file: string) => {
@@ -47,7 +49,7 @@ export function rigLoader(fetchFile: <T>(file: string) => Promise<T | null>, bui
       return null;
     }
     const { table, hands } = clipsFor(rigs, played, spec);
-    const items = [rigs.role, ...spec.worn.flatMap((name) => rigs.items[name] ?? [])];
+    const items = [rigs.roles[spec.role], ...spec.worn.flatMap((name) => rigs.items[name] ?? [])];
     const [worn, kits, held] = await Promise.all([
       Promise.all(items.filter((item) => item.slot < APPEARANCE_SLOTS).map((item) => wornPart(item, rig))),
       Promise.all(Object.entries(rigs.kits).map(async ([slot, file]) => [Number(slot), await rig(file)] as const)),
@@ -71,7 +73,8 @@ interface Hands {
 function clipsFor(rigs: RigManifest, played: RigSequences, { worn, use }: RigSpec): { table: ClipTable; hands: Hands } {
   const { clips } = rigs;
   const weapon = worn.find((name) => clips.attacks[name] !== undefined);
-  const base: ClipTable = { ...clips.base };
+  const hit = worn.map((name) => clips.hits[name]).find((id) => id !== undefined);
+  const base: ClipTable = { ...clips.base, ...(hit === undefined ? {} : { hit }) };
   if (weapon === "venator-bow") {
     clips.sidesteps.forEach((name) => delete base[name]);
     Object.assign(base, clips.venator);

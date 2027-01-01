@@ -5,6 +5,7 @@ import type { Game } from "../../../sim/game";
 import { LADDER, sceneObjectOf } from "../../../sim/map/scenery";
 import type { Tile } from "../../../sim/tile";
 import type { Trap } from "../../../sim/wave/trap";
+import type { PlaceOf } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
 import { modelMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
 import type { ClickTarget } from "../../view";
@@ -102,7 +103,7 @@ export class ArenaObjects {
   }
 
   /** Places the objects on the ground and colors the traps. */
-  update(game: Game, terrain: Terrain, progress: number): void {
+  update(game: Game, terrain: Terrain, progress: number, placeOf: PlaceOf): void {
     this.dispensers.update(game, terrain, progress);
     if (this.ladder !== null) {
       place(this.ladder, terrain, LADDER.tile);
@@ -110,7 +111,7 @@ export class ArenaObjects {
     for (const { mesh, tile } of this.dumpedTargets) {
       mesh.position.copy(terrain.tileCenter(tile));
     }
-    this.launchers.update(game, terrain, progress);
+    this.launchers.update(game, terrain, progress, placeOf);
     this.hoppers.update(game, terrain);
     for (const [name, trap] of Object.entries(game.traps) as [TrapName, Trap][]) {
       let mesh = this.traps.get(name);

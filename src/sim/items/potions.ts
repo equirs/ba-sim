@@ -37,6 +37,8 @@ export function drinkPotion(game: Game, player: Player, slot: number): void {
   player.drunkOn.delete(potion);
   player.drunkOn.set(potion, game.ticks);
   player.nextPotionOn = game.ticks + POTION_DELAY;
+  player.appearance.play("drink", game.ticks);
+  player.appearance.showGraphic("divine-potion", game.ticks);
   player.health.queue({ amount: DIVINE_DAMAGE, landsOn: game.ticks, style: "damage" });
   game.message(`You drink some of your ${MESSAGE_NAMES[potion]}.`, player);
   game.message(left === 0 ? FINISHED : `You have ${left} dose${left === 1 ? "" : "s"} of potion left.`, player);

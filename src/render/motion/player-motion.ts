@@ -4,8 +4,6 @@ import type { Point } from "../camera";
 import { positionAlong, stepAt, type Step } from "./interpolate";
 
 const CYCLES_PER_TICK = 30;
-// the shrink's animation holds the model for 125 client cycles
-const HOLD_TICKS = 125 / CYCLES_PER_TICK;
 // how long a catching up model takes for a tile, at 8 fine units a cycle for a walked one and 16 for a run one
 const FINE = 128;
 const WALKED_TILE_TICKS = FINE / 8 / CYCLES_PER_TICK;
@@ -35,8 +33,8 @@ export function playerMotion(player: Player, tick: number, progress: number): Pl
 }
 
 // the motion of a model that's behind the player, or null once it has caught up
-function trailingMotion({ startedOn, from, steps }: HeldWalk, now: number): PlayerMotion | null {
-  let left = Math.max(now - startedOn - HOLD_TICKS, 0);
+function trailingMotion({ startedOn, cycles, from, steps }: HeldWalk, now: number): PlayerMotion | null {
+  let left = Math.max(now - startedOn - cycles / CYCLES_PER_TICK, 0);
   let at = from;
   for (const [i, tiles] of steps.entries()) {
     const tileTicks = tiles.length > 1 ? RUN_TILE_TICKS : WALKED_TILE_TICKS;

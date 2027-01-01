@@ -5,6 +5,7 @@ import { tickHealer } from "./healers/healer-ai";
 import { byIndex } from "./npc-indices";
 import { penanceOf, type Penance } from "./penance";
 import { turn } from "./facing";
+import { recordStep } from "./trail";
 import { Runner } from "./runners/runner";
 import { tickRunner } from "./runners/runner-ai";
 
@@ -12,7 +13,10 @@ import { tickRunner } from "./runners/runner-ai";
 export function tickPenance(game: Game): void {
   game.attacks.land(game);
   const npcs = byIndex(penanceOf(game));
-  npcs.forEach((npc) => takeTurn(game, npc));
+  npcs.forEach((npc) => {
+    takeTurn(game, npc);
+    recordStep(npc, game.ticks);
+  });
   game.zoneEntries.update(npcs, game.ticks);
   game.eggDrops.tickDepartures(game);
   game.runners.removeDeparted(game);

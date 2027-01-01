@@ -23,10 +23,18 @@ export type ClipName =
   | "uri"
   | "skillcape"
   | "reach"
+  | "load"
+  | "convert"
+  | "drink"
+  | "fill-vial"
+  | "use-vial"
+  | "drink-spring"
+  | "wield"
   | "low-alch"
   | "high-alch"
   | "attack"
   | "spec"
+  | "hit"
   | "death"
   | "play";
 
@@ -39,16 +47,13 @@ export type ExportedAnimations = Partial<
     ClipName,
     {
       readonly sequence?: number;
+      readonly priority?: number;
       readonly lengths: number[];
       readonly frames: number[][];
-      readonly blends?: Partial<Record<BlendPose, number[][][]>>;
       readonly alphas?: number[][];
     }
   >
 >;
-
-/** The movement poses a sequence is baked over. */
-export type BlendPose = "stand" | "walk" | "run";
 
 /** Returns the vertices of a sequence's frame over a movement clip's frame. */
 export type Blend = (frame: number, poseFrame: number) => Float32Array;
@@ -56,6 +61,8 @@ export type Blend = (frame: number, poseFrame: number) => Float32Array;
 export interface Clip {
   /** The cache's sequence id, which matches a worn cape's clips to a loadout's. */
   readonly sequence?: number;
+  /** A playing clip only gives way to one with at least its priority. */
+  readonly priority?: number;
   readonly lengths: readonly number[];
   readonly frames: readonly Float32Array[];
   readonly seconds: number;
@@ -73,27 +80,18 @@ export interface ModelAnimations {
 
 export function toClips(exported: ExportedAnimations): Partial<Record<ClipName, Clip>> {
   const clips: Partial<Record<ClipName, Clip>> = {};
-  for (const [name, { sequence, lengths, frames, blends, alphas }] of Object.entries(exported)) {
+  for (const [name, { sequence, priority, lengths, frames, alphas }] of Object.entries(exported)) {
     const cycles = lengths.reduce((sum, length) => sum + length, 0);
     clips[name as ClipName] = {
       ...(sequence === undefined ? {} : { sequence }),
+      ...(priority === undefined ? {} : { priority }),
       lengths,
       frames: frames.map((frame) => new Float32Array(frame)),
       seconds: cycles * CYCLE_SECONDS,
-      ...(blends === undefined ? {} : { blends: toBlends(blends) }),
       ...(alphas === undefined ? {} : { alphas: alphas.map((frame) => new Float32Array(frame)) }),
     };
   }
   return clips;
-}
-
-function toBlends(blends: Partial<Record<BlendPose, number[][][]>>): NonNullable<Clip["blends"]> {
-  const converted: Partial<Record<BlendPose, Blend>> = {};
-  for (const [pose, rows] of Object.entries(blends)) {
-    const frames = rows.map((row) => row.map((frame) => new Float32Array(frame)));
-    converted[pose as BlendPose] = (frame, poseFrame) => frames[frame]![poseFrame]!;
-  }
-  return converted;
 }
 
 /** What a model is doing: a clip, and how far into it. Clips that don't loop hold their last frame. */
@@ -133,9 +131,9 @@ export class Animator {
     }
   }
 
-  /** Returns how long the clip plays, or undefined when the model has no such clip. */
-  clipSeconds(clip: ClipName): number | undefined {
-    return this.animations.clips[clip]?.seconds;
+  /** The model's clips by name. */
+  get clips(): ModelAnimations["clips"] {
+    return this.animations.clips;
   }
 
   /** Shows the pose's frame, or the model's own shape when it has no such clip. */
@@ -192,22 +190,13 @@ export class Animator {
 
   // the sequence's frame over the pose's, or null when the sequence shows alone
   private blended({ clip, seconds, loop }: Pose, sequence: Clip, played: number): Float32Array | null {
-    const name = sequence.blends?.[clip] === undefined ? blendPoseOf(clip) : clip;
-    const blend = sequence.blends?.[name];
-    const pose = this.animations.clips[name];
+    const blend = sequence.blends?.[clip];
+    const pose = this.animations.clips[clip];
     if (blend === undefined || pose === undefined) {
       return null;
     }
     return blend(frameAt(sequence, played, false), frameAt(pose, seconds, loop));
   }
-}
-
-// baked sequences show the walk's legs for sidesteps and the standing ones for turning, since only three poses are baked
-function blendPoseOf(clip: ClipName): BlendPose {
-  if (clip === "run") {
-    return "run";
-  }
-  return clip === "walk" || clip.startsWith("walk-") ? "walk" : "stand";
 }
 
 /** Returns the index of the clip's frame showing at the time into it. */

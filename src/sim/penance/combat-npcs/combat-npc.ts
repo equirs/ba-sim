@@ -6,6 +6,7 @@ import { hitLands, recordHit, type Hit, type HitCause } from "../hits";
 import { regenIsDue } from "../regen";
 import type { Player } from "../../player/player";
 import type { Tile } from "../../tile";
+import type { PenanceStep } from "../trail";
 
 export type CombatKind = "fighter" | "ranger";
 
@@ -31,6 +32,8 @@ export class CombatNpc {
   index = 0;
   position: Tile;
   previousPosition: Tile;
+  /** Every step it has taken, oldest first. */
+  readonly trail: PenanceStep[] = [];
   readonly spawnTile: Tile;
   /** Where it walks to: its target, or where it roams to without one. */
   destination: Tile;

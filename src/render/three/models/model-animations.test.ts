@@ -18,37 +18,25 @@ describe("model animations", () => {
 });
 
 describe("Animator with a sequence over movement", () => {
-  // two sequence frames over the walk's two frames, each vertex value naming its pair
-  const animations = {
-    indices: [0],
-    clips: toClips({
-      walk: {
-        lengths: [10, 10],
-        frames: [
-          [100, 0, 0],
-          [101, 0, 0],
-        ],
-      },
-      stand: { lengths: [10], frames: [[200, 0, 0]] },
-      "low-alch": {
-        lengths: [10, 10],
-        frames: [],
-        blends: {
-          walk: [
-            [
-              [0, 0, 0],
-              [1, 0, 0],
-            ],
-            [
-              [10, 0, 0],
-              [11, 0, 0],
-            ],
-          ],
-          stand: [[[20, 0, 0]], [[21, 0, 0]]],
-        },
-      },
-    }),
-  };
+  const { walk, "low-alch": alch } = toClips({
+    walk: {
+      lengths: [10, 10],
+      frames: [
+        [100, 0, 0],
+        [101, 0, 0],
+      ],
+    },
+    "low-alch": {
+      lengths: [10, 10],
+      frames: [
+        [20, 0, 0],
+        [21, 0, 0],
+      ],
+    },
+  });
+  // each blended x names its pair of frames
+  const blend = (frame: number, poseFrame: number) => Float32Array.of(frame * 10 + poseFrame, 0, 0);
+  const animations = { indices: [0], clips: { walk: walk!, "low-alch": { ...alch!, blends: { walk: blend } } } };
 
   function shownX(pose: Pose): number {
     const geometry = new BufferGeometry();
@@ -63,9 +51,8 @@ describe("Animator with a sequence over movement", () => {
     expect(shownX({ clip: "walk", seconds: 0.2, loop: true, over: { clip: "low-alch", seconds: 0.2 } })).toBe(11);
   });
 
-  it("shows sidesteps with the walk's frames, and turning with the standing ones", () => {
-    expect(shownX({ clip: "walk-left", seconds: 0, loop: true, over: { clip: "low-alch", seconds: 0 } })).toBe(0);
-    expect(shownX({ clip: "turn", seconds: 0, loop: true, over: { clip: "low-alch", seconds: 0.2 } })).toBe(21);
+  it("plays alone over a pose it has no blend for", () => {
+    expect(shownX({ clip: "stand", seconds: 0, loop: true, over: { clip: "low-alch", seconds: 0.2 } })).toBe(21);
   });
 
   it("shows the plain clip without a sequence", () => {

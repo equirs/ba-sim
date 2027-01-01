@@ -14,6 +14,9 @@ export interface Step {
   readonly to: Tile;
 }
 
+/** Returns where an actor is drawn partway through the tick. */
+export type PlaceOf = (actor: MovingActor, progress: number) => Point;
+
 /** Returns this tick's steps of an actor. */
 export function actorSteps({ position, previousPosition, stepsThisTick }: MovingActor): readonly Tile[] {
   const moved = position.x !== previousPosition.x || position.y !== previousPosition.y;

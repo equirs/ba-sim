@@ -21,7 +21,7 @@ export function startConverting(game: Game, player: Player): void {
   }
   player.stop();
   player.activity = { kind: "convert", finishesOn: game.ticks + 1 };
-  player.appearance.play("reach", game.ticks);
+  player.appearance.play("convert", game.ticks);
 }
 
 /** Converts every egg in the inventory at once. */
@@ -41,5 +41,6 @@ export function finishConverting(game: Game, player: Player): void {
     }
   }
   results.forEach((egg) => player.inventory.add(egg));
+  player.appearance.play("stock", game.ticks);
   game.message(lost ? "Not all eggs survived the process..." : "You convert all of your eggs successfully!", player);
 }

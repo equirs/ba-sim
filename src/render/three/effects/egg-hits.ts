@@ -6,6 +6,7 @@ import type { CollisionMap } from "../../../sim/map/collision-map";
 import type { Tile } from "../../../sim/tile";
 import type { Terrain } from "../arena/terrain";
 import { flightCycles } from "../../motion/egg-flights";
+import { latestGraphicOn } from "../../motion/npc-graphics";
 import { tileOf } from "../coordinates";
 import type { CacheAnimations, CacheModelName, CacheModels } from "../models/cache-models";
 import type { Animator } from "../models/model-animations";
@@ -21,9 +22,9 @@ const HIT_MODELS = { red: "redEggHit", green: "greenEggHit", blue: "blueEggHit" 
   EggColor,
   CacheModelName
 >;
-// spot anim heights in tiles: 876 and 974 logged at 60; red's and the birds' (981) are stand-ins
+// spot anim heights in tiles; red's is a stand-in
 const HIT_HEIGHTS: Record<EggColor, number> = { red: 0, green: 60 / FINE, blue: 60 / FINE };
-const BIRDS_HEIGHT = 100 / FINE;
+const BIRDS_HEIGHT = 160 / FINE;
 
 /** Draws the graphic each egg plays on its target as it reaches it, and the birds over each stunned npc. */
 export class EggHits {
@@ -55,16 +56,21 @@ export class EggHits {
     for (const shot of game.cannon.shots) {
       const pool = this.pools[shot.color];
       const cycles = now - flightCycles(shot).end;
+      const replaced = shot.color !== "red" && latestGraphicOn(shot.target, game.cannon.shots) !== shot.firedOn;
+      if (replaced) {
+        continue;
+      }
       const at = shot.color === "red" ? clouds.get(shot) : bodies.get(shot.target);
       const hit = pool && this.show(pool, HIT_MODELS[shot.color], at, cycles);
       hit?.position.setY(hit.position.y + HIT_HEIGHTS[shot.color]);
     }
     if (this.birds !== undefined) {
       for (const [npc, body] of bodies) {
+        const { landedOn } = npc.stun;
         const birds =
-          npc.stun.landedOn < 0
+          landedOn < 0 || latestGraphicOn(npc, game.cannon.shots) !== landedOn
             ? null
-            : this.show(this.birds, "stunBirds", body, now - npc.stun.landedOn * CYCLES_PER_TICK);
+            : this.show(this.birds, "stunBirds", body, now - landedOn * CYCLES_PER_TICK);
         birds?.position.setY(birds.position.y + BIRDS_HEIGHT);
       }
       this.birds.finish();

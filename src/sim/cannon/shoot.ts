@@ -52,7 +52,7 @@ export function loadHopper(game: Game, player: Player): void {
   if (loadedAny) {
     breakInterfaces(game, "load");
     game.message("You load the hopper.", player);
-    player.appearance.play("reach", game.ticks);
+    player.appearance.play("load", game.ticks);
   }
 }
 
@@ -69,7 +69,7 @@ export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
   record(game, player, `loads 1 × ${itemName(item)}`, "item");
   breakInterfaces(game, "load");
   game.message("You load the hopper.", player);
-  player.appearance.play("reach", game.ticks);
+  player.appearance.play("load", game.ticks);
   return true;
 }
 

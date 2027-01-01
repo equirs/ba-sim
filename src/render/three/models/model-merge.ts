@@ -68,7 +68,7 @@ function mergeModels(models: readonly ExportedModel[]): ExportedModel {
 }
 
 // each of the first part's clips with the other parts' frames of the same sequence appended, leaving out clips another
-// part lacks. Clips that play over movement (blends) aren't merged.
+// part lacks
 function mergeAnimations(parts: readonly ExportedPart[]): ExportedAnimations | null {
   const [first, ...rest] = parts;
   if (first?.animations === null || first === undefined) {
@@ -79,7 +79,7 @@ function mergeAnimations(parts: readonly ExportedPart[]): ExportedAnimations | n
     const others = rest.map(({ animations }) =>
       Object.values(animations ?? {}).find((other) => other.sequence === clip.sequence),
     );
-    if (clip.sequence === undefined || clip.blends !== undefined || others.some((other) => other === undefined)) {
+    if (clip.sequence === undefined || others.some((other) => other === undefined)) {
       continue;
     }
     const clips = [clip, ...others.map((other) => other!)];

@@ -3,6 +3,7 @@ import type { Player } from "../../../sim/player/player";
 import type { Runner } from "../../../sim/penance/runners/runner";
 import type { ActorTurn } from "./actor-turning";
 import type { Clip, ClipName, Pose } from "../models/model-animations";
+import type { PlayedClip } from "./played-clips";
 
 const TICK_SECONDS = 0.6;
 const STILL: ActorTurn = { radians: 0, turning: false, walkClip: null };
@@ -33,44 +34,36 @@ export class UnitPoses {
   private readonly movement = new WeakMap<object, { readonly clip: ClipName; readonly since: number }>();
 
   /**
-   * Returns a dead player's death animation, or the player's action animation at a time in ticks while it plays, else a
-   * pose for how far they moved this tick and the way they face. A player who runs forward runs, and any other step shows the walk's sidestep or backstep.
+   * Returns a dead player's death animation, or the clip the player shows, else a pose for how far they moved this tick
+   * and the way they face. A player who runs forward runs, and any other step shows the walk's sidestep or backstep.
    */
-  player(ticks: number, player: Player, clips: Partial<Record<ClipName, Clip>>, turn: PlayerTurn = STILL): Pose {
+  player(
+    ticks: number,
+    player: Player,
+    { clips, played = null }: { clips: Partial<Record<ClipName, Clip>>; played?: PlayedClip | null },
+    turn: PlayerTurn = STILL,
+  ): Pose {
     const now = ticks * TICK_SECONDS;
     const { diedOn } = player.health;
     if (diedOn !== null) {
       return { clip: "death", seconds: now - diedOn * TICK_SECONDS, loop: false };
     }
-    const action = player.appearance.animation;
-    const clip = action === null ? undefined : clips[action.kind];
     const { pace = player.stepsThisTick.length } = turn;
     const movement = this.moving(player, playerClip(turn, pace, clips), now);
-    const seconds = action === null ? 0 : now - action.tick * TICK_SECONDS;
-    if (action !== null && clip !== undefined && seconds >= 0 && seconds < clip.seconds) {
-      return clip.blends === undefined
-        ? { clip: action.kind, seconds, loop: false }
-        : { ...movement, over: { clip: action.kind, seconds } };
+    if (played === null) {
+      return movement;
     }
-    return movement;
+    return clips[played.clip]?.blends === undefined ? { ...played, loop: false } : { ...movement, over: played };
   }
 
-  /** Returns a dead runner's death animation, else its moving pose. */
-  runner(ticks: number, runner: Runner, turn: ActorTurn = STILL): Pose {
-    return this.npc(ticks, runner, turn);
-  }
-
-  /** Returns a dead healer's death animation, else its moving pose. */
-  healer(ticks: number, healer: Healer, turn: ActorTurn = STILL): Pose {
-    return this.npc(ticks, healer, turn);
-  }
-
-  private npc(ticks: number, npc: Runner | Healer, turn: ActorTurn): Pose {
+  /** Returns a dead runner's or healer's death animation, or the clip it shows, else its moving pose. */
+  npc(ticks: number, npc: Runner | Healer, turn: ActorTurn = STILL, played: PlayedClip | null = null): Pose {
     const now = ticks * TICK_SECONDS;
     if (npc.animatesOn !== null && now >= npc.animatesOn * TICK_SECONDS) {
       return { clip: "death", seconds: now - npc.animatesOn * TICK_SECONDS, loop: false };
     }
-    return this.moving(npc, npcClip(turn), now);
+    const movement = this.moving(npc, npcClip(turn), now);
+    return played === null ? movement : { ...played, loop: false };
   }
 
   // a looping pose, timed from when the unit took it up; a rewind (e.g. on the timeline) starts it over

@@ -12,6 +12,7 @@ import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from
 import { mergeParts, type ExportedModel, type ExportedPart } from "./model-merge";
 import { addWaveColors, type ExportedWaveColors } from "./penance-shades";
 import { rigLoader, type RigLoader } from "./rig/rig-loader";
+import { ROLES, type Role } from "../../../sim/game";
 
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
@@ -37,11 +38,6 @@ const MODEL_FILES = {
   blackDhideVambraces: "black-dhide-vambraces",
   tinderbox: "tinderbox",
   jogreBones: "jogre-bones",
-  defenderPlayer: "player-defender",
-  attackerPlayer: "player-attacker",
-  healerPlayer: "player-healer",
-  collectorPlayer: "player-collector",
-  imcandoHammer: "imcando-hammer",
   eggLauncher: "egg-launcher",
   emptyHopper: "hopper-0",
   partHopper: "hopper-1",
@@ -75,11 +71,6 @@ const ANIMATED: readonly CacheModelName[] = [
   "healer",
   "fighter",
   "ranger",
-  "defenderPlayer",
-  "attackerPlayer",
-  "healerPlayer",
-  "collectorPlayer",
-  "imcandoHammer",
   "eggLauncher",
   "dispenser",
   "healerDispenser",
@@ -123,15 +114,35 @@ export type ModelLoader = (files: readonly string[]) => Promise<LoadedModel | nu
 // the light the client gives textured faces runs up to this
 const MAX_TEXTURE_LIGHT = 127;
 
+/** Each role's model without gear, or null when the export has none. */
+export type RoleModels = Readonly<Record<Role, LoadedModel | null>>;
+
+/** The loaded models, and the loaders of those the view only needs sometimes. */
+export interface LoadedCacheModels {
+  readonly models: CacheModels;
+  readonly animations: CacheAnimations;
+  readonly roles: RoleModels;
+  readonly loadModel: ModelLoader;
+  readonly loadRig: RigLoader;
+}
+
 /**
- * Loads the models and animations internal/art-tools/cache-export wrote from the local game cache, in colors at the client's brightness
- * setting. Anything missing falls back to stand-in shapes, or a still model.
+ * Loads the models and animations internal/art-tools/cache-export wrote from the local game cache, in colors at the
+ * client's brightness setting. Anything missing falls back to stand-in shapes, or a still model.
  */
-export async function loadCacheModels(
-  sceneBrightness: Promise<number>,
-): Promise<{ models: CacheModels; animations: CacheAnimations; loadModel: ModelLoader; loadRig: RigLoader }> {
+export async function loadCacheModels(sceneBrightness: Promise<number>): Promise<LoadedCacheModels> {
   const names = Object.keys(MODEL_FILES) as CacheModelName[];
   const loadingFiles = Promise.all(names.map(fetchModelFiles));
+  const loadRig = rigLoader(fetchJson, async (model, clips) => {
+    const brightness = await sceneBrightness;
+    return {
+      geometry: toGeometry(model, new ClientColors(brightness), await texturesFor(model, brightness)),
+      animations: { indices: model.indices, clips },
+    };
+  });
+  const loadingRoles = Promise.all(
+    ROLES.map(async (role) => [role, await loadRig({ role, worn: [], use: "worn" })] as const),
+  );
   const brightness = await sceneBrightness;
   const models: CacheModels = {};
   const animations: CacheAnimations = {};
@@ -151,11 +162,13 @@ export async function loadCacheModels(
       }
     }),
   );
-  const build = async (model: ExportedModel, clips: ModelAnimations["clips"]) => ({
-    geometry: toGeometry(model, palette, await texturesFor(model, brightness)),
-    animations: { indices: model.indices, clips },
-  });
-  return { models, animations, loadModel: (files) => loadModel(files, palette), loadRig: rigLoader(fetchJson, build) };
+  return {
+    models,
+    animations,
+    roles: Object.fromEntries(await loadingRoles) as RoleModels,
+    loadModel: (files) => loadModel(files, palette),
+    loadRig,
+  };
 }
 
 async function fetchModelFiles(name: CacheModelName) {

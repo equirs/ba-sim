@@ -33,6 +33,7 @@ export function rigClips(rig: MergedRig, table: ClipTable, sequences: RigSequenc
     let posedFrames: Float32Array[] | null = null;
     clips[name] = {
       sequence: id,
+      priority: sequence.priority,
       lengths: sequence.lengths,
       get frames() {
         posedFrames ??= sequence.frames.map(vertices);

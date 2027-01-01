@@ -117,7 +117,7 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const levels = combatLevels(boostingPotions(player, game.ticks));
   const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
-  const shot = { from: player.position, target: npc, distance, tick: game.ticks };
+  const shot = { by: player, from: player.position, target: npc, distance, tick: game.ticks };
   // the venator's arrow takes a tick from any distance in its range
   const delay = weapon === "venator-bow" ? 1 : bowDelay(distance);
   if (weapon === "dark-bow") {
@@ -152,13 +152,14 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
 // tiles.
 function throwDart({ game, player, npc, spec }: Attack): Swing[] {
   const distance = chebyshev(player.position, npc.position);
-  game.shots.push({ kind: "dart", from: player.position, target: npc, distance, tick: game.ticks });
+  game.shots.push({ kind: "dart", by: player, from: player.position, target: npc, distance, tick: game.ticks });
   const delay = spec && (distance === 4 || distance === 5) ? 2 : 1 + Math.floor(distance / 6);
   return [{ npc, damage: 0, delay }];
 }
 
 function slash({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
+  game.meleeAttacks.push({ by: player, target: npc, tick: game.ticks, spec: spec ? weapon : null });
   const rolls = meleeRolls(
     equipment.bonuses,
     style,

@@ -58,6 +58,7 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/cannon/converter.ts
 
 - `CONVERTS_TO`: red to green comes from the wiki, and the logs only show the other two
+- The converter shows animation 5753, then the dispensers' 5419 a tick later (7 of 7 logged).
 
 ### src/sim/cannon/egg-drops.ts
 
@@ -329,6 +330,7 @@ Times are seconds into the wave unless they say ticks.
 
 - `DIVINE_DAMAGE`: a divine potion deals this much on each dose, and refuses a player who wouldn't survive it (wiki)
 - `POTION_DELAY`: potions share a timer apart from food's, and don't delay attacks (wiki)
+- Divine potions show graphic 560 over the drink, 829 (logs).
 - `DIVINE_TICKS`: How long a divine potion holds its boost, after which the levels return to normal (wiki: 5 minutes).
 
 ### src/sim/items/stall-items.ts
@@ -492,6 +494,11 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/player/pid.ts
 
 - `MIN_TICKS_PER_PID`: the wiki's range for each player, which logs haven't checked in BA
+
+### src/sim/player/held-walk.ts
+
+- `HOLD_CYCLES`: the lengths of the sequences without movement blending (cache): shrink 6525, hopper load 832, vial fill
+  5400, vial use 3032 and spring drink 5407
 
 ### src/sim/player/reach.ts
 
@@ -1219,6 +1226,12 @@ the code doesn't show.
 - `ActorStacks`: Of the actors standing still on a tile, it draws only the first added, and a click on it also lists the
   others (client `ou`, `kn.cu`, `om` and `aw` menus).
 
+### src/render/motion/blows.ts
+
+- `blowsOn`: fighters' and rangers' attacks on players, and arrows, claws and eggs on penance, start a flinch on the
+  attack's tick, delayed until the projectile lands. Healer sprays and poison start none (logs).
+- `blowsOn`: an egg makes its target flinch whatever its color (logs). Splashed penance are assumed not to.
+
 ### src/render/motion/egg-flights.ts
 
 - `START_CYCLES`: the logged projectile: it starts this many client cycles after the shot, then flies 49 + 5 * distance
@@ -1228,6 +1241,18 @@ the code doesn't show.
 ### src/render/motion/ground-stacks.ts
 
 - `pileLayers`: The top (0) is the priciest kind (the oldest of ties), then come the next two kinds (client `ar.en`).
+
+### src/render/motion/npc-graphics.ts
+
+- `latestGraphicOn`: an npc never lists two graphics in over 1,500 logged changes. The stun's birds (981) replaced blue's
+  smoke (974) 5 to 30 cycles into it in 23 of 24 hits, and a spray (863) replaced smoke that hadn't started
+
+### src/render/motion/npc-walk.ts
+
+- `NpcWalk`: a sequence without movement blending stops the model, which then moves 8 fine units a cycle while over a
+  tile behind (decompiled client, `ny`). Every penance attack and flinch is one (cache). Players' flinches blend, so
+  players keep moving. No log has an npc model's place, only its tile.
+- `HURRY`, `CATCH_UP`: the client's speeds with over 2 and over 3 tiles to walk.
 
 ### src/render/motion/player-motion.ts
 
@@ -1253,6 +1278,18 @@ the code doesn't show.
 - `faceActor`: every client cycle, an actor turns toward the drawn position of the one it's interacting with, not its
   true tile (client 1.13.10, `no` in `client.java`)
 
+### src/render/three/actors/played-clips.ts
+
+- `playedClip`: the client keeps one sequence at a time, and a new one needs at least the last one's priority
+  (`forcedPriority` in the cache). One that restarts itself continues instead, as the flinches' reply mode is 2.
+- Players flinch with 424, or 403 with the defender's hammer and 1156 with a shield (cache). That the Book of Egg uses 424
+  is assumed.
+- `playerStarts`: penance act before players, so a flinch comes before the player's own action that tick.
+
+### src/render/three/actors/player-turn-goal.ts
+
+- `playerTurnGoal`: attackers faced their target in 545 of 553 logged frames, standing, walking or mid-swing
+
 ### src/render/three/actors/units.ts
 
 - `heights`: the height the client last measured each npc's model at, which only happens while it draws the model
@@ -1270,12 +1307,18 @@ the code doesn't show.
 
 - `GRAPHIC_HEIGHT`: the graphic's height above the caster's feet in tiles, which no log has recorded yet
 
+### src/render/three/effects/attack-graphics.ts
+
+- `AttackGraphics`: the bows' launch graphics, the claws' swings and the ranger arrow's impact, with their heights and
+  delays from logs. The magic shortbow's special, seen only with one arrow, is a stand-in.
+
 ### src/render/three/effects/egg-hits.ts
 
 - `HIT_MODELS`: the graphics an egg plays as its flight ends: green's (876) and blue's smoke (974) on the target from
   logs, and red's mushroom cloud near the target's tile, since logs show no graphic on a healer a red egg hits (see
   `cloudTile`)
-- `HIT_HEIGHTS`: spot anim heights in tiles: 876 and 974 logged at 60; red's and the birds' (981) are stand-ins
+- `HIT_HEIGHTS`: spot anim heights in tiles: 876 and 974 logged at 60; red's is a stand-in
+- `BIRDS_HEIGHT`: 981 logged at 160 on runners and healers
 - `cloudTile`: a cloud centers on the landing tile when its 3x3 is free, else it shifts to the nearest 3x3 over the
   landing that is: north-east on the cannon platforms, 1 west beside the west one (player report)
 
@@ -1295,6 +1338,11 @@ the code doesn't show.
 - `EMOTE_GRAPHICS`: The commorb's orb and the pet rock's Stay and Fetch graphics start with their animations (logs,
   2026-12-15)
 - `StallGraphics`: Each faces their way, which no log has checked yet.
+
+### src/render/three/effects/projectile-meshes.ts
+
+- `ProjectileMeshes`: the penance rangers' arrow, the venator's arrow and the dart have see-through faces, which the
+  client blends. A video of the rangers' arrow shows the same muted green.
 
 ### src/render/three/models/client-dump.ts
 

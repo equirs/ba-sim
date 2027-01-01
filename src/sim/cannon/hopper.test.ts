@@ -35,6 +35,7 @@ describe("the egg hopper", () => {
     game.tick();
     expect(["red", "green", "blue"].map((egg) => game.cannon.count(egg as "red"))).toEqual([5, 5, 5]);
     expect(player.inventory.count("red-egg")).toBe(0);
+    expect(player.appearance.animation).toEqual({ kind: "load", tick: game.ticks });
     expect(game.messages.at(-1)!.text).toBe("You load the hopper.");
   });
 

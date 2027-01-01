@@ -1,12 +1,15 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial } from "three";
 import type { Game } from "../../../sim/game";
 import { projectilesOf, type ProjectileGraphic } from "../../motion/projectiles";
+import type { PlaceOf } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
 import { projectilePlace } from "../../motion/projectile-path";
-import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "../models/cache-models";
+import { type CacheAnimations, type CacheModelName, type CacheModels } from "../models/cache-models";
 import { facing, toWorld } from "../coordinates";
+import { sortFacesEachFrame } from "../models/face-order";
 import type { Animator } from "../models/model-animations";
 import { Pool } from "../pool";
+import { spotAnimMesh } from "./spray-puffs";
 import type { Terrain } from "../arena/terrain";
 
 const CYCLES_PER_TICK = 30;
@@ -36,10 +39,11 @@ export class ProjectileMeshes {
     private readonly animations: CacheAnimations,
   ) {}
 
-  update(game: Game, progress: number, terrain: Terrain): void {
+  update(game: Game, progress: number, terrain: Terrain, placeOf: PlaceOf): void {
+    const time = { tick: game.ticks, progress, placeOf };
     const now = (game.ticks + progress) * CYCLES_PER_TICK;
     for (const projectile of game.shots.flatMap(projectilesOf)) {
-      const place = projectilePlace(projectile, { tick: game.ticks, progress }, (point) => terrain.heightAt(point));
+      const place = projectilePlace(projectile, time, (point) => terrain.heightAt(point));
       if (place === null) {
         continue;
       }
@@ -73,7 +77,8 @@ export class ProjectileMeshes {
       mesh.rotation.order = "YXZ";
       return mesh;
     }
-    const { mesh, animator } = animatedMesh(model, this.animations[name]);
+    const { mesh, animator } = spotAnimMesh(model, this.animations[name]);
+    sortFacesEachFrame(mesh);
     // the client turns a projectile to its heading, then tips it to its climb
     mesh.rotation.order = "YXZ";
     if (animator !== null) {

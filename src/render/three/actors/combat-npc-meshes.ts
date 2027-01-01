@@ -6,7 +6,6 @@ import { npcLabel } from "../../npc-label";
 import { PALETTE } from "../../palette";
 import type { NpcLabel } from "../../view";
 import type { Label } from "../labels";
-import { actorAlong } from "../../motion/interpolate";
 import { playerMotion } from "../../motion/player-motion";
 import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
@@ -16,6 +15,8 @@ import type { Animator } from "../models/model-animations";
 import { setOpacity } from "../effects/fade";
 import { Pool } from "../pool";
 import { hidesDead } from "../../entity-hider";
+import type { NpcMotions } from "./npc-motions";
+import type { PlayedClip } from "./played-clips";
 import { capsule } from "./stand-ins";
 import type { Terrain } from "../arena/terrain";
 
@@ -41,7 +42,11 @@ export class CombatNpcMeshes {
   private readonly turning = new ActorTurning();
   private readonly pools: Record<CombatKind, Pool<Mesh>>;
 
-  constructor(models: CacheModels, animations: CacheAnimations) {
+  constructor(
+    models: CacheModels,
+    animations: CacheAnimations,
+    private readonly motions: NpcMotions,
+  ) {
     const pool = (kind: CombatKind, color: string) =>
       new Pool<Mesh>(this.group, () => {
         const model = models[kind];
@@ -74,7 +79,7 @@ export class CombatNpcMeshes {
         bodies.set(npc, body);
         const text = npcLabel(npc, label);
         if (body.visible && text !== null) {
-          const at = terrain.underActor(actorAlong(npc, progress), LABEL_HEIGHT);
+          const at = terrain.underActor(this.motions.motion(game, npc, progress).at, LABEL_HEIGHT);
           labels.push({ text, at, color: PALETTE.runnerState, opacity: stacks.opacity(npc) });
         }
         // a dying npc lists nothing itself, but a click on it still lists the stack hidden under it
@@ -91,34 +96,28 @@ export class CombatNpcMeshes {
 
   private place(game: Game, npc: CombatNpc, progress: number, terrain: Terrain): Mesh {
     const body = this.pools[npc.kind].take();
-    const center = actorAlong(npc, progress);
-    body.position.copy(terrain.underActor(center));
+    const { at, step } = this.motions.motion(game, npc, progress);
+    body.position.copy(terrain.underActor(at));
     const now = game.ticks + progress;
-    const moved = npc.position.x !== npc.previousPosition.x || npc.position.y !== npc.previousPosition.y;
     const goal: TurnGoal = {
-      at: center,
-      step: moved ? { from: npc.previousPosition, to: npc.position } : null,
+      at,
+      step,
       faceActor: npc.target === null ? null : playerMotion(npc.target, game.ticks, progress).at,
     };
     body.rotation.y = this.turning.update(npc, goal, now).radians;
-    const animator = this.animators.get(body);
-    animator?.show(poseOf(npc, now, moved, animator.clipSeconds("attack") ?? 0));
+    this.animators.get(body)?.show(poseOf(npc, now, step !== null, this.motions.played(game, npc, now)));
     showWave(body, game.options.wave);
     return body;
   }
 }
 
-// a dying npc stands until its death animation starts. The attack plays for its own length (about a tick), after
-// which a moving npc walks
-function poseOf(npc: CombatNpc, now: number, moved: boolean, attackSeconds: number) {
+// a dying npc finishes its attack or flinch, then stands until its death animation starts
+function poseOf(npc: CombatNpc, now: number, moving: boolean, played: PlayedClip | null) {
   if (npc.animatesOn !== null && now >= npc.animatesOn) {
     return { clip: "death", seconds: (now - npc.animatesOn) * TICK_SECONDS, loop: false } as const;
   }
-  if (npc.dying) {
-    return { clip: "stand", seconds: now * TICK_SECONDS, loop: true } as const;
+  if (played !== null) {
+    return { ...played, loop: false };
   }
-  if (npc.attackedOn !== null && (now - npc.attackedOn) * TICK_SECONDS < attackSeconds) {
-    return { clip: "attack", seconds: (now - npc.attackedOn) * TICK_SECONDS, loop: false } as const;
-  }
-  return { clip: moved ? "walk" : "stand", seconds: now * TICK_SECONDS, loop: true } as const;
+  return { clip: moving ? "walk" : "stand", seconds: now * TICK_SECONDS, loop: true } as const;
 }

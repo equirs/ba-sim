@@ -1,6 +1,7 @@
 import { BoxGeometry } from "three";
 import { describe, expect, it } from "vitest";
 import { testGame } from "../../../sim/test-game";
+import { actorAlong } from "../../motion/interpolate";
 import type { SceneDump } from "../models/client-dump";
 import { EGG_LAUNCHER_BASE_ID, EggLaunchers } from "./egg-launchers";
 import { Terrain } from "./terrain";
@@ -26,7 +27,7 @@ function clickables(dump?: SceneDump) {
   const { game } = testGame();
   const launchers = new EggLaunchers({ eggLauncher: new BoxGeometry() }, {});
   launchers.useSceneDump(dump);
-  launchers.update(game, Terrain.FLAT, 0);
+  launchers.update(game, Terrain.FLAT, 0, actorAlong);
   return { tiles: game.layout.eggLaunchers, clickables: launchers.clickables };
 }
 

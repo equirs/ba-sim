@@ -40,11 +40,12 @@ describe("the healing vial", () => {
     [4, 25],
     [5, 35],
   ])("at healer level %i heals a teammate for %i, cures poison and uses a dose", (healerLevel, amount) => {
-    const { defender, operate, holds } = healerWith("vial-4", { healerLevel });
+    const { healer, defender, operate, holds } = healerWith("vial-4", { healerLevel });
     operate({ kind: "use", item: "vial-4", on: TEAMMATE });
     expect(defender.health.hitpoints).toBe(10 + amount);
     expect(defender.health.poison.active).toBe(false);
     expect(holds("vial-3")).toBe(true);
+    expect(healer.appearance.animation?.kind).toBe("use-vial");
   });
 
   it("heals 10 without the horn", () => {
@@ -88,9 +89,10 @@ describe("the healing vial", () => {
 
 describe("the healer spring", () => {
   it("fills the vial by Take-from or by using the vial on it", () => {
-    const { game, operate, holds } = healerWith("vial");
+    const { game, healer, operate, holds } = healerWith("vial");
     operate({ kind: "scenery", tile: SPRING, op: "Take-from" });
     expect(holds("vial-4")).toBe(true);
+    expect(healer.appearance.animation?.kind).toBe("fill-vial");
     expect(game.messages.at(-1)!.text).toBe("Your vial has been filled.");
 
     const other = healerWith("vial-2");
@@ -112,6 +114,7 @@ describe("the healer spring", () => {
     // regen can add 1 on the way
     expect([amount + 10, amount + 11]).toContain(healer.health.hitpoints);
     expect(healer.health.poison.active).toBe(false);
+    expect(healer.appearance.animation?.kind).toBe("drink-spring");
   });
 
   it("refuses other roles", () => {

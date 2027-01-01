@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { projectilesOf } from "./projectiles";
+import { testGame } from "../../sim/test-game";
 import { tile, type Tile } from "../../sim/tile";
 
 const at = (position: Tile) => ({ position, previousPosition: position });
-const shot = (distance: number) => ({ from: tile(20, 40), target: at(tile(20 + distance, 40)), distance, tick: 10 });
+const shot = (distance: number) => ({
+  by: testGame().game.defender,
+  from: tile(20, 40),
+  target: at(tile(20 + distance, 40)),
+  distance,
+  tick: 10,
+});
 const cycles = ({ startCycle, endCycle }: { startCycle: number; endCycle: number }) => [startCycle, endCycle];
 
 describe("projectiles", () => {

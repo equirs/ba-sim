@@ -33,7 +33,7 @@ import type { CombatKind } from "./penance/combat-npcs/combat-npc";
 import { EggDrops } from "./cannon/egg-drops";
 import { addStartingItems } from "./player/starting-items";
 import { seatLoadout } from "./player/attacker-loadout";
-import type { Shot } from "./combat/shots";
+import type { MeleeAttack, Shot } from "./combat/shots";
 import { combatGroups, type CombatNpcs } from "./penance/combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./wave/death-messages";
 import { byIndex, NpcIndices } from "./penance/npc-indices";
@@ -128,6 +128,8 @@ export class Game {
   readonly attacks = new AttackHits();
   /** The ranged attacks fired, which the views draw. */
   readonly shots: Shot[] = [];
+  /** The wave's melee attacks by players and fighters. */
+  readonly meleeAttacks: MeleeAttack[] = [];
   /** The tick the calls last changed, which the wave's start counts as. */
   get callChangedOn(): number {
     return this.#callChangedOn;

@@ -1,7 +1,7 @@
 import type { Arc, ProjectileEnd } from "./projectiles";
 import type { Tile } from "../../sim/tile";
 import type { Point } from "../camera";
-import { actorAlong } from "./interpolate";
+import { actorAlong, type PlaceOf } from "./interpolate";
 
 const CYCLES_PER_TICK = 30;
 const FINE = 128;
@@ -14,6 +14,13 @@ export interface ProjectilePath {
   readonly startCycle: number;
   readonly endCycle: number;
   readonly arc: Arc;
+}
+
+/** When to place a projectile, and where its target is drawn if not simply along its steps. */
+export interface ProjectileTime {
+  readonly tick: number;
+  readonly progress: number;
+  readonly placeOf?: PlaceOf;
 }
 
 /** A projectile's place in flight, in tiles, with its height and its velocity in tiles per client cycle. */
@@ -31,7 +38,7 @@ export interface ProjectilePlace {
  */
 export function projectilePlace(
   path: ProjectilePath,
-  { tick, progress }: { readonly tick: number; readonly progress: number },
+  { tick, progress, placeOf = actorAlong }: ProjectileTime,
   groundHeight: (point: Point) => number,
 ): ProjectilePlace | null {
   const now = (tick + progress) * CYCLES_PER_TICK;
@@ -40,7 +47,7 @@ export function projectilePlace(
   }
   const targetAt = (cycle: number): Point => {
     const along = Math.min(Math.max(cycle / CYCLES_PER_TICK - tick, 0), 1);
-    return actorAlong(path.target, along);
+    return placeOf(path.target, along);
   };
   const projectile = new ClientProjectile(path, groundHeight);
   for (let cycle = path.startCycle; cycle < Math.floor(now); cycle++) {

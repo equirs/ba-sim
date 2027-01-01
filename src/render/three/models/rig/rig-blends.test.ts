@@ -25,14 +25,14 @@ describe("sequences over movement in the rig", () => {
     faceAlphas: new Int32Array(0),
     alphaLabels: new Int32Array(0),
   };
-  const hands = { rightHand: -1, leftHand: -1 };
+  const played = { priority: 5, rightHand: -1, leftHand: -1 };
   const sequences: RigSequences = {
     framemaps: { 0: framemap },
     frames: { 1: attack, 2: walk, 3: { framemap: 0, transforms: [] } },
     sequences: {
-      10: { frames: [1], lengths: [30], interleave: LEGS, ...hands },
-      20: { frames: [2], lengths: [30], ...hands },
-      30: { frames: [3], lengths: [30], ...hands },
+      10: { frames: [1], lengths: [30], interleave: LEGS, ...played },
+      20: { frames: [2], lengths: [30], ...played },
+      30: { frames: [3], lengths: [30], ...played },
     },
   };
   const clips = rigClips(rig, { attack: 10, walk: 20, stand: 30 }, sequences);
