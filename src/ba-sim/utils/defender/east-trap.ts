@@ -9,7 +9,7 @@ import {
   WEST_OF_HAMMER,
 } from "../../tiles";
 import { seenMoves, wentWestAndSouth, wentWestTwice } from "../penance/runner-moves";
-import { drawOffTheTrapFood } from "./trap-crash";
+import { distractionTile, drawOffTheTrapFood } from "./trap-crash";
 import { TRAP_CHARGES } from "../../mechanics";
 
 // A defender's first call on the late east waves (W8 No X, W9 Standard): the mainstack, the west crash block, the
@@ -122,7 +122,7 @@ export function* holdTheTrap(d: DefenderApi, deaths: number, keptFood = Infinity
   yield* d.waitUntil(() => firstDeaths(d) >= deaths, DEATH_COUNT_TICKS);
   if (d.game.runners.some(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP))) {
     d.note("drew a runner off the trap food");
-    yield* drawOffTheTrapFood(d);
+    yield* drawOffTheTrapFood(d, distractionTile(d));
   }
   if (Number.isFinite(keptFood)) {
     yield* dropAllBut(d, keptFood);

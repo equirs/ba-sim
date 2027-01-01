@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { HENKE_MAINSTACK, NORTH_OF_TRAP } from "../../ba-sim/tiles";
+import { DISTRACTION_FOOD, HENKE_MAINSTACK, NORTH_OF_TRAP, NORTH_WEST_OF_TRAP } from "../../ba-sim/tiles";
 import { playFixed } from "../../scripting/run/play-fixed";
 import { isFood } from "../../sim/items/items";
-import { chebyshev, sameTile, tile } from "../../sim/tile";
+import { chebyshev, sameTile, tile, type Tile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
@@ -59,6 +59,45 @@ describe("Standard wave 9's defender", () => {
     const after = trapFood(51.6);
     expect([before.kept, after.kept]).toEqual([4, 0]);
     expect(after.onTheTrap - before.onTheTrap).toBe(5);
+  });
+
+  it("drops the second call's food on the trap food after a crashed runner leaves it early", () => {
+    let onTheTrap = 0;
+    let onTheDistraction = 0;
+    const fixed = { runners: "s se ee", healers: { 2: "h 16.8(24,28)" }, until: 43.2 };
+    const { notes } = playFixed(STANDARD, fixed, (game) => {
+      const called = (at: Tile) => game.ground.at(at).filter(({ kind }) => kind === game.call).length;
+      onTheTrap = called(NORTH_OF_TRAP);
+      onTheDistraction = Math.max(onTheDistraction, called(DISTRACTION_FOOD));
+    });
+    expect(notes.map(({ label }) => label)).toContain("drew a runner off the trap food");
+    expect(onTheTrap).toBeGreaterThan(1);
+    expect(onTheDistraction).toBe(0);
+  });
+
+  it("stands on the last food nw of trap when it's late for distraction food, so 4 runners still multi", () => {
+    let held = true;
+    const fixed = { runners: "s se ee", healers: { 2: "h 16.8(24,28)" }, until: 63.6 };
+    const { deathTicks } = playFixed(STANDARD, fixed, (game) => {
+      const standing = game.ticks >= waveTick(46.2) && game.ticks <= waveTick(60.0);
+      held &&= !standing || sameTile(game.defender.position, NORTH_WEST_OF_TRAP);
+    });
+    expect(held).toBe(true);
+    expect(deathTicks.filter((tick) => tick === waveTick(63.0))).toHaveLength(4);
+  });
+
+  it("takes the bad food nw of trap back only if the 48s runner goes west", () => {
+    const badFoodLeft = (lastRunner: string) => {
+      let left = 0;
+      const fixed = { runners: `s se ee s s s s ${lastRunner}`, healers: { 2: "h 16.8(24,28)" }, until: 54.0 };
+      playFixed(STANDARD, fixed, (game) => {
+        const foods = game.ground.at(NORTH_WEST_OF_TRAP).filter(({ kind }) => isFood(kind));
+        left = foods.filter(({ kind }) => kind !== game.call).length;
+      });
+      return left;
+    };
+    expect(badFoodLeft("w")).toBe(0);
+    expect(badFoodLeft("s")).toBe(1);
   });
 
   it("shoots no runner that comes back to the trap after the bad food", () => {

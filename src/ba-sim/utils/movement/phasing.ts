@@ -1,6 +1,13 @@
-import type { Command, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
+import type { Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
-import { DISTRACTION_FOOD, EAST_TRAP, NORTH_EAST_OF_TRAP, NORTH_OF_TRAP, SOUTH_WEST_OF_TRAP } from "../../tiles";
+import {
+  DISTRACTION_FOOD,
+  EAST_TRAP,
+  NORTH_EAST_OF_TRAP,
+  NORTH_OF_TRAP,
+  NORTH_WEST_OF_TRAP,
+  SOUTH_WEST_OF_TRAP,
+} from "../../tiles";
 
 const ROLES: readonly Role[] = ["attacker", "collector", "healer", "defender"];
 
@@ -73,6 +80,22 @@ export function* holdTile(p: PlayerApi, at: Tile, aside: Tile, done: () => boole
 // the tiles a defender blocks runners from, where a teammate running through would phase them
 const HELD_TILES = [NORTH_OF_TRAP, NORTH_EAST_OF_TRAP, DISTRACTION_FOOD, SOUTH_WEST_OF_TRAP];
 
+// how long a runner has stood beside the defender if it's waiting, rather than walking past
+const WAITING_TICKS = 2;
+
+function waitsBeside({ dying, position, ticksStandingStill }: RunnerView, at: Tile): boolean {
+  return !dying && ticksStandingStill >= WAITING_TICKS && chebyshev(position, at) <= 1;
+}
+
+// Whether a defender on the tile blocks runners from it. Defenders often only stop north-west of the trap to drop food,
+// so that tile needs a runner waiting beside it.
+function isHeld(p: PlayerApi, at: Tile): boolean {
+  if (sameTile(at, NORTH_WEST_OF_TRAP)) {
+    return p.game.runners.some((runner) => waitsBeside(runner, at));
+  }
+  return HELD_TILES.some((held) => sameTile(held, at));
+}
+
 /**
  * Returns the tiles where a teammate running through would phase the defender. The trap food tile counts while the
  * defender stands on it or walks to it. The others only count while the defender stands on them, since the Hendi triangle also
@@ -93,7 +116,7 @@ function defendersHeldTiles(p: PlayerApi): Tile[] {
   if (sameTile(position, DISTRACTION_FOOD)) {
     return [DISTRACTION_FOOD, NORTH_OF_TRAP];
   }
-  return HELD_TILES.some((held) => sameTile(held, position)) ? [position] : [];
+  return isHeld(p, position) ? [position] : [];
 }
 
 /**
@@ -102,11 +125,7 @@ function defendersHeldTiles(p: PlayerApi): Tile[] {
  */
 export function onDefendersTile(p: PlayerApi): boolean {
   const [defender] = p.game.players("defender");
-  return (
-    defender !== undefined &&
-    sameTile(defender.position, p.me.position) &&
-    HELD_TILES.some((held) => sameTile(held, p.me.position))
-  );
+  return defender !== undefined && sameTile(defender.position, p.me.position) && isHeld(p, p.me.position);
 }
 
 function crosses(p: PlayerApi, commands: Command[], at: Tile): boolean {

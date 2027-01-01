@@ -1,5 +1,5 @@
-import type { DefenderApi, Food, RunnerView, ScriptSteps } from "../../core/api";
-import { chebyshev, sameTile } from "../../core/tile";
+import type { DefenderApi, Food, RunnerView, ScriptSteps, Tile } from "../../core/api";
+import { chebyshev, sameTile, tile } from "../../core/tile";
 import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../../tiles";
 import { TICK } from "../../core/time";
 import { FOODS, RUNNER_CORE_TICKS } from "../../mechanics";
@@ -57,30 +57,47 @@ export function stackHardCrashes(d: DefenderApi): boolean {
   return !isAt(eatsOn, STACK_MULTI) && !stackSoftCrashes(eatsOn);
 }
 
+// the usual tile, then ones to its east
+const DISTRACTION_TILES = [DISTRACTION_FOOD, tile(43, 38), tile(44, 38)];
+
 /**
- * Draws crashed runners off the trap food from the distraction food tile. Drops a food there, takes it back once they
- * go for it so they soft crash, then walks back onto the trap food. If every crashed runner walks off on its free
- * movement instead, takes the food back at once and returns false.
+ * Returns where to drop distraction food. That's the usual tile, or one further east if a runner is on it or walking
+ * there. The defender can't block a runner that's already on the food's tile, so it would eat.
+ *
+ * @category Trap crashes
  */
-export function* drawOffTheTrapFood(d: DefenderApi): ScriptSteps<boolean> {
-  if (!sameTile(d.me.position, DISTRACTION_FOOD)) {
-    yield* d.walkTo(DISTRACTION_FOOD);
+export function distractionTile(d: DefenderApi): Tile {
+  const taken = (at: Tile) =>
+    d.game.runners.some(
+      ({ dying, position, destination }) =>
+        !dying && (sameTile(position, at) || (destination !== null && sameTile(destination, at))),
+    );
+  return DISTRACTION_TILES.find((at) => !taken(at)) ?? DISTRACTION_FOOD;
+}
+
+/**
+ * Draws crashed runners off the trap food with a food on the given tile. Takes it back once they go for it so they soft
+ * crash, then walks back onto the trap food. If every crashed runner walks off on its free movement instead, takes the
+ * food back at once and returns false.
+ */
+export function* drawOffTheTrapFood(d: DefenderApi, at: Tile): ScriptSteps<boolean> {
+  if (!sameTile(d.me.position, at)) {
+    yield* d.walkTo(at);
   }
   const food = heldFood(d, yield* d.hearCall());
   yield* d.drop(1, food);
   const crashed = () => d.game.runners.filter(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP));
   // crashed runners that walk off on their free movement leave the tile open for the defender to block
   yield* d.waitUntil(() => runnersAt(d, AFTER_FREE_MOVEMENT), MOMENT_REPEATS);
-  if (crashed().length === 0) {
-    yield* d.take(DISTRACTION_FOOD, food);
-    return false;
+  const stayed = crashed().length > 0;
+  if (stayed) {
+    const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, at);
+    yield* d.waitUntil(() => crashed().every(drawn), RETARGET_LIMIT);
+    yield* d.waitUntil(() => runnersAt(d, TAKE_CLICK), MOMENT_REPEATS);
   }
-  const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, DISTRACTION_FOOD);
-  yield* d.waitUntil(() => crashed().every(drawn), RETARGET_LIMIT);
-  yield* d.waitUntil(() => runnersAt(d, TAKE_CLICK), MOMENT_REPEATS);
-  yield* d.take(DISTRACTION_FOOD, food);
+  yield* d.take(at, food);
   yield* d.walkTo(NORTH_OF_TRAP);
-  return true;
+  return stayed;
 }
 
 // a held food other than the call, e.g. the last call's, to save the called food for the trap
@@ -150,13 +167,14 @@ export function slowMultiClick(d: DefenderApi, onTheStackBy: number, latest: num
  */
 export function* distractCrashedRunners(d: DefenderApi): ScriptSteps<boolean> {
   d.note("distracted runners crashed on the trap food");
-  yield* d.walkTo(DISTRACTION_FOOD);
+  const at = distractionTile(d);
+  yield* d.walkTo(at);
   // drop the food as the lead starts dying on the trap, which leaves the rest crashed there
   yield* d.waitUntil(
     () => d.game.runners.some(({ dying, position }) => dying && sameTile(position, NORTH_OF_TRAP)),
     Infinity,
   );
-  if (!(yield* drawOffTheTrapFood(d))) {
+  if (!(yield* drawOffTheTrapFood(d, at))) {
     return false;
   }
   yield* d.waitUntil(() => runnersAt(d, RESTOCK_CLICK), MOMENT_REPEATS);

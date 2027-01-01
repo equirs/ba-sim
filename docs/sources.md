@@ -770,6 +770,8 @@ the code doesn't show.
 - `STACK_MULTI`: when the rest of a stack multis or soft crashes if its lowest id runner dies eating (defender guide)
 - `TAKE_CLICK`: when the take goes out, so it lands on a soft crash once the crashed runners went for the food
   (recording)
+- `distractionTile`: distraction food can go almost anywhere off the trap, so it moves east of a runner that's already
+  on its tile, which would eat it (strat rule, 2026-12-31). About 1 in 1,400 W9 Standard waves.
 - `RESTOCK_CLICK`: when the restock and repair go out, before the runners' next search (recording)
 
 ### src/ba-sim/utils/defender/west-start.ts
@@ -929,6 +931,10 @@ the code doesn't show.
   it was slower.
 - `KEPT_FOOD`: all but 4 of the second call's food goes on the trap before the one-kill; the last 4 (over bad food if
   the 48s runner doesn't go west) go down in one tick (strat rule, 2026-12-25)
+- `LATEST_DISTRACTION_STEP_OFF`: later than this, the distraction costs the 60.0 multi, so the last food goes north-west
+  of the trap instead (strat rule and recording, 2026-12-31). In 28 such waves, the mean end went from 109.4 to 90.3 and
+  all 28 got the multi of 4. Leaving out the bad food made no real difference (90.7).
+  The defender takes the bad food back if the 48s runner goes west (strat rule, 2026-12-31).
 
 ### src/strategies/w9/w9-standard-healer.ts
 

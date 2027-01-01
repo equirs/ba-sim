@@ -3,6 +3,7 @@ import { chebyshev, sameTile, TICK, waveTick, stopWhen, typedTime } from "ba-sim
 import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
   blockWestCrash,
+  distractionTile,
   dropAllBut,
   eastStartToMainstack,
   holdTheTrap,
@@ -16,12 +17,12 @@ import { lastHealerOut } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
 import {
   DELAY_POST_MAINSTACK,
-  DISTRACTION_FOOD,
   EAST_LOGS,
   EAST_OF_CANNON,
   EAST_TRAP,
   NORTH_EAST_OF_TRAP,
   NORTH_OF_TRAP,
+  NORTH_WEST_OF_TRAP,
   SOUTH_OF_TRAP,
   WEST_LOGS,
 } from "ba-sim/tiles";
@@ -40,7 +41,8 @@ const LEFTOVERS_FROM = 87.0;
  * Stock after calling. Drop safety food, trap food, bad trail and ms, get 2 logs, wait by trap until 2 runners die.
  * Stand on trap food, drop all but 4 of the second call, repair.
  * At 39.0, let one runner die while distraction food holds the rest, then stand on trap food again. Bad food and the
- * last 4 for the 48s runner. Multi on the call change, repair.
+ * last 4 for the 48s runner. If you start late, the last food goes down nw of trap instead, and you stand there. Multi
+ * on the call change, repair.
  * Lure the 30s, 36s and 48s east of the cannon, or go straight to the cannon if there's a 60s. Shoot reds during main's
  * cape.
  */
@@ -65,8 +67,9 @@ export default defenderScript({
     }
     yield* multikillAlignedRunners(d);
     yield* holdTheTrap(d, FIRST_DEATHS, KEPT_FOOD);
-    yield* killOneRunner(d);
-    yield* dropTrapFood(d);
+    if (!(yield* killOneRunner(d))) {
+      yield* dropTrapFood(d);
+    }
     yield* stepOffForMultikill(d);
     if (lastHealerOut(d)) {
       // if the 8th came at 60.0, it follows you to the east side of the cannon and holds still for the spam
@@ -135,24 +138,32 @@ const DISTRACTION_HOLD = DISTRACTION_BACK - ONE_KILL_FROM;
 const CRASHED_NEAR = 2;
 // drop distraction food later if a stack of runners is coming
 const LATE_DISTRACTION = 45.0;
+// if you step off later, runners lose the distraction food after 52.8. they'd only look for trap food again on 61.8,
+// too late for the multi
+const LATEST_DISTRACTION_STEP_OFF = 44.4;
 
 /**
  * Step off at 39.0 and drop distraction food so only one runner dies and the trap keeps a charge. Take it back at 45.0,
  * or 6.0 after a late drop, then stand on trap food again. Go back sooner if another runner comes for trap food after
- * that one.
+ * that one. If it's too late for distraction food, stand nw of trap on the last food instead.
+ * Returns whether the last food is down.
  */
-function* killOneRunner(d: DefenderApi): ScriptSteps {
+function* killOneRunner(d: DefenderApi): ScriptSteps<boolean> {
   yield* d.waitUntilTime(ONE_KILL_FROM);
   const late = d.time > ONE_KILL_FROM + TICK / 2;
   if (d.game.runners.some(({ dying, position }) => !dying && chebyshev(position, NORTH_OF_TRAP) <= CRASHED_NEAR)) {
     yield* waitForSoftStepOff(d);
+    if (d.time > LATEST_DISTRACTION_STEP_OFF + TICK / 2) {
+      yield* standNorthWest(d);
+      return true;
+    }
     yield* distract(d, (dropped) => (late ? dropped + DISTRACTION_HOLD : DISTRACTION_BACK));
-    return;
+    return false;
   }
   // if there's no runner by trap, distraction food would pull them all
   if (yield* letOneRunnerEat(d)) {
     d.note("let one runner onto the trap food");
-    return;
+    return false;
   }
   d.note("blocked a stack, distraction food later");
   const deaths = d.game.runnersKilled;
@@ -160,12 +171,31 @@ function* killOneRunner(d: DefenderApi): ScriptSteps {
   if (d.game.runnersKilled === deaths && !d.game.runners.some(({ dying }) => dying)) {
     yield* distract(d, () => LATE_DISTRACTION + DISTRACTION_HOLD);
   }
+  return false;
+}
+
+// Step nw of trap so one runner dies on trap food, and drop the last food under you with bad food at the bottom. The
+// rest stack up around you for the multi.
+function* standNorthWest(d: DefenderApi): ScriptSteps {
+  d.note("stood north-west of the trap on the last food");
+  yield* d.walkTo(NORTH_WEST_OF_TRAP);
+  const call = yield* d.hearCall();
+  const badFood = heldBadFood(d);
+  yield* d.send(...d.clicks.drop(1, badFood), ...d.clicks.drop(d.me.count(call), call));
+  // the rest need this food before the 48s runner moves, so take the bad food back if it goes w
+  const last = yield* lastRunnerOut(d);
+  if (last !== undefined && (yield* d.firstMovementOf(last.id)) === "west") {
+    d.note("took back the bad food for a west runner");
+    yield* d.take(NORTH_WEST_OF_TRAP, badFood);
+  }
 }
 
 // drop distraction food so one runner dies on trap food, then take it back at the time `backFrom` gives for when you
 // dropped it
 function* distract(d: DefenderApi, backFrom: (dropped: number) => number): ScriptSteps {
-  yield* d.startWalking(DISTRACTION_FOOD);
+  // a runner already on the tile would eat the food
+  const at = distractionTile(d);
+  yield* d.startWalking(at);
   const lure = heldBadFood(d);
   yield* d.dropOnArrival(1, null, lure);
   const back = backFrom(d.time);
@@ -186,9 +216,9 @@ function* distract(d: DefenderApi, backFrom: (dropped: number) => number): Scrip
   if (d.time < back - TICK / 2) {
     // taking the food would cost the tick you need to get there first
     d.note("went back to the trap food early");
-  } else if (d.game.groundAt(DISTRACTION_FOOD).some(({ kind }) => kind === lure)) {
+  } else if (d.game.groundAt(at).some(({ kind }) => kind === lure)) {
     // runners lose the distraction food and crash by trap food instead
-    yield* d.take(DISTRACTION_FOOD, lure);
+    yield* d.take(at, lure);
   }
   yield* backOntoTrapFood(d);
 }

@@ -16,7 +16,13 @@ export {
   blockWestCrash,
   dropAllBut,
 } from "./defender/east-trap";
-export { slowMultiClick, stackHardCrashes, waitForSoftStepOff, distractCrashedRunners } from "./defender/trap-crash";
+export {
+  slowMultiClick,
+  stackHardCrashes,
+  waitForSoftStepOff,
+  distractCrashedRunners,
+  distractionTile,
+} from "./defender/trap-crash";
 export { setUpAutoMulti } from "./defender/tordont";
 export { collectorBlocksWest, recoverWestRunner, RECOVERY_FOOD } from "./defender/west-runners";
 export { hendiTriangle, TRIANGLE_FOODS } from "./defender/hendi-triangle";
