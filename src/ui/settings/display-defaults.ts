@@ -18,6 +18,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   highlightCallOption: true,
   highlightAttackStyle: true,
   showRunnerState: false,
+  showRunnerEatTimes: false,
   showRunnerTargetLines: false,
   outlineDamagedTraps: true,
   npcAttackOptions: "role",

@@ -120,8 +120,7 @@ export class CanvasRenderer implements GameView {
     // as in the 3D view, only the first actor the client added to a still stack draws
     const { drawn } = new ActorStacks(game, player, options);
     paintPlayers(ctx, camera, { game, player, progress, opacity, drawn });
-    const runnerInfo = { showState: options.showRunnerState, showPaths: options.showRunnerTargetLines };
-    paintRunners(ctx, camera, game, { progress, ...runnerInfo, opacity, drawn });
+    paintRunners(ctx, camera, game, { progress, options, opacity, drawn });
     paintHealers(ctx, camera, { ...frame, healerInfo: options, opacity, drawn });
     paintCombatNpcs(ctx, camera, game, { progress, label: options.combatLabel, opacity, drawn });
     this.drawEggs(game, frame.progress);

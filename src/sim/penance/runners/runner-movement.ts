@@ -1,7 +1,7 @@
 import { at, record } from "../../log/wave-log";
 import { WEST_TRAP } from "../../arena-layout";
 import type { Game } from "../../game";
-import { penanceStep } from "../penance-step";
+import { isOpenWithoutPlayers, penanceStep } from "../penance-step";
 import { sameTile, tile, type Tile } from "../../tile";
 import type { Runner } from "./runner";
 
@@ -32,6 +32,25 @@ export function runnerPath(game: Game, runner: Runner): Tile[] {
     at = next;
   }
   return path;
+}
+
+/**
+ * Returns the ticks a runner takes to walk onto the food, or null if it never gets there. Players in its way block its
+ * next step, since penance move before players do, and have stepped off by the one after.
+ */
+export function ticksToFood(game: Game, runner: Runner, food: Tile): number | null {
+  let at = runner.position;
+  for (let ticks = 0; ticks < MAX_PATH_STEPS; ticks++) {
+    if (sameTile(at, food)) {
+      return ticks;
+    }
+    const next = penanceStep(game, at, runner.destination, ticks === 0 ? undefined : isOpenWithoutPlayers);
+    if (ticks > 0 && sameTile(next, at)) {
+      return null;
+    }
+    at = next;
+  }
+  return null;
 }
 
 /**

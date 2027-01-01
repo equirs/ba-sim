@@ -5,9 +5,10 @@ import { PALETTE } from "../palette";
 import type { ActorOpacity } from "./render-fade";
 import type { StackedActor } from "../actor-stacks";
 import { placeRunners, runnerPathLine } from "../motion/runner-placement";
-import { runnerStateRuns } from "../motion/runner-state";
+import { runnerInfoRuns, type RunnerInfoOptions } from "../motion/runner-state";
 import type { StackSlot } from "./stack-layout";
 import type { TextRun } from "../text-run";
+import type { DisplayOptions } from "../view";
 
 // ticks a runner's overhead text stays up
 const SPEECH_TICKS = 2;
@@ -15,9 +16,9 @@ const SPEECH_TICKS = 2;
 const LINE_SPACING = 0.5;
 
 /**
- * Draws the runners the viewer's client draws, with their overhead text, and their timers and paths when asked.
- * Of a still stack only the top draws, and moving runners sharing a tile draw side by side with their text in separate
- * lines.
+ * Draws the runners the viewer's client draws, with their overhead text, and their timers, eat times and paths when
+ * asked. Of a still stack only the top draws, and moving runners sharing a tile draw side by side with their text in
+ * separate lines.
  */
 export function paintRunners(
   ctx: CanvasRenderingContext2D,
@@ -25,14 +26,12 @@ export function paintRunners(
   game: Game,
   {
     progress,
-    showState,
-    showPaths,
+    options,
     opacity,
     drawn,
   }: {
     progress: number;
-    showState: boolean;
-    showPaths: boolean;
+    options: RunnerInfoOptions & Pick<DisplayOptions, "showRunnerTargetLines">;
     opacity: ActorOpacity;
     drawn: ReadonlySet<StackedActor>;
   },
@@ -40,12 +39,13 @@ export function paintRunners(
   const shown = game.runners.list.filter((runner) => drawn.has(runner));
   for (const { runner, center, at, slot } of placeRunners(shown, progress)) {
     ctx.globalAlpha = opacity(runner.position);
-    if (showPaths) {
+    if (options.showRunnerTargetLines) {
       paintPath(ctx, camera, { game, runner, center });
     }
-    if (showState) {
+    const info = runnerInfoRuns(game, runner, options);
+    if (info.length > 0) {
       const line = { x: at.x, y: center.y - 0.75 - slot.index * LINE_SPACING };
-      paintText(ctx, camera.toScreen(line), runnerStateRuns(game, runner));
+      paintText(ctx, camera.toScreen(line), info);
     }
     paintBody(ctx, camera, runner, { at, slot });
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {

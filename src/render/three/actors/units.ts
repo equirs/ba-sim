@@ -19,7 +19,7 @@ import { actorAlong, actorSteps, stepAt } from "../../motion/interpolate";
 import { playerMotion } from "../../motion/player-motion";
 import { PALETTE } from "../../palette";
 import { placeRunners, runnerPathLine, type RunnerPlacement } from "../../motion/runner-placement";
-import { runnerStateRuns } from "../../motion/runner-state";
+import { runnerInfoRuns, type RunnerInfoOptions } from "../../motion/runner-state";
 import { modelHeight } from "./actor-anchor";
 import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
@@ -55,7 +55,8 @@ const PATH_POINTS = 80;
 
 // the display options units follow
 type UnitOptions = HealerInfoOptions &
-  Pick<DisplayOptions, "showRunnerState" | "showRunnerTargetLines" | "hideDeadNpcs" | "combatLabel">;
+  RunnerInfoOptions &
+  Pick<DisplayOptions, "showRunnerTargetLines" | "hideDeadNpcs" | "combatLabel">;
 
 // what a frame draws units for
 interface UnitFrame {
@@ -71,8 +72,8 @@ interface UnitFrame {
 
 /**
  * Draws runners and healers from their cache models, animated when the export has their animations, or as capsules
- * without them. Runners carry overhead text, and their numbers or, when asked, their timers. Healers carry their
- * numbers and hitpoints.
+ * without them. Runners carry overhead text, and their numbers or, when asked, their timers and eat times. Healers
+ * carry their numbers and hitpoints.
  */
 export class Units {
   readonly group = new Group();
@@ -236,8 +237,9 @@ export class Units {
     if (options.showRunnerTargetLines && opacity > 0) {
       this.drawPath(game, terrain, center, runner);
     }
-    if (options.showRunnerState && opacity > 0) {
-      labels.push({ runs: runnerStateRuns(game, runner), at: line(1) });
+    const info = runnerInfoRuns(game, runner, options);
+    if (info.length > 0 && opacity > 0) {
+      labels.push({ runs: info, at: line(1) });
     }
     return { body, labels: labels.map((label) => ({ ...label, opacity })) };
   }

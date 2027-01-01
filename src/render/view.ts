@@ -49,6 +49,8 @@ export interface DisplayOptions {
   highlightAttackStyle: boolean;
   /** Whether runners show their timers. */
   showRunnerState: boolean;
+  /** Whether runners show when they'll eat the food they target, colored by the crash. */
+  showRunnerEatTimes: boolean;
   /** Whether runners show a line along their path to where they are heading. */
   showRunnerTargetLines: boolean;
   /** Whether a trap's tile is outlined once it has lost charges. */

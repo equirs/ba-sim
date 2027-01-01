@@ -41,6 +41,7 @@ export const DISPLAY_TOGGLES = {
   "call-highlight": "highlightCallOption",
   "attack-style-highlight": "highlightAttackStyle",
   "runner-state": "showRunnerState",
+  "runner-eat-times": "showRunnerEatTimes",
   "runner-target-lines": "showRunnerTargetLines",
   "poison-counts": "showPoisonCounts",
   "healer-death-times": "showHealerDeathTimes",

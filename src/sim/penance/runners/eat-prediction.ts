@@ -2,14 +2,14 @@ import type { Game } from "../../game";
 import type { Runner } from "./runner";
 import { timersIn } from "../../../ba-sim/utils/penance/runner-timers";
 import { killsRunner } from "./runner-actions";
-import { runnerPath } from "./runner-movement";
+import { ticksToFood } from "./runner-movement";
 
 /** How a runner reacts to food disappearing, by when it happens. */
 export type Crash = "hard" | "soft" | "multi";
 
 export interface PredictedEat {
-  readonly coreTimer: number;
-  readonly npcInt: number;
+  /** The wave tick of the eat. */
+  readonly tick: number;
   readonly crash: Crash;
 }
 
@@ -22,22 +22,27 @@ const CRASH_TICKS: Record<"own" | "lowerId", { readonly multi: number; readonly 
 };
 
 /**
- * Predicts the core timer and Npc Int a runner eats its target on if it walks straight there, and the crash the eat
- * sets off. Food that kills the runner at the trap gives the crash the rest of a stack on it sees. Bad food acts like a
- * hard crash.
+ * Predicts the tick a runner eats its target on, and the crash the eat sets off. If players block the food, that's the
+ * eat they'd get by stepping off now. Food that kills the runner at the trap gives the crash the rest of a stack on it
+ * sees. Bad food acts like a hard crash.
  */
 export function predictEat(game: Game, runner: Runner): PredictedEat | null {
   const target = runner.target;
   if (target === null || runner.dying || !game.ground.contains(target)) {
     return null;
   }
-  // a runner eats on the tick after it reaches the food
-  const ticks = runnerPath(game, runner).length + 1;
-  const { coreTimer, npcInt } = timersIn(runner.timers, ticks);
-  if (!target.good) {
-    return { coreTimer, npcInt, crash: "hard" };
+  const walk = ticksToFood(game, runner, target.tile);
+  if (walk === null) {
+    return null;
   }
-  return { coreTimer, npcInt, crash: crashOn(killsRunner(game, target.tile) ? "lowerId" : "own", coreTimer, npcInt) };
+  // a runner eats on the tick after it reaches the food
+  const ticks = walk + 1;
+  const tick = game.ticks + ticks;
+  if (!target.good) {
+    return { tick, crash: "hard" };
+  }
+  const { coreTimer, npcInt } = timersIn(runner.timers, ticks);
+  return { tick, crash: crashOn(killsRunner(game, target.tile) ? "lowerId" : "own", coreTimer, npcInt) };
 }
 
 function crashOn(eater: "own" | "lowerId", coreTimer: number, npcInt: number): Crash {
