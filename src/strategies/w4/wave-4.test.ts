@@ -3,7 +3,7 @@ import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import type { DefenderScript } from "../../scripting/script";
 import { play } from "../../scripting/run/sweep";
 import { tile } from "../../sim/tile";
-import { presetWave } from "../../scripting/preset";
+import { playFixed } from "../../scripting/run/play-fixed";
 import { preset } from "../catalog";
 import { RECOVERY_FOOD, recoverWestRunner } from "../../ba-sim/utils/defender/west-runners";
 import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "../../ba-sim/tiles";
@@ -49,32 +49,35 @@ describe("west runner recovery with a Henke mainstack", () => {
   });
 });
 
-describe("standard wave 4", () => {
-  const options = { ...presetWave(preset("Standard", 4)), depth: 1, attackersPotted: true };
-
-  it("calls sh once the first three healers have all their first call foods", () => {
+describe("W4 Standard", () => {
+  it("has the healer call sh once the first three healers have all their first call foods", () => {
     let calledOn: number | null = null;
-    play({ ...options, seed: 23 }, [], (game) => {
+    let foods: number[] = [];
+    playFixed(preset("Standard", 4), { until: 30.0 }, (game) => {
       const sh = game.messages.find(({ channel, text }) => channel === "friends" && text.toLowerCase() === "sh");
-      calledOn ??= sh?.tick ?? null;
-    });
-    expect(calledOn).toBe(waveTick(22.8));
-  });
-});
-
-describe("W4 Standard 2a", () => {
-  it("swings the claws only for specs, lighting the bar again after holding over the call change", () => {
-    const swings: { weapon: string | null; spec: boolean }[] = [];
-    let readyBefore = 0;
-    play({ ...presetWave(preset("Standard", 4)), seed: 1, depth: 1, maxTicks: 120 }, [], (game) => {
-      const { player } = game.participants.find(({ seat }) => seat === "2nd attacker")!;
-      if (player.attackReadyOn !== readyBefore) {
-        readyBefore = player.attackReadyOn;
-        swings.push({ weapon: player.equipment.weapon, spec: player.appearance.animation?.kind === "spec" });
+      if (calledOn === null && sh !== undefined) {
+        calledOn = sh.tick;
+        foods = game.healers.list.map(({ foodsEaten }) => foodsEaten);
       }
     });
-    const claws = swings.filter(({ weapon }) => weapon === "dragon-claws");
-    expect(claws.length).toBeGreaterThan(0);
-    expect(claws.every(({ spec }) => spec)).toBe(true);
+    expect(calledOn).toBe(waveTick(21.6));
+    expect(foods).toEqual([2, 5, 4]);
+  });
+
+  it("has the 2a swing the claws only for specs, even after holding one over the call change", () => {
+    const swings: { on: number; spec: boolean }[] = [];
+    let readyBefore = 0;
+    playFixed(preset("Standard", 4), {}, (game, scripted) => {
+      const { attackReadyOn, equipment, appearance } = scripted.playerOf("2nd attacker")!;
+      if (attackReadyOn !== readyBefore && equipment.weapon === "dragon-claws") {
+        swings.push({ on: game.ticks, spec: appearance.animation?.kind === "spec" });
+      }
+      readyBefore = attackReadyOn;
+    });
+    // without the hold, the first goes out on 30.6
+    expect(swings).toEqual([
+      { on: waveTick(32.4), spec: true },
+      { on: waveTick(36.6), spec: true },
+    ]);
   });
 });

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../scripting/preset";
 import { preset } from "../catalog";
 import { playFixed } from "../../scripting/run/play-fixed";
 import { play, sweep } from "../../scripting/run/sweep";
 import { scriptOf } from "../../scripting/script-info";
+import { tile } from "../../sim/tile";
 import tordontDoubleTen from "./w10-x-69s-def";
 import tordontRegTen from "./w10-reg-def";
 
@@ -23,40 +23,45 @@ describe("W10 Reg", () => {
 });
 
 describe("W10 Reg preset", () => {
+  const REG = preset("Reg", 10);
+
   // bumping runner 1 breaks the multi
-  it("has the healer keep out of runner 1's way on ew", () => {
-    const { deathTicks } = playFixed(preset("Reg", 10), {
-      runners: "ew",
-      healers: { 2: "h (50,61)" },
-      until: 66.0,
+  it.each([
+    { runners: "ew", healers: { 2: "h (50,61)" } },
+    { runners: "ww", healers: { 1: "h 13.2(27,84) 1 d (20,1)", 2: "h 15.6(-24,65)" } },
+  ])("has the healer keep out of runner 1's way on $runners", (fixed) => {
+    const { deathTicks } = playFixed(REG, { ...fixed, until: 66.0 });
+    expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
+  });
+
+  it("has the defender kill the runners that left the stack", () => {
+    const { deathTicks, allDeadTick } = playFixed(REG, { until: 180.0 }, ({ ticks, runners }) => {
+      if (ticks === waveTick(48.0)) {
+        const stack = runners.list.filter(({ id }) => id > 1);
+        stack.forEach((runner) => (runner.position = tile(30 + (runner.id % 3), 45)));
+      }
     });
-    expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
-  });
-
-  it("has the healer keep out of runner 1's way on ww", () => {
-    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed: 55 };
-    const { deathTicks } = play({ ...team, maxTicks: waveTick(66.0) }, ["ww", "s", "s", "s", "s", "s"]);
-    expect(deathTicks.slice(1)).toEqual([105, 105, 105, 105, 105]);
-  });
-
-  it("has the defender kill the runners that never stacked", () => {
-    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed: 22 };
-    const { deathTicks, allDeadTick } = play({ ...team, maxTicks: waveTick(240.0) }, []);
     expect(deathTicks.filter((tick) => tick === 105)).toEqual([]);
     expect(allDeadTick).not.toBeNull();
   });
 
-  it.each([1, 2, 3, 4, 5, 6])("has the main call its stall's end, or a tick later, on seed %i", (seed) => {
-    const team = { ...presetWave(preset("Reg", 10)), depth: 1, attackersPotted: true, seed };
-    let late: number | null = null;
-    play({ ...team, maxTicks: waveTick(84.0) }, [], ({ messages, participants, schedule, ticks }) => {
-      const main = participants.find(({ scroller }) => scroller)!.player;
+  it.each([
+    { name: "its stall's end", healers: { 5: "h 5 m" }, late: 0, end: 79.8 },
+    { name: "a tick after its stall, which the interface holds", healers: {}, late: 1, end: 77.4 },
+  ])("has the main call $name", ({ healers, late, end }) => {
+    let called: number | null = null;
+    let stallEnds: number | null = null;
+    const { waveEndTick } = playFixed(REG, { healers }, ({ messages, schedule, ticks }, scripted) => {
+      const main = scripted.playerOf("main attacker");
       const call = messages.find(({ from, text }) => from === main && /^\d+(\.\d)?$/.test(text));
       if (call !== undefined && schedule.isStalled(ticks)) {
-        late ??= waveTick(Number(call.text)) - schedule.stallEndsOn;
+        called ??= waveTick(Number(call.text));
+        stallEnds ??= schedule.stallEndsOn;
       }
     });
-    expect([0, 1]).toContain(late);
+    expect(called).toBe(waveTick(end));
+    expect(stallEnds).toBe(waveTick(end) - late);
+    expect(waveEndTick).toBe(waveTick(end));
   });
 });
 
@@ -74,10 +79,11 @@ describe("W10 X", () => {
 });
 
 describe("W10 X 69s preset", () => {
-  const options = { ...presetWave(preset("X 69s", 10)), depth: 1, attackersPotted: true };
+  const X_69S = preset("X 69s", 10);
 
   it("has the main cape on 60.0 when the last reserve spawns then", () => {
-    const { notes, waveEndTick } = play({ ...options, seed: 157 }, []);
+    const fixed = { runners: "s w", healers: { 2: "h 2 h (20,0)" } };
+    const { notes, waveEndTick } = playFixed(X_69S, fixed);
     expect(notes.map(({ label }) => label)).toContain("caped at 60.0 for a 60 spawn");
     expect(waveEndTick).toBe(waveTick(76.2));
   });
@@ -85,7 +91,8 @@ describe("W10 X 69s preset", () => {
   it("has the main cape cooking for the healer player's 72+ after a late restock", () => {
     let called = false;
     let stall: string | null = null;
-    const { waveEndTick } = play({ ...options, seed: 4 }, [], (game) => {
+    const fixed = { runners: "e", healers: { 2: "h 2 h (-13,95) 31.2(53,-5)" } };
+    const { waveEndTick } = playFixed(X_69S, fixed, (game) => {
       called ||= game.messages.some(({ text }) => text === "72+");
       stall = game.scrollerStall;
     });
