@@ -35,7 +35,7 @@ describe("forcing items on the wave schedule", () => {
     schedule.readForcingItem("stone-tablet");
     schedule.stall(1, 5);
     schedule.closeInterface();
-    [2, 3, 6].forEach((tick) => schedule.interfaces.queueBreak(tick));
+    [2, 3, 6].forEach((tick) => schedule.interfaces.queueBreak("hit", tick));
     advanceTo(schedule, 1, 6);
     expect(schedule.interfaces.open).toEqual({ kind: "second", item: "stone-tablet" });
     expect(schedule.interfaces.up).toBe(1);

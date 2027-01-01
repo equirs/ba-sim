@@ -38,7 +38,7 @@ function spawnCheckAfterCape(clicks: CapeClicks) {
     }
     game.tick();
     if (game.ticks === clicks.breakOn) {
-      game.schedule.interfaces.queueBreak(game.ticks);
+      game.schedule.interfaces.queueBreak("hit", game.ticks);
     }
   }
   // the next check is 10 ticks after the one held

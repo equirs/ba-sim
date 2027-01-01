@@ -20,7 +20,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   const stall = game.cannon.fire(game, { by: player, from: player.launcher, color: egg, at });
   if (stall !== null) {
     record(game, player, `fires a ${egg} egg at ${subjectName(game, game.cannon.shots.at(-1)!.target)}`, "combat");
-    breakInterfaces(game);
+    breakInterfaces(game, "shot");
     player.stop();
     player.activity = { kind: "shoot", color: egg, at, finishesOn: game.ticks + stall };
     player.appearance.play("shoot", game.ticks);
@@ -50,7 +50,7 @@ export function loadHopper(game: Game, player: Player): void {
     }
   }
   if (loadedAny) {
-    breakInterfaces(game);
+    breakInterfaces(game, "load");
     game.message("You load the hopper.", player);
     player.appearance.play("reach", game.ticks);
   }
@@ -67,7 +67,7 @@ export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
   }
   player.inventory.remove(item);
   record(game, player, `loads 1 × ${itemName(item)}`, "item");
-  breakInterfaces(game);
+  breakInterfaces(game, "load");
   game.message("You load the hopper.", player);
   player.appearance.play("reach", game.ticks);
   return true;

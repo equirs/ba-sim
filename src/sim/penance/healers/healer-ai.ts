@@ -192,7 +192,7 @@ function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
       game.message("You have been poisoned!", target.player);
     }
     poison.poison(HEALER_POISON, game.ticks);
-    interfacesOf(game, target.player).queueBreak(game.ticks);
+    interfacesOf(game, target.player).queueBreak("spray", game.ticks);
   }
   return true;
 }

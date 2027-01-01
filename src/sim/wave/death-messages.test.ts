@@ -42,7 +42,7 @@ describe("penance death messages", () => {
     game.tick();
     // Feel closes the note's second, then the orb closes the tablet's as the queue opens it
     game.schedule.closeInterface();
-    game.schedule.interfaces.queueBreak(game.ticks);
+    game.schedule.interfaces.queueBreak("hit", game.ticks);
     game.tick();
     expect(killMessage(game)).toMatchObject({ tick: game.ticks });
   });

@@ -26,12 +26,13 @@ export interface ScheduledEvents {
  * also hold the hopper and egg depletion.
  */
 export class WaveSchedule {
-  readonly interfaces = new ScrollerInterfaces();
   private stalledThrough = 0;
   private stallStart = 0;
   private nextSpawn = SPAWN_INTERVAL_TICKS;
   private callChangeOn: number | null = null;
   private opensShrinkBox = false;
+
+  constructor(readonly interfaces = new ScrollerInterfaces()) {}
 
   /**
    * Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. The shrink-me-quick's opens its message
@@ -75,10 +76,6 @@ export class WaveSchedule {
     return this.stalledThrough + 1;
   }
 
-  /**
-   * Returns the tick of the next spawn check, which also ends the wave once every penance is dead. An open interface
-   * holds it past this until something closes the interface.
-   */
   /** Returns the tick of the next call change after the tick, which a stall over the usual one delays to its end. */
   nextCallChange(tick: number): number {
     if (this.callChangeOn !== null && this.callChangeOn > tick) {
@@ -91,8 +88,28 @@ export class WaveSchedule {
   /** The tick of the latest spawn check, or null before the first. */
   lastSpawnCheck: number | null = null;
 
+  /**
+   * Returns the tick of the next spawn check, which also ends the wave once every penance is dead. An open interface
+   * holds it past this until something closes the interface.
+   */
   get nextSpawnCheck(): number {
     return Math.max(this.nextSpawn, this.stalledThrough + 1);
+  }
+
+  /** Returns whether an interface holds the next spawn check past its tick, if nothing new happens after the tick given. */
+  holdsNextCheck(tick: number): boolean {
+    if (!this.interfaces.holding && !this.opensShrinkBox) {
+      return false;
+    }
+    const ahead = new WaveSchedule(this.interfaces.copy());
+    ahead.stalledThrough = this.stalledThrough;
+    ahead.nextSpawn = this.nextSpawn;
+    ahead.opensShrinkBox = this.opensShrinkBox;
+    const check = Math.max(this.nextSpawnCheck, tick + 1);
+    for (let next = tick + 1; next < check; next++) {
+      ahead.advance(next);
+    }
+    return !ahead.advance(check).spawn;
   }
 
   /** Returns whether cannon events wait on the tick. */
@@ -121,7 +138,7 @@ export class WaveSchedule {
    */
   advance(tick: number): ScheduledEvents {
     if (isUsualCallChange(tick + 1)) {
-      this.interfaces.queueBreak(tick + 1);
+      this.interfaces.queueBreak("call-change", tick + 1);
     }
     if (isUsualCallChange(tick)) {
       this.callChangeOn = Math.max(tick, this.stalledThrough + 1);

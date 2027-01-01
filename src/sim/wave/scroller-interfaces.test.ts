@@ -21,11 +21,11 @@ function tick(interfaces: ScrollerInterfaces, ...steps: Step[]): string | null {
       interfaces.read("stone-tablet");
     } else if (step === "orb") {
       interfaces.close();
-      interfaces.queueBreak(0);
+      interfaces.queueBreak("hit", 0);
     } else if (step === "close") {
       interfaces.close();
     } else {
-      interfaces.queueBreak(0);
+      interfaces.queueBreak("hit", 0);
     }
   }
   interfaces.process(0);

@@ -23,7 +23,7 @@ export function landPlayerHits(game: Game): void {
     recordRegen(game, player, before);
     recordHits(game, player);
     if (landed.some(({ style }) => style === "poison")) {
-      interfacesOf(game, player).queueBreak(game.ticks);
+      interfacesOf(game, player).queueBreak("poison", game.ticks);
     }
     if (player.health.diedOn === game.ticks) {
       player.stop();

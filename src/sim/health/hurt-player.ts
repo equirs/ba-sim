@@ -6,5 +6,5 @@ import type { PendingPlayerHit } from "./player-health";
 /** Queues a hit on the player, which also closes their interfaces until it lands. */
 export function hurtPlayer(game: Game, player: Player, hit: PendingPlayerHit): void {
   player.health.queue(hit);
-  interfacesOf(game, player).queueBreak(hit.landsOn);
+  interfacesOf(game, player).queueBreak("hit", hit.landsOn);
 }

@@ -41,21 +41,21 @@ describe("a main's logged interfaces", () => {
     const { queue, note, tablet, run } = recorded();
     note();
     tablet();
-    queue.queueBreak(73);
+    queue.queueBreak("hit", 73);
     expect(run(73)).toBe("note x tablet x note 2 x tablet 2");
   });
 
   it("lose a lone note and its second as a ranger fires", () => {
     const { queue, note, run } = recorded();
     note();
-    queue.queueBreak(80);
+    queue.queueBreak("hit", 80);
     expect(run(79)).toBe("note x note 2 x");
   });
 
   it("lose a lone note and its second to a penance death", () => {
     const { queue, note, run } = recorded();
     note();
-    queue.queueBreak(173);
+    queue.queueBreak("death", 173);
     expect(run(173)).toBe("note x note 2 x");
   });
 
@@ -63,7 +63,7 @@ describe("a main's logged interfaces", () => {
     const { queue, note, tablet, run } = recorded();
     note();
     tablet();
-    queue.queueBreak(100);
+    queue.queueBreak("hit", 100);
     expect(run(98)).toBe("note x tablet x note 2 x tablet 2 x");
     tablet();
     note();
@@ -77,7 +77,7 @@ describe("a main's logged interfaces", () => {
     tablet();
     queue.close();
     take();
-    queue.queueBreak(64);
+    queue.queueBreak("hit", 64);
     expect(endShrink(66)).toBe("shrink x note 2 x tablet 2");
   });
 
@@ -87,13 +87,13 @@ describe("a main's logged interfaces", () => {
     tablet();
     queue.close();
     take();
-    queue.queueBreak(41);
+    queue.queueBreak("hit", 41);
     expect(endShrink(40)).toBe("shrink x note 2 x tablet 2 x");
   });
 
   it("show every prayer clicked during a shrink over the call change, and keep the last", () => {
     const { queue, endShrink, prayers } = recorded();
-    queue.queueBreak(51);
+    queue.queueBreak("call-change", 51);
     prayers(3);
     expect(endShrink(54)).toBe("shrink x prayer x prayer x prayer");
   });
@@ -105,19 +105,19 @@ describe("a main's logged interfaces", () => {
     queue.close();
     take();
     // the call change came due in the cape
-    queue.queueBreak(201);
+    queue.queueBreak("call-change", 201);
     prayers(6);
     expect(run(207)).toBe("note 2 x prayer x prayer x prayer x prayer x prayer x prayer");
-    queue.queueBreak(210);
+    queue.queueBreak("hit", 210);
     expect(run(210)).toBe("x tablet 2 x");
   });
 
   it("lose the prayers clicked before a shot, but not the ones after it", () => {
     const { queue, run, prayers } = recorded();
     prayers(3);
-    queue.queueBreak(305);
+    queue.queueBreak("shot", 305);
     expect(run(305)).toBe("prayer x prayer x prayer x");
-    queue.queueBreak(380);
+    queue.queueBreak("shot", 380);
     prayers(2);
     expect(run(381)).toBe("prayer x prayer");
   });

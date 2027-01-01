@@ -12,13 +12,17 @@ export interface ScrollerInterface {
   readonly item: ForcingItem | null;
 }
 
-/** An entry in a player's queue, which opens an interface or only closes the open one. */
-interface QueueEntry {
-  readonly opens: ScrollerInterface | null;
+/** Something that closes the player's interfaces. */
+export type BreakEvent = "hit" | "poison" | "spray" | "death" | "shot" | "load" | "call-change";
+
+/** An entry in a player's queue, which opens an interface or is an event that only closes the open one. */
+export type QueueEntry = {
   /** Whether it closes the open interface to run, rather than waiting for the player to close it. */
   readonly strong: boolean;
   readonly runsOn: number;
-}
+} & (
+  { readonly opens: ScrollerInterface; readonly event: null } | { readonly opens: null; readonly event: BreakEvent }
+);
 
 const PRAYER_BOX: ScrollerInterface = { kind: "prayer", item: null };
 const SHRINK_BOX: ScrollerInterface = { kind: "shrink", item: null };
@@ -46,6 +50,19 @@ export class ScrollerInterfaces {
     if (closed !== next) {
       this.onChange?.(closed, next);
     }
+  }
+
+  /** Returns a copy to run ahead, which doesn't report its changes. */
+  copy(): ScrollerInterfaces {
+    const copy = new ScrollerInterfaces();
+    copy.shown = this.shown;
+    copy.queue = [...this.queue];
+    return copy;
+  }
+
+  /** Returns everything waiting behind the open interface, in order. */
+  get entries(): readonly QueueEntry[] {
+    return this.queue;
   }
 
   /** Returns the interfaces waiting behind the open one, in order. An open first's own second doesn't count. */
@@ -80,8 +97,8 @@ export class ScrollerInterfaces {
    * Queues an event that closes the open interface, e.g. a hit or a penance death. One that runs on a later tick, such as
    * an arrow in flight, closes everything that opens until then.
    */
-  queueBreak(runsOn: number): void {
-    this.queue.push({ opens: null, strong: true, runsOn });
+  queueBreak(event: BreakEvent, runsOn: number): void {
+    this.queue.push({ opens: null, event, strong: true, runsOn });
   }
 
   /**
@@ -95,7 +112,7 @@ export class ScrollerInterfaces {
       return;
     }
     if (!waiting) {
-      this.queue.push({ opens: { kind: "second", item }, strong: false, runsOn: 0 });
+      this.queue.push({ opens: { kind: "second", item }, event: null, strong: false, runsOn: 0 });
     }
     this.show({ kind: "first", item });
   }
@@ -113,7 +130,7 @@ export class ScrollerInterfaces {
   /** Opens BA's prayer message box, or queues one for each click while the player is busy. */
   clickPrayer(busy: boolean): void {
     if (busy) {
-      this.queue.push({ opens: PRAYER_BOX, strong: true, runsOn: 0 });
+      this.queue.push({ opens: PRAYER_BOX, event: null, strong: true, runsOn: 0 });
     } else {
       this.show(PRAYER_BOX);
     }

@@ -90,6 +90,8 @@ export class Game {
   readonly rolls: WaveRolls;
   private readonly calls: WaveCalls;
   private readonly turns: PlayerTurns;
+  /** The participants in the order they took their turns on the latest tick, empty before the first. */
+  turnOrder: readonly Participant[] = [];
   readonly ground = new GroundItems();
   readonly traps: Record<TrapName, Trap> = {
     east: new Trap("East trap", EAST_TRAP),
@@ -255,7 +257,7 @@ export class Game {
 
   /** Queues a break of every player's interface and takes every player out of combat, as every penance death does. */
   penanceDied(): void {
-    breakInterfaces(this);
+    breakInterfaces(this, "death");
     this.participants.forEach(({ player }) => player.health.leaveCombat());
   }
 
@@ -282,6 +284,7 @@ export class Game {
     tickPenance(this);
     landPlayerHits(this);
     const turns = this.turns.sorted(this.participants, this.ticks);
+    this.turnOrder = turns;
     const scroller = turns.find((seat) => seat.scroller) ?? turns[0];
     for (const [i, seat] of turns.entries()) {
       if (seat === scroller) {
@@ -312,7 +315,7 @@ export class Game {
     replaceMainModals(this);
     if (callChange) {
       this.#callChangedOn = this.ticks;
-      breakTeammates(this);
+      breakTeammates(this, "call-change");
       this.callStarts.push(this.ticks);
       this.foodCalls.change(this.call, this.ticks, actedFirst);
       this.call = this.calls.defender.next();

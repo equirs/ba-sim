@@ -707,14 +707,14 @@ summary {
   gap: 14px;
 }
 
-.interfaces {
+.queue {
   display: inline-flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
 }
 
-.interfaces__dot {
+.queue__mark {
   width: 12px;
   height: 12px;
   box-sizing: border-box;
@@ -722,22 +722,49 @@ summary {
   border-radius: 50%;
 }
 
-.interfaces__dot[data-state="open"] {
+.queue__mark[data-state="open"] {
   border-color: var(--accent);
   background: var(--accent);
 }
 
-.interfaces__dot[data-state="queued"] {
+.queue__mark[data-state="box"] {
   background: var(--muted);
 }
 
-.interfaces__dot[data-state="guaranteed"] {
+.queue__mark[data-state="second"] {
   border-color: var(--good-food);
   background: var(--good-food);
 }
 
+/* crosses, red for an event still to come */
+.queue__mark:is([data-state="event"], [data-state="incoming"]) {
+  --cross: var(--text);
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, transparent 43%, var(--cross) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--cross) 43% 57%, transparent 57%);
+}
+
+.queue__mark[data-state="incoming"] {
+  --cross: #ff5c5c;
+}
+
 .panel__label {
   color: var(--muted);
+}
+
+[data-hud="pid"][data-side="before"] {
+  color: var(--good-food);
+}
+
+[data-hud="pid"][data-side="after"] {
+  color: var(--tutorial);
+}
+
+/* a spawn check that an interface holds past its time */
+.held-check {
+  text-decoration: line-through;
 }
 
 /* values and times, whose digits line up */

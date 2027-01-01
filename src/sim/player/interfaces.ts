@@ -1,6 +1,6 @@
 import type { Game, Participant } from "../game";
 import { shownNuffsInterface } from "../items/nuffs-certificate";
-import type { ScrollerInterfaces } from "../wave/scroller-interfaces";
+import type { BreakEvent, ScrollerInterfaces } from "../wave/scroller-interfaces";
 import type { Player } from "./player";
 import { scrolls } from "./scroll-order";
 
@@ -26,9 +26,9 @@ export function queueHeld(game: Game, { activity }: Player): boolean {
 }
 
 /** Queues a break of every player's interface, as a penance death, a shot or a hopper load does. */
-export function breakInterfaces(game: Game): void {
-  game.schedule.interfaces.queueBreak(game.ticks);
-  breakTeammates(game);
+export function breakInterfaces(game: Game, event: BreakEvent): void {
+  game.schedule.interfaces.queueBreak(event, game.ticks);
+  breakTeammates(game, event);
 }
 
 /** Closes the scroller's Nuff's certificate and PIN pad, whose place an interface their queue opens takes. */
@@ -51,8 +51,8 @@ export function runTeammateQueue(game: Game, { player, scroller }: Participant):
 }
 
 /** Queues a break of the interfaces of the scroller's teammates, e.g. for a call change. The schedule queues the scroller's. */
-export function breakTeammates(game: Game): void {
+export function breakTeammates(game: Game, event: BreakEvent): void {
   game.participants
     .filter(({ scroller }) => !scroller)
-    .forEach(({ player }) => player.interfaces.queueBreak(game.ticks));
+    .forEach(({ player }) => player.interfaces.queueBreak(event, game.ticks));
 }
