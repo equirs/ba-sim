@@ -14,7 +14,7 @@ export function scriptTemplate(role: Role, wave: number, format: Format, taken: 
   const steps = defender
     ? ["yield* d.waitUntilTime(2.4);", "yield* d.stock();", "yield* d.walkTo(tile(36, 30));", "yield* d.drop(5);"]
     : role === "healer"
-      ? ["yield* h.stockPoison();", "yield* h.walkTo(tile(44, 38));", "yield* h.feed(1);"]
+      ? ["yield* h.stock();", "yield* h.walkTo(tile(44, 38));", "yield* h.feed(1);"]
       : [`yield* ${api}.walkTo(tile(30, 30));`];
   return [
     `import { ${helper}, tile } from "ba-sim";`,

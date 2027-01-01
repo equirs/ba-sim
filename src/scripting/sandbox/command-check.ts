@@ -3,6 +3,7 @@ import { EGG_AIMS } from "../../sim/cannon/egg-targets";
 import { MAX_CHAT_LENGTH } from "../../sim/wave/chat";
 import { EQUIPMENT_SLOTS } from "../../sim/combat/gear";
 import type { Command, Target, UseOn } from "../../sim/commands/commands";
+import { PLAYED_EMOTES } from "../../sim/commands/emotes";
 import { isNpcSpell } from "../../sim/commands/spells";
 import { HORNS } from "../../sim/wave/horn-calls";
 import { INVENTORY_SIZE } from "../../sim/player/inventory";
@@ -31,7 +32,6 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "empty-bag": () => true,
   "use-item": (command) => isSlot(command.from) && isSlot(command.to),
   alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
-  "uri-transform": () => true,
   fire: (command) => isEggColor(command.egg) && (EGG_AIMS as readonly unknown[]).includes(command.at),
   "close-launcher": () => true,
   wield: (command) => isSlot(command.slot),
@@ -46,7 +46,6 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   continue: () => true,
   "bond-pouch": () => true,
   "enter-pin": (command) => typeof command.pin === "string" && /^\d{4}$/.test(command.pin),
-  "cape-emote": () => true,
   "close-interface": (command) => command.escape === undefined || command.escape === true,
   remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),
   "toggle-spec": () => true,
@@ -56,7 +55,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
     (command.channel === "public" || command.channel === "friends") &&
     typeof command.text === "string" &&
     command.text.length <= MAX_CHAT_LENGTH,
-  emote: () => true,
+  emote: (command) => (PLAYED_EMOTES as readonly unknown[]).includes(command.emote),
   "toggle-run": () => true,
   prayer: (command) => (PRAYERS as readonly unknown[]).includes(command.prayer),
   examine: (command) => ["npc", "object", "item"].includes(command.kind as string) && typeof command.name === "string",

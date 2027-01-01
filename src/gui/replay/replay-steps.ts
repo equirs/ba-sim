@@ -1,5 +1,6 @@
 import type { Point } from "../../render/camera";
 import type { AlchSpell, Command } from "../../sim/commands/commands";
+import type { EmoteName } from "../../sim/commands/emotes";
 import type { NpcSpell } from "../../sim/commands/spells";
 import type { Role } from "../../sim/game";
 import { HORNS } from "../../sim/wave/horn-calls";
@@ -7,6 +8,7 @@ import type { ItemKind } from "../../sim/items/items";
 import { menuEntries } from "../../ui/menus/context-menu";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { EMOTES } from "../tabs/emote-list";
+import { playedEmote } from "../tabs/emotes-tab";
 import type { ReplayStep, TimedStep } from "./replay-player";
 import type { SideTab } from "../tabs/side-panel-layout";
 
@@ -83,9 +85,7 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
     case "interact":
       return sceneSteps(command, surface);
     case "emote":
-    case "cape-emote":
-    case "uri-transform":
-      return emoteSteps(command);
+      return emoteSteps(command.emote);
     default:
       if (CHATBOX_CLICKS.has(command.type)) {
         const point = surface.find("chatbox", matches(command));
@@ -254,10 +254,8 @@ function tabButtonSteps(tab: "combat" | "prayer" | "account", command: Command, 
   return [at(0, { kind: "tab", tab }), ...click, at(2 * STEP_MS, back)];
 }
 
-const EMOTE_NAMES = { emote: "Zombie Hand", "cape-emote": "Skill Cape", "uri-transform": "Uri transform" } as const;
-
-function emoteSteps(command: Extract<Command, { type: keyof typeof EMOTE_NAMES }>): TimedStep[] {
-  const index = EMOTES.findIndex((emote) => emote.name === EMOTE_NAMES[command.type]);
+function emoteSteps(played: EmoteName): TimedStep[] {
+  const index = EMOTES.findIndex(({ name }) => playedEmote(name) === played);
   return [at(0, { kind: "tab", tab: "emotes" }), at(STEP_MS, { kind: "emote", index }), at(2 * STEP_MS, back)];
 }
 

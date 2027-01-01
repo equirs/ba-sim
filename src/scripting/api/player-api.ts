@@ -1,9 +1,10 @@
 import type { EggColor } from "../../sim/cannon/cannon";
 import type { EggAim } from "../../sim/cannon/egg-targets";
 import type { Command, Target } from "../../sim/commands/commands";
+import type { EmoteName } from "../../sim/commands/emotes";
 import type { Game, Role } from "../../sim/game";
 import { showsInChatbox, type ChatChannel } from "../../sim/wave/chat";
-import { callToTell, isAttackStyle, knownCall, type HornCall } from "../../sim/wave/horn-calls";
+import { callToTell, knownCall, type HornCall } from "../../sim/wave/horn-calls";
 import type { ItemKind } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
 import { previewMovement } from "../../sim/player/prediction";
@@ -109,15 +110,6 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   *hearCall(): ScriptSteps<Heard> {
     yield* this.waitFor(() => this.heard !== null, "to hear a call");
     return this.heard!;
-  }
-
-  // the heard item, for drops that don't name one
-  *#hearItem(): ScriptSteps<ItemKind> {
-    const call = yield* this.hearCall();
-    if (isAttackStyle(call)) {
-      throw new Error("An attacker hears a style, so a drop must name its item");
-    }
-    return call;
   }
 
   mark(at: Tile, label?: string, color?: string): void {
@@ -272,35 +264,15 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     return previewMovement(this.#game, this.#player, named).steps.map(({ x, y }) => ({ x, y }));
   }
 
-  *drop(count: number, kind?: ItemKind): ScriptSteps {
-    // the sandbox passes a missing kind as null
-    const named = kind ?? null;
-    const { item, walkOn } = named === null ? yield* this.#hearItemHere() : { item: named, walkOn: null };
-    const commands = [...this.clicks.drop(count, item), ...(walkOn === null ? [] : [this.clicks.walk(walkOn)])];
+  // the sandbox passes a missing kind as null
+  *drop(count: number, kind?: ItemKind | null): ScriptSteps {
+    if (kind === undefined || kind === null) {
+      throw new Error('A drop must name its item, e.g. drop(1, "tofu")');
+    }
+    const commands = this.clicks.drop(count, kind);
     if (commands.length > 0) {
       yield commands;
     }
-  }
-
-  // the heard item, stopped on the player's tile until it's heard, and the destination to walk on to after the drop
-  *#hearItemHere(): ScriptSteps<{ item: ItemKind; walkOn: Tile | null }> {
-    const walkOn = this.heard === null ? this.me.destination : null;
-    if (walkOn !== null) {
-      yield [this.clicks.walk(this.me.position)];
-    }
-    return { item: yield* this.#hearItem(), walkOn };
-  }
-
-  *dropOnArrival(count: number, thenWalkTo: Tile | (() => Tile | null) | null = null, kind?: ItemKind): ScriptSteps {
-    yield* this.waitFor(() => this.ticksToArrive() === 0, "to arrive");
-    const dropped = kind ?? (yield* this.#hearItem());
-    const next = typeof thenWalkTo === "function" ? thenWalkTo() : thenWalkTo;
-    yield [...this.clicks.drop(count, dropped), ...(next === null ? [] : [this.clicks.walk(next)])];
-  }
-
-  *dropAndWalk(count: number, to: Tile, kind?: ItemKind): ScriptSteps {
-    const item = kind ?? (yield* this.#hearItemHere()).item;
-    yield [...this.clicks.drop(count, item), this.clicks.walk(to)];
   }
 
   *take(at: Tile, kind: ItemKind): ScriptSteps {
@@ -308,8 +280,8 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     yield* this.operate({ kind: "ground-item", tile: at, item: kind }, () => this.me.count(kind) > before);
   }
 
-  *emote(): ScriptSteps {
-    yield* this.send(this.clicks.emote());
+  *emote(emote: EmoteName): ScriptSteps {
+    yield* this.send(this.clicks.emote(emote));
   }
 
   chat(text: string, channel: ChatChannel = "friends"): void {

@@ -46,7 +46,7 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
   for (const command of commands) {
     record(game, player, `clicks ${commandText(game, player, command)}`, "click");
     // packets apply in order, so a wield clicked before a stall (e.g. a skillcape, then its emote) applies first
-    const stalls = command.type === "cape-emote" || stallOfClick(game, player, command) !== null;
+    const stalls = isSkillCapeEmote(command) || stallOfClick(game, player, command) !== null;
     if (player.activity === null && stalls) {
       applyWields(click, turn);
     }
@@ -135,10 +135,14 @@ function applyFreeClick(click: Click, command: Command): void {
   }
 }
 
+function isSkillCapeEmote(command: Command): boolean {
+  return command.type === "emote" && command.emote === "skill-cape";
+}
+
 // the messages refusing a stall click, or null if it isn't refused
 function refusalOf(game: Game, player: Player, command: Command, stall: StallName | null): readonly string[] | null {
   if (stall === null) {
-    return command.type === "cape-emote" ? [NO_SKILLCAPE] : null;
+    return isSkillCapeEmote(command) ? [NO_SKILLCAPE] : null;
   }
   if (player.health.inCombat(game.ticks, combatBlockTicks(stall))) {
     return combatRefusal(stall);

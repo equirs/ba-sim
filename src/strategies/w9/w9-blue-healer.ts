@@ -343,9 +343,9 @@ function* restock(h: HealerApi, spam: Spam, { restockTakes }: BlueCode): ScriptS
   // if the wave will end late, take one less so the stock leaves food for calls after 75.0
   const takes = endsLate(h, [THIRTY, THIRTY_SIX, FORTY_TWO], SPAM_TILE) ? restockTakes - 1 : restockTakes;
   for (let take = 0; take < takes; take++) {
-    yield* h.takePoison(call);
+    yield* h.takeFood(call);
   }
-  yield* h.stockPoison();
+  yield* h.stock();
 }
 
 function spamGroup(h: HealerApi, { id }: HealerView, { fortyTwoFrom }: BlueCode): number {

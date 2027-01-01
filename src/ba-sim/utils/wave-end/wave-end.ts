@@ -240,7 +240,7 @@ function* releaseIntoLobby(m: PlayerApi): ScriptSteps {
   }
   while (m.me.interfacesUp > 0) {
     // the orb closes the open interface and the queued one that opens after it, in one tick
-    const orb = m.clicks.feel("locator-orb");
+    const orb = m.clicks.feel();
     yield* m.send(...(m.me.interfacesUp > 1 && orb.length > 0 ? orb : [releasingClick(m)]));
   }
 }
@@ -364,7 +364,7 @@ function forceClicks(
   if (dieWithin(1)) {
     return deathTickClicks(m, up, dieWithin(0) || known(1));
   }
-  if (m.clicks.feel("locator-orb").length === 0 && dieWithin(2, drops)) {
+  if (m.clicks.feel().length === 0 && dieWithin(2, drops)) {
     return up === 1 ? [] : loneHold(m, up);
   }
   return up > 0 || m.game.nextSpawnCheckTick <= m.game.tick + 1 ? stackedHold(m) : [];
@@ -381,7 +381,7 @@ function clickLandsFrozen({ game }: PlayerApi): boolean {
 // last interface just before it, so the wave ends that tick with the main walking. If it's a guess, a note and a walk
 // replace it, which keeps holding if the death comes later.
 function deathTickClicks(m: PlayerApi, up: number, certain: boolean): Command[] {
-  const orb = m.clicks.feel("locator-orb");
+  const orb = m.clicks.feel();
   if (up > 1) {
     return orb.length > 0 ? orb : [m.clicks.closeInterface()];
   }

@@ -74,7 +74,7 @@ export default defenderScript({
 /** Pick up the food next to trap from a tile away, during an emote. */
 function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
   yield* d.walkTo(EMOTE_TILE);
-  yield* d.emote();
+  yield* d.emote("zombie-hand");
   yield* d.take(PICKUP_FOOD_TILE, food);
 }
 

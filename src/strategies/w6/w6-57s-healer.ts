@@ -241,9 +241,9 @@ function* restock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   yield* h.waitUntil(() => h.heard !== null && h.heard !== firstCall, Infinity);
   yield* destroyOtherFood(h);
   yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);
-  yield* h.takePoison(yield* h.hearCall());
+  yield* h.takeFood(yield* h.hearCall());
   for (let take = 0; take < 3; take++) {
-    yield* h.send(h.clicks.takePoison(yield* h.hearCall()));
+    yield* h.send(h.clicks.takeFood(yield* h.hearCall()));
   }
 }
 

@@ -22,7 +22,7 @@ describe("game messages", () => {
       "---- Wave: 1 ----",
       "You fill up your inventory with food from the dispenser.",
     ]);
-    expect(seenBy(healer)).toEqual(["---- Wave: 1 ----", "The trap doesn't need fixing."]);
+    expect(seenBy(healer)).toEqual(["---- Wave: 1 ----", "You must be the defender to use the trap."]);
   });
 
   it("sends the examined thing's text to the player, even while they stall", () => {

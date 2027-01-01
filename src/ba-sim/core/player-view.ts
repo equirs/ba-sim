@@ -35,8 +35,8 @@ export interface PlayerView {
    */
   readonly destroyConfirmOpen: boolean;
   /**
-   * How many interfaces the scroller has up, open and queued, which take a close each (e.g. Escape) to clear. Always 0
-   * for the other players.
+   * How many interfaces the player has up, open and queued, which take a close each (e.g. Escape) to clear. Only the
+   * scroller's hold spawn checks.
    *
    * @category Stalls and interfaces
    */

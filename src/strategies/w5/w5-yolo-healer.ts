@@ -109,12 +109,12 @@ const SECOND_TAKE = 2.4;
 
 /** Take tofu twice before the call, then fill up to 15 of the call and 10 of one other food. Returns the call. */
 function* stockTwoFoods(h: HealerApi): ScriptSteps<PoisonFood> {
-  yield* h.send(h.clicks.takePoison(TOFU));
+  yield* h.send(h.clicks.takeFood(TOFU));
   yield* h.waitUntilTime(SECOND_TAKE);
   const call = yield* h.hearCall();
   const rest = call === TOFU ? [TOFU, WORMS, WORMS] : [call, call, call];
   for (const food of [TOFU, ...rest]) {
-    yield* h.send(h.clicks.takePoison(food));
+    yield* h.send(h.clicks.takeFood(food));
   }
   return call;
 }
@@ -130,8 +130,8 @@ function* runForRestock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
 function* restock(h: HealerApi, call: PoisonFood): ScriptSteps {
   yield* h.startWalking(HEALER_DISPENSER);
   yield* destroyAllFood(h);
-  yield* h.takePoison(call);
-  yield* h.stockPoison();
+  yield* h.takeFood(call);
+  yield* h.stock();
 }
 
 // Type when healers will end if it's later than the yolo's end, so main can force it. Ignore any that reds will kill,

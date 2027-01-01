@@ -12,4 +12,12 @@ describe("checkCommands", () => {
   it("refuses a shot at something the launcher can't aim at", () => {
     expect(() => checkCommands([{ type: "fire", egg: "red", at: "player" }])).toThrow();
   });
+
+  it("takes the emotes the sim plays, by name", () => {
+    for (const emote of ["skill-cape", "zombie-hand", "uri-transform"]) {
+      expect(checkCommands([{ type: "emote", emote }])).toHaveLength(1);
+    }
+    expect(() => checkCommands([{ type: "emote" }])).toThrow();
+    expect(() => checkCommands([{ type: "emote", emote: "wave" }])).toThrow();
+  });
 });

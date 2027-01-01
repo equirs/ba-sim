@@ -38,7 +38,10 @@ describe("previewMovement", () => {
 
   it("drops the destination for an emote", () => {
     const { game } = testGame();
-    const preview = previewMovement(game, game.defender, [{ type: "walk", target: tile(33, 18) }, { type: "emote" }]);
+    const preview = previewMovement(game, game.defender, [
+      { type: "walk", target: tile(33, 18) },
+      { type: "emote", emote: "zombie-hand" },
+    ]);
     expect(preview.destination).toBeNull();
   });
 

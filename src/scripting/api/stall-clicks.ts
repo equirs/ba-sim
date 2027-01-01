@@ -98,11 +98,11 @@ export function stallClicks(player: Player, clicks: Clicks, name: StallName): St
     case "shield":
       return [clicks.wield(source.shield)];
     case "worn-cape":
-      return [[clicks.capeEmote()]];
+      return [[clicks.emote("skill-cape")]];
     case "carried-cape":
-      return [[...clicks.wield(source.cape), clicks.capeEmote()]];
+      return [[...clicks.wield(source.cape), clicks.emote("skill-cape")]];
     case "emote":
-      return [[clicks.uriTransform()]];
+      return [[clicks.emote("uri-transform")]];
     case "pet-rock":
       return rockSteps(clicks, source.option);
     case "pin":
@@ -113,7 +113,7 @@ export function stallClicks(player: Player, clicks: Clicks, name: StallName): St
 }
 
 function rockSteps(clicks: Clicks, option: RockOption): StallSteps {
-  const steps = [clicks.petRock("pet-rock"), [clicks.rockOption(option)]];
+  const steps = [clicks.petRock(), [clicks.rockOption(option)]];
   return option === "stroke" ? steps : [...steps, [clicks.continueChat()]];
 }
 

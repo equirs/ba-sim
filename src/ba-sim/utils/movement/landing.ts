@@ -15,7 +15,7 @@ import type { PlayerApi, ScriptSteps } from "../../core/api";
  *   role: "healer",
  *   waves: [5],
  *   *run(h) {
- *     yield* h.stockPoison();
+ *     yield* h.stock();
  *     yield* h.send(h.clicks.feed(1, yield* h.hearCall()));
  *     yield* letLand(h);
  *     yield* h.startWalking(SPAWN_MEET);

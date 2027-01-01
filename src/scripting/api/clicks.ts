@@ -1,7 +1,8 @@
 import type { ChatChannel } from "../../sim/wave/chat";
 import type { EggColor } from "../../sim/cannon/cannon";
 import type { EggAim } from "../../sim/cannon/egg-targets";
-import type { Command, TrapName } from "../../sim/commands/commands";
+import type { Command } from "../../sim/commands/commands";
+import type { EmoteName } from "../../sim/commands/emotes";
 import type { NpcRef, NpcSpell } from "../../sim/commands/spells";
 import type { EggItem, ItemKind } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
@@ -33,10 +34,6 @@ export class Clicks implements BaSim.Clicks {
 
   take(at: Tile, item: ItemKind): Command {
     return { type: "interact", target: { kind: "ground-item", tile: at, item } };
-  }
-
-  repair(trap: TrapName = "east"): Command {
-    return { type: "interact", target: { kind: "trap", trap } };
   }
 
   openLauncher(at: Tile): Command {
@@ -75,28 +72,28 @@ export class Clicks implements BaSim.Clicks {
     return slot === -1 ? [] : [{ type: "read", slot }];
   }
 
-  feel(kind: ItemKind): Command[] {
-    return this.#slotClick("feel", kind);
+  feel(): Command[] {
+    return this.#slotClick("feel", "locator-orb");
   }
 
   drink(kind: ItemKind): Command[] {
     return this.#slotClick("drink", kind);
   }
 
-  study(kind: ItemKind): Command[] {
-    return this.#slotClick("study", kind);
+  study(): Command[] {
+    return this.#slotClick("study", "nuffs-certificate");
   }
 
-  preach(kind: ItemKind): Command[] {
-    return this.#slotClick("preach", kind);
+  preach(): Command[] {
+    return this.#slotClick("preach", "book-of-egg");
   }
 
-  scan(kind: ItemKind): Command[] {
-    return this.#slotClick("scan", kind);
+  scan(): Command[] {
+    return this.#slotClick("scan", "commorb-v2");
   }
 
-  capeEmote(): Command {
-    return { type: "cape-emote" };
+  emote(emote: EmoteName): Command {
+    return { type: "emote", emote };
   }
 
   #slotClick(type: "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock", kind: ItemKind): Command[] {
@@ -141,16 +138,8 @@ export class Clicks implements BaSim.Clicks {
     return Array.from({ length: Math.min(count, held) }, () => ({ type: "destroy", slot }));
   }
 
-  emote(): Command {
-    return { type: "emote" };
-  }
-
-  uriTransform(): Command {
-    return { type: "uri-transform" };
-  }
-
-  petRock(kind: ItemKind): Command[] {
-    return this.#slotClick("pet-rock", kind);
+  petRock(): Command[] {
+    return this.#slotClick("pet-rock", "pet-rock");
   }
 
   rockOption(option: RockOption): Command {

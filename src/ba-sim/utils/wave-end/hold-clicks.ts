@@ -7,7 +7,7 @@ import type { Command, PlayerApi } from "../../core/api";
 export function stackedHold(m: PlayerApi): Command[] {
   const note = m.clicks.read("scrawled-note");
   const tablet = m.clicks.read("stone-tablet");
-  const orb = m.clicks.feel("locator-orb");
+  const orb = m.clicks.feel();
   if (note.length > 0 && tablet.length > 0) {
     return [...note, ...tablet, ...(orb.length > 0 ? orb : tablet)];
   }

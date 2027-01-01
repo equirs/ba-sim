@@ -1,6 +1,7 @@
 import { landsNextTick } from "../../sim/commands/interactions";
 import type { Game } from "../../sim/game";
 import type { ItemKind } from "../../sim/items/items";
+import { interfacesOf } from "../../sim/player/interfaces";
 import type { Player } from "../../sim/player/player";
 import type { Slot } from "../../sim/player/scroll-order";
 import { EMOTE_BLOCK_TICKS, type StallName } from "../../sim/wave/stalls";
@@ -67,8 +68,7 @@ export class PlayerView implements BaSim.PlayerView {
   }
 
   get interfacesUp(): number {
-    const scroller = this.#game.participants.some(({ player, scroller }) => player === this.#player && scroller);
-    return scroller ? this.#game.schedule.interfaces.up : 0;
+    return interfacesOf(this.#game, this.#player).up;
   }
 
   get inventory(): (ItemKind | null)[] {

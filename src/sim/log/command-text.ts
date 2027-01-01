@@ -33,6 +33,7 @@ const TEXTS: { readonly [T in Command["type"]]?: Describe<T> } = {
   "attack-style": ({ button }) => `attack style ${button + 1}`,
   tell: ({ call }) => `tell ${call.replaceAll("-", " ")}`,
   chat: ({ text }) => `type "${text}"`,
+  emote: ({ emote }) => `${emote.replaceAll("-", " ")} emote`,
   read: onItem("read"),
   feel: onItem("feel"),
   drink: onItem("drink"),

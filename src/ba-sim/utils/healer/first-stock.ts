@@ -55,8 +55,8 @@ export function* stockFirstCall(
   }
   const call = yield* h.hearCall();
   const clicks = [
-    ...Array.from({ length: takes }, () => h.clicks.takePoison(call)),
-    ...(stock ? [h.clicks.stockPoison()] : []),
+    ...Array.from({ length: takes }, () => h.clicks.takeFood(call)),
+    ...(stock ? [h.clicks.stock()] : []),
   ];
   const at = (i: number) => clickTime(i) + delayTicks * TICK;
   for (const [i, click] of clicks.entries()) {

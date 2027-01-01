@@ -36,7 +36,7 @@ export function* finishHealers(h: HealerApi): ScriptSteps {
       yield* h.wait();
     } else if (h.me.count(call) === 0) {
       for (const food of POISON_FOODS.filter((kind) => h.me.count(kind) < TAKE)) {
-        yield* h.takePoison(food);
+        yield* h.takeFood(food);
       }
     } else if (nearest !== undefined) {
       yield* feedUpTo(h, nearest.id, 1);

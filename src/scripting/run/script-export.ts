@@ -111,11 +111,12 @@ function useSource(player: Player, { from, to }: Extract<Command, { type: "use-i
 
 type ItemOp = Extract<
   Command,
-  { type: "destroy" | "read" | "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock" }
+  { type: "destroy" | "alch" | "read" | "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock" }
 >;
 // each item op's click method
 const ITEM_OPS: Readonly<Partial<Record<Command["type"], string>>> = {
   destroy: "destroy",
+  alch: "alch",
   read: "read",
   feel: "feel",
   drink: "drink",
@@ -132,8 +133,23 @@ function isItemOp(command: Command): command is ItemOp {
 // names the item, since slots shift as the inventory changes
 function itemOpSource(player: Player, command: ItemOp): string {
   const item = player.inventory.slots[command.slot];
-  const count = command.type === "destroy" ? "1, " : "";
-  return item ? `...d.clicks.${ITEM_OPS[command.type]}(${count}${JSON.stringify(item)})` : literalSource(command);
+  return item ? `...d.clicks.${ITEM_OPS[command.type]}(${itemOpArguments(command, item)})` : literalSource(command);
+}
+
+function itemOpArguments(command: ItemOp, item: ItemKind): string {
+  const name = JSON.stringify(item);
+  switch (command.type) {
+    case "destroy":
+      return `1, ${name}`;
+    case "alch":
+      return command.spell === "low" ? name : `${name}, "high"`;
+    case "read":
+    case "drink":
+      return name;
+    default:
+      // only one item has the option
+      return "";
+  }
 }
 
 function dropSource(naming: Naming, { kind, count }: Drops): string {
@@ -153,11 +169,7 @@ function plainClickSource(naming: Naming, command: Exclude<Command, { type: "dro
     case "interact":
       return targetSource(naming, command.target);
     case "emote":
-      return "d.clicks.emote()";
-    case "cape-emote":
-      return "d.clicks.capeEmote()";
-    case "uri-transform":
-      return "d.clicks.uriTransform()";
+      return `d.clicks.emote(${JSON.stringify(command.emote)})`;
     case "toggle-run":
       return "d.clicks.toggleRun()";
     case "prayer":
@@ -227,9 +239,8 @@ function targetSource(naming: Naming, target: Target): string {
     case "ground-item":
       return `d.clicks.take(${tileSource(target.tile)}, ${kindSource(naming, target.item)})`;
     case "dispenser":
-      return target.take === undefined ? "d.clicks.stock()" : `d.clicks.takeFood("${target.take}")`;
     case "healer-dispenser":
-      return target.take === undefined ? "d.clicks.stockPoison()" : `d.clicks.takePoison("${target.take}")`;
+      return target.take === undefined ? "d.clicks.stock()" : `d.clicks.takeFood("${target.take}")`;
     case "healer":
       return `d.clicks.feed(${target.id}, "${target.food}")`;
     case "trap":

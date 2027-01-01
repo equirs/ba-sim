@@ -53,10 +53,10 @@ export function* destroyVial(h: HealerApi): ScriptSteps {
 export function* takeThenStock(h: HealerApi, food: PoisonFood, stocked = 0): ScriptSteps {
   const free = () => h.me.inventory.filter((slot) => slot === null).length;
   while (free() > stocked) {
-    yield* h.takePoison(food);
+    yield* h.takeFood(food);
   }
   if (free() > 0) {
-    yield* h.stockPoison();
+    yield* h.stock();
   }
 }
 
@@ -76,9 +76,9 @@ export function* takeOnCallChange(h: HealerApi, previous: PoisonFood, takes: num
   const kept = keptOfCall(h, call);
   yield* destroyDownTo(h, call, kept);
   for (let take = kept / TAKE_FOODS; take < takes; take++) {
-    yield* h.takePoison(call);
+    yield* h.takeFood(call);
   }
-  yield* h.stockPoison();
+  yield* h.stock();
 }
 
 // how much of the new call to keep, where 5 stand in for a take
@@ -129,7 +129,7 @@ export function* restockCalledFood(h: HealerApi, full: number, mostTakes = Infin
   yield* destroyOtherFood(h);
   const call = yield* h.hearCall();
   for (let takes = 0; takes < mostTakes && h.me.count(call) < full; takes++) {
-    yield* h.takePoison(call);
+    yield* h.takeFood(call);
   }
 }
 
@@ -178,7 +178,7 @@ export function* restockNextCallFoods(h: HealerApi, full: number, kept: number):
   ];
   for (const [food, count] of takes) {
     for (let take = 0; take < count && !restocked(); take++) {
-      yield* h.takePoison(food);
+      yield* h.takeFood(food);
     }
   }
 }
@@ -198,9 +198,9 @@ function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   const call = yield* h.hearCall();
   yield* destroyOtherFood(h);
   for (let take = 0; take < LATE_TAKES; take++) {
-    yield* h.takePoison(call);
+    yield* h.takeFood(call);
   }
-  yield* h.stockPoison();
+  yield* h.stock();
 }
 
 /**

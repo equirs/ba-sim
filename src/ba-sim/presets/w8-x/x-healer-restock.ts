@@ -55,9 +55,9 @@ function* takeFoods(h: HealerApi, { call, southWest }: XEightRestock): ScriptSte
   yield* toTheDispenserAround(h, [THIRTY, THIRTY_SIX], Infinity);
   const arrived = h.time;
   for (let take = 0; take < RESTOCK_TAKES; take++) {
-    yield* h.takePoison(call);
+    yield* h.takeFood(call);
   }
-  yield* h.stockPoison();
+  yield* h.stock();
   return arrived;
 }
 

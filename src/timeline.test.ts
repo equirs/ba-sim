@@ -207,11 +207,11 @@ describe("Timeline", () => {
   it("exports the clicks of the seat you play", () => {
     const timeline = new Timeline(OPTIONS);
     timeline.play("main attacker");
-    timeline.push({ type: "uri-transform" });
+    timeline.push({ type: "emote", emote: "uri-transform" });
     stepTo(timeline, 3);
     const source = timeline.scriptSource();
     expect(source).toContain(`role: "attacker",`);
-    expect(source).toContain(`yield* d.send(d.clicks.uriTransform());`);
+    expect(source).toContain(`yield* d.send(d.clicks.emote("uri-transform"));`);
   });
 
   it("replays scripts' logged clicks while scrubbing, and re-runs them only when the branch changes", () => {

@@ -1,4 +1,4 @@
-import { clickPrayer, emote, feelOrb, interact, readItem, startWalk, useItemOnItem } from "./apply-command";
+import { clickPrayer, feelOrb, interact, playZombieHand, readItem, startWalk, useItemOnItem } from "./apply-command";
 import { emptyBag } from "../cannon/egg-pickup";
 import { shootEgg } from "../cannon/shoot";
 import { chat } from "../wave/chat";
@@ -6,6 +6,7 @@ import { pickStyle, takeOff, toggleSpec, wield } from "../combat/wield";
 import type { Command } from "./commands";
 import { destroy, drop } from "../items/defender-actions";
 import { answerDestroyConfirm } from "../items/destroy-confirm";
+import type { EmoteName } from "./emotes";
 import { examineText } from "./examines";
 import type { Game } from "../game";
 import { alch } from "../items/healer-actions";
@@ -42,10 +43,12 @@ interface CommandRule<C extends Command> {
   readonly apply?: (click: Click, command: C) => void;
 }
 
-type CommandRules = { readonly [T in Command["type"]]: CommandRule<Extract<Command, { type: T }>> };
+type CommandRules = {
+  readonly [T in Exclude<Command["type"], "emote">]: CommandRule<Extract<Command, { type: T }>>;
+};
 
-/** The rules for every type of click. */
-export const COMMAND_RULES: CommandRules = {
+/** The rules for every type of click but emotes. */
+const COMMAND_RULES: CommandRules = {
   walk: { atOnce: false, closes: "always", apply: ({ game, player }, command) => startWalk(game, player, command) },
   interact: { atOnce: false, closes: "always", apply: ({ game, player }, command) => interact(game, player, command) },
   drop: {
@@ -117,8 +120,6 @@ export const COMMAND_RULES: CommandRules = {
     whileBusy: true,
     apply: ({ game, player }, { channel, text }) => chat(game, player, channel, text),
   },
-  emote: { atOnce: false, closes: "always", apply: ({ game, player }) => emote(game, player) },
-  "uri-transform": { atOnce: true, closes: "never" },
   "toggle-run": { atOnce: false, closes: "never", whileBusy: true, apply: ({ player }) => player.toggleRun() },
   read: {
     atOnce: true,
@@ -162,7 +163,6 @@ export const COMMAND_RULES: CommandRules = {
     appliesWithStall: true,
     apply: ({ game, player }) => submitPin(game, player),
   },
-  "cape-emote": { atOnce: true, closes: "unless-stall" },
   "close-interface": { atOnce: true, closes: "always" },
   prayer: {
     atOnce: true,
@@ -178,9 +178,15 @@ export const COMMAND_RULES: CommandRules = {
   },
 };
 
-/** Returns the rule for the click's type. */
+const EMOTE_RULES: Readonly<Record<EmoteName, CommandRule<Command>>> = {
+  "skill-cape": { atOnce: true, closes: "unless-stall" },
+  "zombie-hand": { atOnce: false, closes: "always", apply: ({ game, player }) => playZombieHand(game, player) },
+  "uri-transform": { atOnce: true, closes: "unless-stall" },
+};
+
+/** Returns the rule for the click's type, or for an emote, its own. */
 export function ruleOf(command: Command): CommandRule<Command> {
-  return COMMAND_RULES[command.type] as CommandRule<Command>;
+  return command.type === "emote" ? EMOTE_RULES[command.emote] : (COMMAND_RULES[command.type] as CommandRule<Command>);
 }
 
 /**

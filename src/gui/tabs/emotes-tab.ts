@@ -1,5 +1,5 @@
 import type { Point } from "../../render/camera";
-import type { Command } from "../../sim/commands/commands";
+import type { EmoteName } from "../../sim/commands/emotes";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { EMOTES } from "./emote-list";
 import type { GuiCanvas } from "../gui-canvas";
@@ -16,17 +16,21 @@ const SCROLL_HEIGHT = iconTop(EMOTES.length - 1) + ICON.size;
 // pixels the list scrolls a wheel notch
 const WHEEL_STEP = 45;
 
-// the emotes the sim plays: the zombie hand as a short stall, the skill cape with the worn cape, and the Uri transform
-// as its stall
-const EMOTE_COMMANDS: Readonly<Partial<Record<string, Command>>> = {
-  "Zombie Hand": { type: "emote" },
-  "Skill Cape": { type: "cape-emote" },
-  "Uri transform": { type: "uri-transform" },
+// the emotes the sim plays, by their names in the tab
+const PLAYED: Readonly<Partial<Record<string, EmoteName>>> = {
+  "Skill Cape": "skill-cape",
+  "Uri transform": "uri-transform",
+  "Zombie Hand": "zombie-hand",
 };
 const STYLE = { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 };
 
+/** Returns the emote the sim plays for the tab's name, if it plays it. */
+export function playedEmote(name: string): EmoteName | undefined {
+  return PLAYED[name];
+}
+
 export function playsEmote(name: string): boolean {
-  return EMOTE_COMMANDS[name] !== undefined;
+  return playedEmote(name) !== undefined;
 }
 
 /** Draws the emotes tab at the content's top-left, scrolled down by `scrollY` pixels. */
@@ -120,6 +124,8 @@ function maxScroll(): number {
 /** Returns the emote's options, which only the emotes the sim plays have. */
 export function emoteOptions(index: number): MenuOption[] {
   const { name } = EMOTES[index]!;
-  const command = EMOTE_COMMANDS[name];
-  return command === undefined ? [] : [{ action: "Perform", target: { name, kind: "item" }, command }];
+  const emote = playedEmote(name);
+  return emote === undefined
+    ? []
+    : [{ action: "Perform", target: { name, kind: "item" }, command: { type: "emote", emote } }];
 }

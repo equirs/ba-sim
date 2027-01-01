@@ -42,7 +42,7 @@ export function defenderScript<P extends Params = Record<never, never>>(
  *   role: "healer",
  *   waves: [1],
  *   *run(h) {
- *     yield* h.stockPoison();
+ *     yield* h.stock();
  *   },
  * });
  * ```

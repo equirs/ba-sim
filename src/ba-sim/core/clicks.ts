@@ -1,5 +1,5 @@
-import type { Command, NpcSpell, PrayerName, RockOption } from "./commands";
-import type { ChatChannel, EggAim, EggColor, HornCall, Tile, TrapName } from "./game-terms";
+import type { Command, EmoteName, NpcSpell, PrayerName, RockOption } from "./commands";
+import type { ChatChannel, EggAim, EggColor, HornCall, Tile } from "./game-terms";
 import type { EggItem, ItemKind } from "./items";
 import type { CombatKind } from "./npc-views";
 
@@ -19,12 +19,6 @@ export interface Clicks {
   walk(to: Tile): Command;
   /** @category Food and items */
   take(at: Tile, item: ItemKind): Command;
-  /**
-   * Returns a repair of the trap, the east one by default.
-   *
-   * @category Food and items
-   */
-  repair(trap?: TrapName): Command;
   /**
    * Returns drops of the first `count` items of the kind in the inventory, or as many as it holds.
    *
@@ -93,12 +87,11 @@ export interface Clicks {
    */
   read(item: ItemKind): Command[];
   /**
-   * Returns a Feel of the first item of the kind, a locator orb, or nothing if the inventory holds none. See
-   * {@link Command}.
+   * Returns a Feel of the locator orb, or nothing if the inventory holds none. See {@link Command}.
    *
    * @category Stalls and forcing
    */
-  feel(item: ItemKind): Command[];
+  feel(): Command[];
   /**
    * Returns a Drink of the first item of the kind (a potion dose or the shrink-me-quick), or nothing if the inventory
    * holds none. See {@link Command}.
@@ -107,34 +100,34 @@ export interface Clicks {
    */
   drink(item: ItemKind): Command[];
   /**
-   * Returns a Study of the first item of the kind, Nuff's certificate, or nothing if the inventory holds none.
+   * Returns a Study of Nuff's certificate, or nothing if the inventory holds none.
    *
    * @category Stalls and forcing
    */
-  study(item: ItemKind): Command[];
+  study(): Command[];
   /**
-   * Returns a Preach of the first item of the kind, the Book of Egg, or nothing if the inventory holds none.
+   * Returns a Preach from the Book of Egg, or nothing if the inventory holds none.
    *
    * @category Stalls and forcing
    */
-  preach(item: ItemKind): Command[];
+  preach(): Command[];
   /**
-   * Returns a Scan of the first item of the kind, the commorb v2, or nothing if the inventory holds none.
+   * Returns a Scan with the commorb v2, or nothing if the inventory holds none.
    *
    * @category Stalls and forcing
    */
-  scan(item: ItemKind): Command[];
+  scan(): Command[];
   /**
-   * Returns the Skill Cape emote, which stalls with the worn skillcape's emote. See {@link Command}.
+   * Returns a click on the emote. See {@link EmoteName} for what each does.
    *
    * @example
    * ```ts
-   * yield* d.send(...d.clicks.wield("herblore-cape"), d.clicks.capeEmote());
+   * yield* d.send(...d.clicks.wield("herblore-cape"), d.clicks.emote("skill-cape"));
    * ```
    *
    * @category Stalls and forcing
    */
-  capeEmote(): Command;
+  emote(emote: EmoteName): Command;
   /**
    * Returns Escape, which closes the open interface. See {@link Command}.
    *
@@ -206,23 +199,11 @@ export interface Clicks {
    */
   confirmDestroy(yes?: boolean): Command;
   /**
-   * Returns the zombie hand emote, which stalls movement.
+   * Returns an Interact on the pet rock, or nothing if the inventory holds none.
    *
    * @category Stalls and forcing
    */
-  emote(): Command;
-  /**
-   * Returns a click on the Uri transform emote, a stall that needs no item.
-   *
-   * @category Stalls and forcing
-   */
-  uriTransform(): Command;
-  /**
-   * Returns an Interact on the first item of the kind, the pet rock, or nothing if the inventory holds none.
-   *
-   * @category Stalls and forcing
-   */
-  petRock(item: ItemKind): Command[];
+  petRock(): Command[];
   /**
    * Returns a click on an option of the pet rock's open options menu. See {@link Command}.
    *

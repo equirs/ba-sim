@@ -31,10 +31,10 @@ function healerPlayer(held: PoisonFood[], heard: PoisonFood | null, nextCallChan
     *send(...commands: Command[]) {
       yield commands;
     },
-    *takePoison() {
+    *takeFood() {
       yield "take";
     },
-    *stockPoison() {
+    *stock() {
       yield "stock";
     },
   };

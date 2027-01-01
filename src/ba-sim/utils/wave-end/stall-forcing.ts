@@ -31,12 +31,12 @@ export function guaranteedInterface(m: PlayerApi): Command[] {
  */
 export function* capeWithGuaranteedInterface(m: PlayerApi, cape: Extract<ItemKind, `${string}-cape`>): ScriptSteps {
   if (m.me.wears(cape)) {
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* m.send(...guaranteedInterface(m), m.clicks.emote("skill-cape"));
     return;
   }
   const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
   yield* m.send(...tell, ...m.clicks.wield(cape));
-  yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+  yield* m.send(...guaranteedInterface(m), m.clicks.emote("skill-cape"));
 }
 
 /**

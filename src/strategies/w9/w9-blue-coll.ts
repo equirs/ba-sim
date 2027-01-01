@@ -177,7 +177,7 @@ function* takeEgg(c: CollectorApi, kind: EggItem, done: () => boolean, zombieHan
     if (spot === undefined) {
       yield* c.wait();
     } else if (zombieHand && besideMe(c, spot) && c.me.idle) {
-      yield* c.emote();
+      yield* c.emote("zombie-hand");
       yield* c.send(c.clicks.take(spot, kind));
       yield* c.waitUntil(() => held() > start || c.me.idle);
     } else {
@@ -248,7 +248,7 @@ function* zombieHandWest(c: CollectorApi, kind: EggItem, startBy: () => number):
       yield* c.wait();
       continue;
     }
-    yield* c.emote();
+    yield* c.emote("zombie-hand");
     yield* c.send(c.clicks.take(spot, kind));
     yield* c.wait();
   }
@@ -258,7 +258,7 @@ function* zombieHandWest(c: CollectorApi, kind: EggItem, startBy: () => number):
 // any pid
 function* zombieHandOnChange(c: CollectorApi, blue: Tile, changed: () => boolean): ScriptSteps {
   for (;;) {
-    yield* c.emote();
+    yield* c.emote("zombie-hand");
     // a late Nuff's holds the call 2 more ticks, so emote again
     yield* c.waitUntil(changed, 1);
     if (changed()) {

@@ -1,8 +1,9 @@
-import type { Food, HealerStock, PoisonFood } from "../../sim/items/items";
+import type { Food, HealerStock, ItemKind, PoisonFood } from "../../sim/items/items";
 import type * as BaSim from "../../ba-sim/core/api";
 import type { ScriptSteps } from "../../ba-sim/core/api";
 import type { Command } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
+import type { Player } from "../../sim/player/player";
 import { Clicks } from "./clicks";
 import type { TeamMember } from "../views/game-view";
 import { PlayerApi } from "./player-api";
@@ -16,7 +17,7 @@ export class HealerApi extends PlayerApi<PoisonFood, Food> implements BaSim.Heal
     this.clicks = new HealerClicks(me.player);
   }
 
-  *stockPoison(): ScriptSteps {
+  *stock(): ScriptSteps {
     const before = this.me.inventory.filter((item) => item !== null).length;
     yield* this.operate(
       { kind: "healer-dispenser" },
@@ -24,7 +25,7 @@ export class HealerApi extends PlayerApi<PoisonFood, Food> implements BaSim.Heal
     );
   }
 
-  *takePoison(item: HealerStock): ScriptSteps {
+  *takeFood(item: HealerStock): ScriptSteps {
     const before = this.me.count(item);
     yield* this.operate({ kind: "healer-dispenser", take: item }, () => this.me.count(item) > before);
   }
@@ -36,19 +37,31 @@ export class HealerApi extends PlayerApi<PoisonFood, Food> implements BaSim.Heal
   }
 
   *alchHorn(spell: "low" | "high" = "low"): ScriptSteps {
-    const slot = this.me.inventory.indexOf("healer-horn");
-    if (slot !== -1) {
-      yield* this.send({ type: "alch", spell, slot });
+    const alch = this.clicks.alch("healer-horn", spell);
+    if (alch.length > 0) {
+      yield* this.send(...alch);
     }
   }
 }
 
 export class HealerClicks extends Clicks implements BaSim.HealerClicks {
-  stockPoison(): Command {
+  readonly #player: Player;
+
+  constructor(player: Player) {
+    super(player);
+    this.#player = player;
+  }
+
+  alch(item: ItemKind, spell: "low" | "high" = "low"): Command[] {
+    const slot = this.#player.inventory.slots.indexOf(item);
+    return slot === -1 ? [] : [{ type: "alch", spell, slot }];
+  }
+
+  stock(): Command {
     return { type: "interact", target: { kind: "healer-dispenser" } };
   }
 
-  takePoison(item: HealerStock): Command {
+  takeFood(item: HealerStock): Command {
     return { type: "interact", target: { kind: "healer-dispenser", take: item } };
   }
 

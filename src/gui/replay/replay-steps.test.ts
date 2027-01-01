@@ -113,7 +113,7 @@ describe("replay steps", () => {
   });
 
   it("click the Uri transform on the emotes tab", () => {
-    const steps = replaySteps({ type: "uri-transform" }, surface([]));
+    const steps = replaySteps({ type: "emote", emote: "uri-transform" }, surface([]));
     const index = EMOTES.findIndex(({ name }) => name === "Uri transform");
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "emotes" },

@@ -5,7 +5,7 @@ import { Player } from "./player";
 import { standsStill } from "./standstill";
 import type { Tile } from "../tile";
 import { freezeTicks } from "../wave/stalls";
-import { EMOTE_STALL_TICKS } from "../timings";
+import { ZOMBIE_HAND_TICKS } from "../timings";
 
 export interface MovementPreview {
   readonly destination: Tile | null;
@@ -61,16 +61,11 @@ function applyToGhost(game: Game, ghost: Player, command: Command, moving: boole
       ghost.toggleRun();
       break;
     case "emote":
-      ghost.stallTicks = EMOTE_STALL_TICKS;
+      // the Skill Cape emote stops the player with a cape worn or not
       ghost.stop();
-      break;
-    case "cape-emote":
-      // with a cape worn or not
-      ghost.stop();
-      break;
-    case "uri-transform":
-      ghost.stallTicks = freezeTicks("uri-emote", moving);
-      ghost.stop();
+      if (command.emote !== "skill-cape") {
+        ghost.stallTicks = command.emote === "zombie-hand" ? ZOMBIE_HAND_TICKS : freezeTicks("uri-emote", moving);
+      }
       break;
     default:
       break;

@@ -59,7 +59,7 @@ export default healerScript({
   *run(h) {
     // make horn calls for the rest of the wave
     h.keepCalling();
-    yield* h.stockPoison();
+    yield* h.stock();
     // 1 food on the 6s healer
     yield* h.walkTo(tile(43, 43));
     yield* feedUpTo(h, 1, 1);
@@ -73,7 +73,8 @@ export default healerScript({
 - The [API docs](https://basim.app/api/) cover everything importable by scripts, except `ba-sim/presets`: that module
   holds the built-in presets' shared code and is subject to change at any time.
 - The built-in scripts are in [`src/strategies`](src/strategies). These are view-only in the browser editor.
-- API changes that can break existing scripts are listed in [Breaking changes](docs/breaking-changes.md).
+- The API can still change during pre-release. After that, changes that can break existing scripts will be listed in
+  [Breaking changes](docs/breaking-changes.md).
 
 ## Running locally
 

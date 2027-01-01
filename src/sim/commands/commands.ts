@@ -3,6 +3,7 @@ import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { EquipmentSlot } from "../combat/gear";
+import type { EmoteName } from "./emotes";
 import type { ExamineKind } from "./examines";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "../items/items";
 import type { HornCall } from "../wave/horn-calls";
@@ -96,9 +97,8 @@ export type Command =
   /** Tells the partner a call with the role's horn. */
   | { readonly type: "tell"; readonly call: HornCall }
   | { readonly type: "chat"; readonly channel: ChatChannel; readonly text: string }
-  | { readonly type: "emote" }
-  /** Performs the Uri transform emote, a stall that needs no item. */
-  | { readonly type: "uri-transform" }
+  /** Performs an emote. The Skill Cape one stalls with the worn cape's emote, and the Uri transform needs no item. */
+  | { readonly type: "emote"; readonly emote: EmoteName }
   | { readonly type: "toggle-run" }
   /** Reads a forcing item, whose interface holds the wave when the scroller reads it, or the scroll. */
   | { readonly type: "read"; readonly slot: number }
@@ -122,8 +122,6 @@ export type Command =
   | { readonly type: "bond-pouch" }
   /** Enters a PIN on the open bank PIN pad, which the client sends once its last digit is clicked. */
   | { readonly type: "enter-pin"; readonly pin: string }
-  /** Performs the Skill Cape emote, which stalls with the worn cape's emote. */
-  | { readonly type: "cape-emote" }
   /** Closes the open interface, as Escape (marked) or a click on a dialog's "Click here to continue" does. */
   | { readonly type: "close-interface"; readonly escape?: true }
   /** Clicks a prayer. BA forbids prayer: the server turns off what the client lit and opens a message box instead. */

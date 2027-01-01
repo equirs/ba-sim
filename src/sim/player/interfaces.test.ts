@@ -43,7 +43,7 @@ describe("a teammate's interfaces", () => {
 
   it("opens a prayer clicked during a stall once the stall ends", () => {
     const { player, play, text } = teammate();
-    play({ type: "cape-emote" }, PRAYER);
+    play({ type: "emote", emote: "skill-cape" }, PRAYER);
     while (player.activity !== null) {
       expect(text()).toBeNull();
       play();

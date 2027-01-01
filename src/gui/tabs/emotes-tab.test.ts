@@ -48,9 +48,9 @@ describe("emotes tab", () => {
   it("performs the emotes the sim plays, and gives the rest no options", () => {
     const commands = (name: string) =>
       emoteOptions(EMOTES.findIndex((emote) => emote.name === name)).map(({ command }) => command);
-    expect(commands("Zombie Hand")).toEqual([{ type: "emote" }]);
-    expect(commands("Skill Cape")).toEqual([{ type: "cape-emote" }]);
-    expect(commands("Uri transform")).toEqual([{ type: "uri-transform" }]);
+    expect(commands("Zombie Hand")).toEqual([{ type: "emote", emote: "zombie-hand" }]);
+    expect(commands("Skill Cape")).toEqual([{ type: "emote", emote: "skill-cape" }]);
+    expect(commands("Uri transform")).toEqual([{ type: "emote", emote: "uri-transform" }]);
     expect(commands("Yes")).toEqual([]);
   });
 });

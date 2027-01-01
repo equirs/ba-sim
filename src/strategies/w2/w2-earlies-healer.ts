@@ -21,7 +21,7 @@ export default healerScript({
   *run(h) {
     expectFood(h, W2_EARLIES_FOODS);
     h.keepCalling();
-    yield* h.send(h.clicks.stockPoison());
+    yield* h.send(h.clicks.stock());
     yield* h.waitUntilTime(2.4);
     yield* h.startWalking(tile(46, 36));
     yield* h.waitUntilTime(6.6);

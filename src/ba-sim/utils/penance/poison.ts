@@ -141,7 +141,7 @@ export interface PoisonTracker {
  *   role: "healer",
  *   waves: [1],
  *   *run(h) {
- *     yield* h.stockPoison();
+ *     yield* h.stock();
  *     const tracker = poisonTracker();
  *     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), feedUpTo(h, 1, 3));
  *     const healer = h.game.healer(1);

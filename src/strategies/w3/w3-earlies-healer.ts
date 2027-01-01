@@ -44,7 +44,7 @@ export default healerScript({
   *run(h) {
     expectFood(h, W3_EARLIES_FOODS);
     h.keepCalling();
-    yield* h.stockPoison();
+    yield* h.stock();
     // leave as soon as you stock, call on the way. no runners until 6.0
     yield* h.startWalking(BY_TRAP);
     // strat depends on first egg and poison calls, which change at 30.6

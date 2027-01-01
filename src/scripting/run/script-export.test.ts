@@ -61,7 +61,9 @@ describe("scriptSource", () => {
       yield* d.stall("uri-emote");
       yield* d.startWalking(tile(40, 33));
     });
-    expect(lines.filter((line) => line.includes("d.send("))).toEqual(["    yield* d.send(d.clicks.uriTransform());"]);
+    expect(lines.filter((line) => line.includes("d.send("))).toEqual([
+      '    yield* d.send(d.clicks.emote("uri-transform"));',
+    ]);
   });
 
   it("names the items of a use", () => {
@@ -73,6 +75,19 @@ describe("scriptSource", () => {
     ).source.split("\n");
     expect(lines).toEqual(expect.arrayContaining(['    yield* d.send(...d.clicks.use("tinderbox", "jogre-bones"));']));
     expect(lines).toContain("  bonesKit: true,");
+  });
+
+  it("names the item of an alch, and of no option that only one item has", () => {
+    const script: HealerScript = function* (h) {
+      yield* h.send(...h.clicks.alch("healer-horn", "high"));
+      yield* h.stock();
+    };
+    const recorded = recordWave(OPTIONS, { scripts: { healer: script } });
+    const commands = recordedCommands(recorded, "healer");
+    const replay = new ScriptedGame(recorded.options, [{ seat: "healer", controller: replaying(commands) }]);
+    const source = scriptSource(replay, "healer", commands);
+    expect(source).toContain('yield* d.send(...d.clicks.alch("healer-horn", "high"));');
+    expect(source).toContain("yield* d.send(d.clicks.stock());");
   });
 
   it("exports a script the Scripts view can add, which clicks the same", () => {

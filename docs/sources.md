@@ -165,7 +165,7 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/commands/apply-command.ts
 
 - the click alone interacts, even if the player clicks off before casting (def guide)
-- `emote`: Plays an emote, which clears the destination as the stalls' emotes do (player report)
+- `playZombieHand`: clears the destination as the stalls' emotes do (player report)
 - `feelOrb`: once a tick, however often it's clicked (in-game test, 2026-12-30)
 
 ### src/sim/commands/command-rules.ts
@@ -177,7 +177,6 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/commands/interactions.test.ts
 
 - as in logs: an emote, a pickup clicked the next tick, and the food taken the tick after that
-- as in logs of walk clicks spammed during a repair
 
 ### src/sim/commands/interactions.ts
 
@@ -202,11 +201,16 @@ Times are seconds into the wave unless they say ticks.
 ### src/sim/commands/role-refusal.ts
 
 - the message's wording is from memory and unchecked against the game
+- `refusesRole`: only the defender can repair a trap (player report, 2027-01-01). The message for it is a stand-in.
 
 ### src/sim/commands/spells.ts
 
 - `NPC_SPELLS`: Players cast them without runes to make an NPC the last one they interacted with, for red click lures
   (player report)
+
+### src/sim/commands/trap-repair.test.ts
+
+- as in logs of walk clicks spammed during a repair
 
 ### src/sim/game.ts
 

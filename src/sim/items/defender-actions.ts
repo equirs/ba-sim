@@ -4,6 +4,7 @@ import { finishConverting } from "../cannon/converter";
 import { asksToDestroy, openDestroyConfirm } from "./destroy-confirm";
 import { finishSpring } from "./healing-vial";
 import { takeEgg } from "../cannon/egg-pickup";
+import { refusesRole } from "../commands/role-refusal";
 import type { Game } from "../game";
 import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind, isEgg } from "./items";
 import type { Player } from "../player/player";
@@ -105,7 +106,11 @@ export function take(game: Game, player: Player, from: Tile, kind: ItemKind): vo
   }
 }
 
+/** Starts a defender's repair of a broken or used trap, given logs and a hammer. */
 export function startRepair(game: Game, player: Player, trap: Trap): void {
+  if (refusesRole(game, player, "defender", "trap")) {
+    return;
+  }
   if (!trap.canStartRepair(game.ticks)) {
     game.message("The trap doesn't need fixing.", player);
   } else if (player.inventory.count("logs") === 0) {

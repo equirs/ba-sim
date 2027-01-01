@@ -10,8 +10,8 @@ code is laid out. File an issue or ask the owner before you open a pull request.
   an entry with your evidence.
 - **A strat:** `src/strategies/w<wave>`. Code shared by a preset's scripts goes in `src/ba-sim/presets`.
 - **A helper for any strat:** `src/ba-sim/utils`, exported from its package file (e.g. `utils/healer.ts`).
-- **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. Once the site is deployed, add
-  changes that can break scripts to [docs/breaking-changes.md](docs/breaking-changes.md).
+- **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. Don't list changes
+  in [docs/breaking-changes.md](docs/breaking-changes.md) until the sim is out of pre-release.
 - **A plugin's settings:** one partial for each in `src/ui/plugins/panels`.
 - **A BA term:** `src/ui/tutorials/glossary.html` for terms a player might look up, or "BA terms" below for basics that
   every player knows.

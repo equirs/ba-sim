@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import type { Command } from "../commands/commands";
+import { PLAYED_EMOTES } from "../commands/emotes";
 import { SKILLCAPES, type ItemKind } from "./items";
 import { STALL_TICKS } from "../../ba-sim/mechanics";
 import { Clicks } from "../../scripting/api/clicks";
@@ -47,8 +48,18 @@ describe("stall items", () => {
     expect(drink.player.appearance.animation).toEqual({ kind: "shrink", tick: drink.game.ticks });
   });
 
+  it("close the open interface as any emote starts", () => {
+    for (const emote of PLAYED_EMOTES) {
+      const { game, stallFrom, slot } = main();
+      stallFrom({ type: "wield", slot: slot("herblore-cape") });
+      game.schedule.readForcingItem("scrawled-note");
+      stallFrom({ type: "emote", emote });
+      expect(game.schedule.interfaces.open?.kind, emote).not.toBe("first");
+    }
+  });
+
   it("stall for the Uri emote's 12 ticks", () => {
-    expect(main().stallFrom({ type: "uri-transform" })).toBe(12);
+    expect(main().stallFrom({ type: "emote", emote: "uri-transform" })).toBe(12);
   });
 
   it("scans with the commorb v2 for 2 ticks, then says there's nothing to scan for", () => {
@@ -80,7 +91,7 @@ describe("stall items", () => {
 
   it("plays the worn cape's emote, with a cape worn on the same tick first", () => {
     const { player, slot, stallFrom } = main();
-    expect(stallFrom({ type: "wield", slot: slot("herblore-cape") }, { type: "cape-emote" })).toBe(14);
+    expect(stallFrom({ type: "wield", slot: slot("herblore-cape") }, { type: "emote", emote: "skill-cape" })).toBe(14);
     expect(player.equipment.get("cape")?.kind).toBe("herblore-cape");
     expect(player.inventory.count("infernal-max-cape")).toBe(1);
     expect(player.appearance.animation?.kind).toBe("skillcape");
@@ -88,7 +99,7 @@ describe("stall items", () => {
 
   it("keeps the emote's cape, so wearing another cape after it doesn't show that cape's emote", () => {
     const { game, player, slot, stallFrom } = main();
-    stallFrom({ type: "wield", slot: slot("herblore-cape") }, { type: "cape-emote" });
+    stallFrom({ type: "wield", slot: slot("herblore-cape") }, { type: "emote", emote: "skill-cape" });
     expect(player.appearance.animation).toEqual({ kind: "skillcape", tick: game.ticks, cape: "herblore-cape" });
     while (player.activity !== null) {
       game.tick();
@@ -103,11 +114,11 @@ describe("stall items", () => {
     player.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage", combat: true });
     input.push({ type: "walk", target: tile(30, 40) });
     game.tick();
-    expect(stallFrom({ type: "cape-emote" })).toBeLessThan(0);
+    expect(stallFrom({ type: "emote", emote: "skill-cape" })).toBeLessThan(0);
     expect(game.messages.at(-1)).toMatchObject({ text: "You can't perform that emote now.", to: player });
     expect(player.destination).toBeNull();
     game.penanceDied();
-    expect(stallFrom({ type: "cape-emote" })).toBe(14);
+    expect(stallFrom({ type: "emote", emote: "skill-cape" })).toBe(14);
   });
 
   it("refuses the Skill Cape emote until 16 ticks after a combat hit", () => {
@@ -119,8 +130,8 @@ describe("stall items", () => {
     while (game.ticks < hitOn + 14) {
       game.tick();
     }
-    expect(stallFrom({ type: "cape-emote" })).toBeLessThan(0);
-    expect(stallFrom({ type: "cape-emote" })).toBe(14);
+    expect(stallFrom({ type: "emote", emote: "skill-cape" })).toBeLessThan(0);
+    expect(stallFrom({ type: "emote", emote: "skill-cape" })).toBe(14);
   });
 
   it("refuses the Skill Cape emote without a cape worn, still clearing the destination", () => {
@@ -130,7 +141,7 @@ describe("stall items", () => {
     input.push({ type: "walk", target: tile(30, 40) });
     game.tick();
     expect(player.destination).toEqual(tile(30, 40));
-    input.push({ type: "cape-emote" });
+    input.push({ type: "emote", emote: "skill-cape" });
     game.tick();
     expect(game.schedule.isStalled(game.ticks)).toBe(false);
     expect(player.destination).toBeNull();
@@ -145,7 +156,7 @@ describe("stall items", () => {
     // the arena's south wall is 2 tiles south of (28, 15)
     const player = game.addPlayer(tile(28, 15), "attacker", input, { scroller: true });
     input.push({ type: "wield", slot: player.inventory.slots.indexOf("achievement-cape") });
-    input.push({ type: "cape-emote" });
+    input.push({ type: "emote", emote: "skill-cape" });
     game.tick();
     expect(game.schedule.isStalled(game.ticks)).toBe(false);
     expect(game.messages.at(-1)).toMatchObject({ text: "You need a clear area to perform this emote.", to: player });
@@ -153,7 +164,7 @@ describe("stall items", () => {
     game.tick();
     // a tick still, since a cape emote started while moving stalls a tick longer
     game.tick();
-    input.push({ type: "cape-emote" });
+    input.push({ type: "emote", emote: "skill-cape" });
     game.tick();
     expect(game.schedule.stallEndsOn - game.ticks).toBe(32);
     expect(player.appearance.animation?.kind).toBe("skillcape");
@@ -206,11 +217,14 @@ describe("stall items", () => {
     const { player, slot } = main();
     const clicks = new Clicks(player);
     expect(stallClicks(player, clicks, "herblore-cape")).toEqual([
-      [{ type: "wield", slot: slot("herblore-cape") }, { type: "cape-emote" }],
+      [
+        { type: "wield", slot: slot("herblore-cape") },
+        { type: "emote", emote: "skill-cape" },
+      ],
     ]);
     expect(stallClicks(player, clicks, "shrink")).toEqual([[{ type: "drink", slot: slot("shrink-me-quick") }]]);
     expect(stallClicks(player, clicks, "crafting-cape")).toBeNull();
-    expect(stallClicks(player, clicks, "uri-emote")).toEqual([[{ type: "uri-transform" }]]);
+    expect(stallClicks(player, clicks, "uri-emote")).toEqual([[{ type: "emote", emote: "uri-transform" }]]);
     expect(stallClicks(player, clicks, "mind-shield")).toEqual([[{ type: "wield", slot: slot("mind-shield") }]]);
     player.inventory.takeFrom(slot("mind-shield"));
     expect(stallClicks(player, clicks, "mind-shield")).toBeNull();
@@ -220,11 +234,14 @@ describe("stall items", () => {
     const { player, slot } = main();
     const clicks = new Clicks(player);
     player.equipment.wear("fire-max-cape");
-    expect(stallClicks(player, clicks, "max-cape")).toEqual([[{ type: "cape-emote" }]]);
+    expect(stallClicks(player, clicks, "max-cape")).toEqual([[{ type: "emote", emote: "skill-cape" }]]);
     player.equipment.wear("herblore-cape");
     player.inventory.put(player.inventory.slots.indexOf(null), "dizanas-max-cape");
     expect(stallClicks(player, clicks, "max-cape")).toEqual([
-      [{ type: "wield", slot: slot("dizanas-max-cape") }, { type: "cape-emote" }],
+      [
+        { type: "wield", slot: slot("dizanas-max-cape") },
+        { type: "emote", emote: "skill-cape" },
+      ],
     ]);
   });
 

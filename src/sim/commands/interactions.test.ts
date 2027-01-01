@@ -110,7 +110,7 @@ describe("food", () => {
     const { game, input } = testGame();
     const food = tile(34, 16);
     game.ground.add({ kind: "worms", tile: food, good: false });
-    input.push({ type: "emote" });
+    input.push({ type: "emote", emote: "zombie-hand" });
     game.tick();
     input.push({ type: "interact", target: { kind: "ground-item", tile: food, item: "worms" } });
     game.tick();
@@ -124,7 +124,7 @@ describe("food", () => {
   it("can't be reached diagonally after an emote stall", () => {
     const { game, input } = testGame();
     game.ground.add({ kind: "worms", tile: tile(34, 17), good: false });
-    input.push({ type: "emote" });
+    input.push({ type: "emote", emote: "zombie-hand" });
     game.tick();
     input.push({ type: "interact", target: { kind: "ground-item", tile: tile(34, 17), item: "worms" } });
     for (let i = 0; i < 4; i++) {
@@ -140,7 +140,7 @@ describe("food", () => {
     const food = tile(34, 18);
     game.ground.add({ kind: "worms", tile: food, good: false });
     input.push({ type: "interact", target: { kind: "ground-item", tile: food, item: "worms" } });
-    input.push({ type: "emote" });
+    input.push({ type: "emote", emote: "zombie-hand" });
     for (let i = 0; i < 5; i++) {
       game.tick();
     }
@@ -152,7 +152,7 @@ describe("food", () => {
     const { game, input } = testGame();
     const food = tile(34, 16);
     game.ground.add({ kind: "worms", tile: food, good: false });
-    input.push({ type: "emote" });
+    input.push({ type: "emote", emote: "zombie-hand" });
     game.tick();
     game.tick();
     game.tick();
@@ -172,82 +172,6 @@ describe("food", () => {
     expect(game.defender.inventory.count("worms")).toBe(0);
     game.tick();
     expect(game.defender.inventory.count("worms")).toBe(1);
-  });
-});
-
-describe("trap repair", () => {
-  function brokenTrapGame() {
-    const setup = testGame();
-    setup.game.traps.east.charges = 0;
-    setup.game.defender.position = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
-    setup.game.defender.inventory.add("logs");
-    return setup;
-  }
-
-  // as in a POV: a walk landing next to the trap at 44.4 and a repair clicked then starts at 45.6, done at 48.0
-  it("starts a repair clicked right after arriving a tick late", () => {
-    const { game, input } = brokenTrapGame();
-    game.defender.position = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
-    input.push({ type: "walk", target: tile(EAST_TRAP.x + 1, EAST_TRAP.y) });
-    game.tick();
-    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
-    game.tick();
-    expect(game.defender.activity).toBeNull();
-    game.tick();
-    expect(game.defender.activity).toEqual({ kind: "repair", trap: game.traps.east, finishesOn: 7 });
-  });
-
-  it("starts a repair clicked from a tile away 2 ticks after arriving", () => {
-    const { game, input } = brokenTrapGame();
-    game.defender.position = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
-    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
-    game.tick();
-    expect(game.defender.position).not.toEqual(tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1));
-    game.tick();
-    expect(game.defender.activity).toBeNull();
-    game.tick();
-    expect(game.defender.activity).not.toBeNull();
-  });
-
-  // walk clicks spammed during a repair
-  it("charges the trap 4 ticks after starting and frees the player the tick after", () => {
-    const { game, input } = brokenTrapGame();
-    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
-    game.tick();
-    expect(game.defender.activity).toEqual({ kind: "repair", trap: game.traps.east, finishesOn: 5 });
-    expect(game.defender.appearance.animation).toEqual({ kind: "repair", tick: 1 });
-    game.tick();
-    game.tick();
-    input.push({ type: "walk", target: tile(45, 40) });
-    game.tick();
-    expect(game.traps.east.charges).toBe(0);
-    input.push({ type: "walk", target: tile(45, 40) });
-    game.tick();
-    expect(game.traps.east.charges).toBe(2);
-    expect(game.defender.inventory.count("logs")).toBe(0);
-    expect(game.defender.position).toEqual(tile(45, 35));
-    input.push({ type: "walk", target: tile(45, 40) });
-    game.tick();
-    expect(game.defender.position).toEqual(tile(45, 37));
-  });
-
-  it("needs logs", () => {
-    const { game, input } = brokenTrapGame();
-    game.defender.inventory.remove("logs");
-    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
-    game.tick();
-    expect(game.defender.activity).toBeNull();
-    expect(game.messages.at(-1)?.text).toBe("You need some ordinary logs to fix the traps.");
-  });
-
-  it("needs a hammer when none is equipped", () => {
-    const { game, input } = testGame({ hammerEquipped: false });
-    game.traps.east.charges = 1;
-    game.defender.position = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
-    game.defender.inventory.add("logs");
-    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
-    game.tick();
-    expect(game.messages.at(-1)?.text).toBe("You need a hammer to fix the trap.");
   });
 });
 

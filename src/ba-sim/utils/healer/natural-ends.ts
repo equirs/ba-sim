@@ -296,7 +296,7 @@ function reachedRps(p: PlayerApi, left: readonly HealerView[], followers: Readon
 // changes again
 function* restockMix(h: HealerApi): ScriptSteps {
   yield* destroyOtherFood(h);
-  yield* h.stockPoison();
+  yield* h.stock();
 }
 
 /**

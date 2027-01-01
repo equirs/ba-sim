@@ -245,13 +245,13 @@ function* returnWithSecondCall(h: HealerApi, tracker: PoisonTracker, code: Code)
 // 3 takes and a stock, first click on the way. Clicks are lost on the tick the first take lands, so wait for it.
 function* restock(h: HealerApi): ScriptSteps {
   const food = yield* h.hearCall();
-  yield* h.send(h.clicks.takePoison(food));
+  yield* h.send(h.clicks.takeFood(food));
   yield* h.waitUntilOn(HEALER_DISPENSER);
   yield* h.wait();
   yield* h.wait();
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.send(h.clicks.stockPoison());
+  yield* h.send(h.clicks.takeFood(food));
+  yield* h.send(h.clicks.takeFood(food));
+  yield* h.send(h.clicks.stock());
 }
 
 type Spam = (id: number, foods: number, deadline: number) => ScriptSteps<number>;

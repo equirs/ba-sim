@@ -82,7 +82,7 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
     } else if (h.me.count(call) === 0) {
       yield* h.walkTo(HEALER_DISPENSER);
       yield* destroyAllFood(h);
-      yield* h.stockPoison();
+      yield* h.stock();
     } else if (target !== undefined) {
       search = newSearch();
       yield* feedUpTo(h, target.id, 1, food === undefined ? {} : { food });

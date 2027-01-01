@@ -198,7 +198,8 @@ describe("sandbox", () => {
     expect(Object.keys(PLAYER_MEMBERS).sort()).toEqual(player.sort());
     expect(Object.keys(ATTACKER_MEMBERS).sort()).toEqual([...player, ...attacker].sort());
     expect(Object.keys(COLLECTOR_MEMBERS).sort()).toEqual([...player, ...collector].sort());
-    expect(Object.keys(DEFENDER_MEMBERS).sort()).toEqual([...player, ...defender].sort());
+    // a defender's own drop overrides the player's
+    expect(Object.keys(DEFENDER_MEMBERS).sort()).toEqual([...new Set([...player, ...defender])].sort());
     expect(Object.keys(HEALER_MEMBERS).sort()).toEqual([...player, ...healer].sort());
   });
 

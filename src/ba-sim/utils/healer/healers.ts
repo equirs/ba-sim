@@ -113,7 +113,7 @@ function feedOffDefender(h: HealerApi, healerId: number, food: PoisonFood): Comm
  *   role: "healer",
  *   waves: [3],
  *   *run(h) {
- *     yield* h.stockPoison();
+ *     yield* h.stock();
  *     const firstCall = yield* h.hearCall();
  *     // the heard call blanks at the call change
  *     yield* h.waitUntil(() => h.heard !== firstCall, Infinity);

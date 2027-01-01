@@ -11,7 +11,7 @@ import { interfacesOf } from "../player/interfaces";
 import type { Player } from "../player/player";
 import { capeStall, startStall } from "../items/stall-items";
 import { freezeTicks, STALLS, stallTicks, type StallName } from "../wave/stalls";
-import { EMOTE_STALL_TICKS } from "../timings";
+import { ZOMBIE_HAND_TICKS } from "../timings";
 import { tile } from "../tile";
 
 /** Starts a stall. The player's steps are still last tick's here, which tells whether they started it while moving. */
@@ -114,11 +114,11 @@ export function interact(game: Game, player: Player, { target, ctrl }: Extract<C
   player.setPathSpeed(ctrl);
 }
 
-/** Plays an emote, which clears the destination as the stalls' emotes do. */
-export function emote(game: Game, player: Player): void {
+/** Plays the zombie hand emote, which clears the destination as the stalls' emotes do. */
+export function playZombieHand(game: Game, player: Player): void {
   player.stop();
   player.interaction = null;
-  player.stallTicks = EMOTE_STALL_TICKS;
+  player.stallTicks = ZOMBIE_HAND_TICKS;
   player.appearance.play("emote", game.ticks);
 }
 

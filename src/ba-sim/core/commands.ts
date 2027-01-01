@@ -12,6 +12,18 @@ import type { CombatKind } from "./npc-views";
 export type RockOption = "talk" | "stroke" | "feed" | "fetch" | "stay";
 
 /**
+ * An emote the sim plays:
+ *
+ * - `"skill-cape"`: stalls for the worn skillcape's emote (e.g. 14 ticks for Herblore), a tick longer when started while
+ *   moving. It needs a skillcape worn, so wield one first, on the same tick or earlier.
+ * - `"uri-transform"`: a stall that needs no item.
+ * - `"zombie-hand"`: stalls only the player's own movement, so they can pick up an item beside them without stepping.
+ *
+ * @category Basic actions
+ */
+export type EmoteName = "skill-cape" | "zombie-hand" | "uri-transform";
+
+/**
  * A standard spellbook spell that targets an NPC, which scripts cast without runes for red click lures.
  *
  * @category Basic actions
@@ -190,9 +202,8 @@ export type Command =
   | { readonly type: "tell"; readonly call: HornCall }
   /** Types a message in the channel, applied at once even while the player is busy. */
   | { readonly type: "chat"; readonly channel: ChatChannel; readonly text: string }
-  | { readonly type: "emote" }
-  /** Performs the Uri transform emote, a stall that needs no item. */
-  | { readonly type: "uri-transform" }
+  /** Performs an emote. See {@link EmoteName} for what each does. */
+  | { readonly type: "emote"; readonly emote: EmoteName }
   | { readonly type: "toggle-run" }
   /**
    * Reads a forcing item: a scrawled note, translated note or stone tablet. This closes the open interface and opens
@@ -243,11 +254,6 @@ export type Command =
    * move or act until a click closes it, e.g. a walk or `close-interface`.
    */
   | { readonly type: "enter-pin"; readonly pin: string }
-  /**
-   * Performs the Skill Cape emote, which stalls for the worn skillcape's emote (e.g. 14 ticks for Herblore), a tick
-   * longer when started while moving. It needs a skillcape worn, so wield one first, on the same tick or earlier.
-   */
-  | { readonly type: "cape-emote" }
   /**
    * Closes the scroller's open interface, as Escape or "Click here to continue" does. If it was a forcing item's first,
    * its second opens. Most other clicks close it too, e.g. a walk or an equip. `escape` marks Escape, which replays

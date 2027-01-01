@@ -1,6 +1,6 @@
 import type { Clicks } from "./clicks";
 import type { Command } from "./commands";
-import type { Food, HealerStock, PoisonFood } from "./items";
+import type { Food, HealerStock, ItemKind, PoisonFood } from "./items";
 import type { PlayerApi, ScriptSteps } from "./player-api";
 
 /**
@@ -22,31 +22,31 @@ export interface HealerApi extends PlayerApi {
    *
    * @example
    * ```ts
-   * yield* h.stockPoison();
+   * yield* h.stock();
    * ```
    *
    * @category Food and items
    */
-  stockPoison(): ScriptSteps;
+  stock(): ScriptSteps;
   /**
    * Takes a vial or five of a food from the healer dispenser and waits until it is in the inventory.
    *
    * @example
    * ```ts
-   * yield* h.takePoison(yield* h.hearCall());
-   * yield* h.stockPoison();
+   * yield* h.takeFood(yield* h.hearCall());
+   * yield* h.stock();
    * ```
    *
    * @category Food and items
    */
-  takePoison(item: HealerStock): ScriptSteps;
+  takeFood(item: HealerStock): ScriptSteps;
   /**
    * Uses food on the healer with the spawn order, the called food unless given another, and waits until it is used or
    * the healer dies.
    *
    * @example
    * ```ts
-   * yield* h.stockPoison();
+   * yield* h.stock();
    * yield* h.waitUntil(() => h.game.healers.length > 0);
    * yield* h.feed(1);
    * ```
@@ -61,7 +61,7 @@ export interface HealerApi extends PlayerApi {
    * @example
    * ```ts
    * yield* h.alchHorn();
-   * yield* h.stockPoison();
+   * yield* h.stock();
    * ```
    *
    * @category Food and items
@@ -76,17 +76,30 @@ export interface HealerApi extends PlayerApi {
  */
 export interface HealerClicks extends Clicks {
   /** @category Food and items */
-  stockPoison(): Command;
+  stock(): Command;
   /**
    * Returns a Take option on the healer dispenser, which hands out a vial or five of a food.
    *
    * @category Food and items
    */
-  takePoison(item: HealerStock): Command;
+  takeFood(item: HealerStock): Command;
   /**
    * Returns a use of the food on the healer with the spawn order.
    *
    * @category Food and items
    */
   feed(healer: number, food: PoisonFood): Command;
+  /**
+   * Returns a cast of low alchemy on the first item of the kind, or of high alchemy if given, or nothing if the
+   * inventory holds none. Only the healer horn does anything: it gives 0 gp and frees its slot.
+   *
+   * @example
+   * ```ts
+   * // alchs the horn on the way to the dispenser
+   * yield* h.send(...h.clicks.alch("healer-horn"), h.clicks.stock());
+   * ```
+   *
+   * @category Food and items
+   */
+  alch(item: ItemKind, spell?: "low" | "high"): Command[];
 }

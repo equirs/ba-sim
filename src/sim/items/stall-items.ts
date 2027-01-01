@@ -1,4 +1,5 @@
 import type { Command } from "../commands/commands";
+import type { EmoteName } from "../commands/emotes";
 import { isStallShield, type GearKind, type ItemKind, type StallItem, type StallShield } from "./items";
 import type { CollisionMap } from "../map/collision-map";
 import type { Game } from "../game";
@@ -101,10 +102,8 @@ export function stallOfClick(game: Game, player: Player, command: Command): Stal
 // the stall an emote or item click starts
 function itemClickStall(player: Player, command: Command): StallName | null {
   switch (command.type) {
-    case "uri-transform":
-      return "uri-emote";
-    case "cape-emote":
-      return capeStall(player);
+    case "emote":
+      return emoteStall(player, command.emote);
     case "wield":
       return shieldStall(player.inventory.slots[command.slot] ?? null);
     case "drink":
@@ -115,6 +114,18 @@ function itemClickStall(player: Player, command: Command): StallName | null {
       return found?.option === command.type ? found.stall : null;
     }
     default:
+      return null;
+  }
+}
+
+// the zombie hand only stalls movement, which isn't one of these
+function emoteStall(player: Player, emote: EmoteName): StallName | null {
+  switch (emote) {
+    case "skill-cape":
+      return capeStall(player);
+    case "uri-transform":
+      return "uri-emote";
+    case "zombie-hand":
       return null;
   }
 }
