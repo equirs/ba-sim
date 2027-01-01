@@ -1,37 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { preset } from "../../../strategies/catalog";
 import { AttackHits } from "../../../sim/combat/attack-hits";
-import { presetWave } from "../../../scripting/preset";
-import { play } from "../../../scripting/run/sweep";
+import { playFixed } from "../../../scripting/run/play-fixed";
 import { waveTick } from "../../core/time";
 
-const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
-
-// whether the first hit on each seed's fighter of the spawn answered the call, for those tagged as it spawned
-function tagsOn(spawnTime: number): boolean[] {
-  const spawn = waveTick(spawnTime);
-  const options = { ...presetWave(preset("Reg", 7)), depth: 1, attackersPotted: true, maxTicks: spawn + 5 };
-  return SEEDS.flatMap((seed) => {
-    const add = vi.spyOn(AttackHits.prototype, "add").mockClear();
-    play({ ...options, seed }, []);
-    const hits = add.mock.calls.map(([hit]) => hit);
-    const tag = hits.find(({ npc }) => npc.kind === "fighter" && npc.spawnedOn === spawn);
-    return tag !== undefined && tag.attackedOn <= spawn + 2 ? [tag.correct] : [];
-  });
+// the first hit on the W7 Reg fighter of the spawn, with the attackers' calls
+function firstHit(spawnTime: number, calls: string) {
+  const add = vi.spyOn(AttackHits.prototype, "add");
+  playFixed(preset("Reg", 7), { calls: { a: calls }, until: spawnTime + 3.0 });
+  const hits = add.mock.calls.map(([hit]) => hit);
+  return hits.find(({ npc }) => npc.kind === "fighter" && npc.spawnedOn === waveTick(spawnTime));
 }
 
 describe("SpecLures", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("guesses the arrows for a fighter that spawns as the call changes", () => {
-    const tags = tagsOn(30.0);
-    expect(tags).toContain(false);
-    expect(tags).toContain(true);
+  // the first guess after accurate is aggressive
+  it.each([
+    { calls: "acc agg", correct: true },
+    { calls: "acc def", correct: false },
+  ])("guesses the arrows for a fighter that spawns as the call changes on $calls", ({ calls, correct }) => {
+    expect(firstHit(30.0, calls)).toMatchObject({ attackedOn: waveTick(30.6), correct });
   });
 
   it("tags with the called arrows when the call holds", () => {
-    const tags = tagsOn(36.0);
-    expect(tags.length).toBeGreaterThan(0);
-    expect(tags).not.toContain(false);
+    expect(firstHit(36.0, "acc def")).toMatchObject({ attackedOn: waveTick(36.6), correct: true });
   });
 });

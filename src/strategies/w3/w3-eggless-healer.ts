@@ -1,5 +1,5 @@
 import { healerScript, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
+import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import { guessPoison } from "ba-sim/utils/calls";
 import { collectorBlocksWest } from "ba-sim/utils/defender";
 import { feedAroundRunners, followHealer } from "ba-sim/utils/healer";
@@ -90,24 +90,18 @@ export default healerScript({
 
 // go here after poisoning the 6s, often catches and pins the 12s if it's on coll. still poisoned on time if not
 const CATCH_TWELVE = tile(39, 46);
-const CATCH_WALK_LIMIT = 30;
 // 2s of the catch tile, next to the 12s if it went for a def on (39,43)
 const BESIDE_DEFENDERS_TWELVE = tile(39, 44);
 
-// If the 12s lures on def, it may not come to you, so stop on the way and feed it. If def is south of the catch tile,
-// step south first so runners don't hold up the feed.
+// If the 12s lures on def and they're south of the catch tile, step south too so runners don't hold up the feed.
 function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
-  const onDefender = () => {
-    const twelve = livingHealer(h, 2);
-    return twelve !== undefined && luredOntoRole(h, twelve, "defender");
-  };
-  for (let ticks = 0; ticks < CATCH_WALK_LIMIT && !sameTile(h.me.position, CATCH_TWELVE) && !onDefender(); ticks++) {
-    yield* stepOffRunnerPaths(h, CATCH_TWELVE, twelvesGuard(h));
-  }
+  yield* walkOffRunnerPaths(h, CATCH_TWELVE, undefined, twelvesGuard(h));
+  const twelve = livingHealer(h, 2);
+  const onDefender = twelve !== undefined && luredOntoRole(h, twelve, "defender");
   const defenderSouth = h.game
     .players("defender")
     .some(({ position }) => chebyshev(position, BESIDE_DEFENDERS_TWELVE) <= 1);
-  if (onDefender() && defenderSouth) {
+  if (onDefender && defenderSouth) {
     yield* stepOffRunnerPaths(h, BESIDE_DEFENDERS_TWELVE, twelvesGuard(h));
   }
 }
