@@ -1,6 +1,6 @@
 import type { PresetWave } from "../../src/scripting/preset";
 import type { CallShorthand } from "../../src/scripting/run/fixed-shorthand";
-import { formatMiss, formatRunners, words } from "../../src/scripting/run/fixed-shorthand";
+import { formatMisses, formatRunners, parseMisses, words } from "../../src/scripting/run/fixed-shorthand";
 import { playFixed, type FixedWave, type NpcShorthand } from "../../src/scripting/run/play-fixed";
 import type { SweepResult } from "../../src/scripting/run/sweep";
 import type { Game } from "../../src/sim/game";
@@ -93,14 +93,16 @@ function onlyUsed(fixed: FixedWave, game: Game): FixedWave {
   };
 }
 
-// drops the last misses listed on an npc, since the first ones were used
+// drops the misses that are still to come
 function usedMisses(fixed: FixedWave, game: Game): string {
-  const left = (game.rolls as FixedRolls).misses.map(formatMiss);
-  const used = words(fixed.misses ?? "").reverse();
-  for (const miss of left) {
-    used.splice(used.indexOf(miss), 1);
+  const used = parseMisses(fixed.misses ?? "");
+  for (const left of (game.rolls as FixedRolls).misses) {
+    used.splice(
+      used.findIndex(({ kind, id }) => kind === left.kind && id === left.id),
+      1,
+    );
   }
-  return used.reverse().join(" ");
+  return formatMisses(used);
 }
 
 function takenBy(game: Game, kind: ChoosingKind, id: number): number {

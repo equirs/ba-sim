@@ -17,7 +17,7 @@ describe("W7 Reg", () => {
 
 describe("W7 X", () => {
   it("has the 2a chase down a 36s fighter that went east", () => {
-    const { kill, waveEndTick } = playFighter(6, { fighters: { 6: "(60,40)" }, misses: "f6 f6" });
+    const { kill, waveEndTick } = playFighter(6, { fighters: { 6: "(60,40)" }, misses: "f6x2" });
     expect(kill).toMatchObject({ by: "2nd attacker", x: 36 });
     expect(waveEndTick).toBe(waveTick(66.0));
   });

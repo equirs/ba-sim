@@ -5,7 +5,7 @@ import { ATTACK_STYLES } from "../../sim/wave/calls";
 import { waveTick } from "../../sim/wave/schedule";
 import {
   formatCall,
-  formatMiss,
+  formatMisses,
   formatNpcChoice,
   formatRunners,
   parseCalls,
@@ -43,10 +43,17 @@ describe("runner shorthand", () => {
 
 describe("miss shorthand", () => {
   it("names fighters and rangers", () => {
-    const misses = parseMisses("r7 f2 f2");
-    expect(misses[0]).toEqual({ kind: "ranger", id: 7 });
-    expect(misses.map(formatMiss).join(" ")).toBe("r7 f2 f2");
+    const [ranger, fighter] = [
+      { kind: "ranger", id: 7 },
+      { kind: "fighter", id: 2 },
+    ];
+    expect(parseMisses("r7 f2x3")).toEqual([ranger, fighter, fighter, fighter]);
     expect(() => parseMisses("h1")).toThrow(`"h1" isn't a fighter or ranger`);
+    expect(() => parseMisses("f2x0")).toThrow(`"f2x0" isn't a fighter or ranger`);
+  });
+
+  it("counts misses on the same fighter or ranger together", () => {
+    expect(formatMisses(parseMisses("f2 r7 f2"))).toBe("f2x2 r7");
   });
 });
 

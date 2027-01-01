@@ -18,7 +18,7 @@ export interface FixedWave {
   /** Like the fighters. */
   readonly rangers?: NpcShorthand;
   readonly calls?: CallShorthand;
-  /** The fighters and rangers that the players' next hit misses, e.g. "r7 f7 f7" for one miss and two. */
+  /** The fighters and rangers that the players' next hit misses, e.g. "r7 f7x2" for one miss and two. */
   readonly misses?: string;
   readonly playerHits?: HitRolls;
   readonly penanceHits?: HitRolls;

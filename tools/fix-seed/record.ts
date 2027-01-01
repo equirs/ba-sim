@@ -1,11 +1,17 @@
 import type { PresetWave } from "../../src/scripting/preset";
-import { CALLS, formatCall, formatMiss, formatNpcChoice, formatRunners } from "../../src/scripting/run/fixed-shorthand";
+import {
+  CALLS,
+  formatCall,
+  formatMisses,
+  formatNpcChoice,
+  formatRunners,
+} from "../../src/scripting/run/fixed-shorthand";
 import type { FixedWave, NpcShorthand } from "../../src/scripting/run/play-fixed";
 import { play, type SweepResult } from "../../src/scripting/run/sweep";
 import type { Game, Participant } from "../../src/sim/game";
 import type { CombatNpc } from "../../src/sim/penance/combat-npcs/combat-npc";
 import { luresSeat, type PlayerLure } from "../../src/sim/penance/healers/healer-control";
-import type { ChoosingKind, NpcChoice } from "../../src/sim/rolls/fixed-choices";
+import type { ChoosingKind, CombatNpcId, NpcChoice } from "../../src/sim/rolls/fixed-choices";
 import { waveTick } from "../../src/sim/wave/schedule";
 
 /** A seeded wave to turn into fixed choices. */
@@ -25,7 +31,7 @@ type Chosen = Readonly<Record<ChoosingKind, Map<number, string[]>>>;
 /** Plays the seeded wave, and returns its result with the choices it rolled. */
 export function recordChoices(wave: SeededWave): { result: SweepResult; fixed: FixedWave } {
   const chosen: Chosen = { healer: new Map(), fighter: new Map(), ranger: new Map() };
-  const misses: string[] = [];
+  const misses: CombatNpcId[] = [];
   const calls: Record<keyof typeof CALLS, string>[] = [];
   let runners: string[] = [];
   const result = play(
@@ -53,7 +59,7 @@ export function recordChoices(wave: SeededWave): { result: SweepResult; fixed: F
     healers: shorthand(chosen.healer),
     fighters: shorthand(chosen.fighter),
     rangers: shorthand(chosen.ranger),
-    misses: misses.join(" "),
+    misses: formatMisses(misses),
     calls: {
       a: calls.map(({ a }) => formatCall(a, CALLS.a)).join(" "),
       h: calls.map(({ h }) => formatCall(h, CALLS.h)).join(" "),
@@ -113,10 +119,10 @@ function recordNpcs(game: Game, chosen: Chosen): void {
 }
 
 // writes down each fighter or ranger that a hit misses, in order. A spec counts once if every hit in it misses
-function recordMisses({ rolls }: Game, misses: string[]): void {
+function recordMisses({ rolls }: Game, misses: CombatNpcId[]): void {
   const add = ({ kind, id }: CombatNpc, missed: boolean) => {
     if (missed) {
-      misses.push(formatMiss({ kind, id }));
+      misses.push({ kind, id });
     }
   };
   const { playerHit, clawSpec } = rolls;

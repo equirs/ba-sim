@@ -53,14 +53,15 @@ export function formatNpcChoice(choice: NpcChoice): string {
   }
 }
 
-/** Parses fighters (f) and rangers (r) by spawn order, e.g. "r7 f7 f7". */
+/** Parses fighters (f) and rangers (r) by spawn order, with a count for more than one miss, e.g. "r7 f7x2". */
 export function parseMisses(text: string): CombatNpcId[] {
-  return words(text).map((word) => {
-    const [, letter, id] = /^([fr])(\d+)$/.exec(word) ?? [];
+  return words(text).flatMap((word) => {
+    const [, letter, id, count = "1"] = /^([fr])(\d+)(?:x([1-9]\d*))?$/.exec(word) ?? [];
     if (letter === undefined) {
-      throw new Error(`"${word}" isn't a fighter or ranger, e.g. f7 or r7`);
+      throw new Error(`"${word}" isn't a fighter or ranger, e.g. f7 or r7x2`);
     }
-    return { kind: letter === "f" ? "fighter" : "ranger", id: Number(id) };
+    const npc: CombatNpcId = { kind: letter === "f" ? "fighter" : "ranger", id: Number(id) };
+    return Array.from({ length: Number(count) }, () => npc);
   });
 }
 
@@ -70,9 +71,14 @@ export function formatRunners(runners: readonly string[]): string {
   return moved.map((moves) => moves || "s").join(" ");
 }
 
-/** Writes a miss as shorthand. */
-export function formatMiss({ kind, id }: CombatNpcId): string {
-  return `${kind === "fighter" ? "f" : "r"}${id}`;
+/** Writes misses as shorthand, with each fighter's or ranger's counted together. */
+export function formatMisses(misses: readonly CombatNpcId[]): string {
+  const counts = new Map<string, number>();
+  for (const { kind, id } of misses) {
+    const npc = `${kind === "fighter" ? "f" : "r"}${id}`;
+    counts.set(npc, (counts.get(npc) ?? 0) + 1);
+  }
+  return [...counts].map(([npc, count]) => (count === 1 ? npc : `${npc}x${count}`)).join(" ");
 }
 
 /** Each role's calls in order, by the start of their names, e.g. `{ d: "t w", a: "acc def" }`. */

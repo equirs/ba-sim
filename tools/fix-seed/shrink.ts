@@ -1,4 +1,4 @@
-import { words } from "../../src/scripting/run/fixed-shorthand";
+import { formatMisses, parseMisses, words } from "../../src/scripting/run/fixed-shorthand";
 import type { FixedWave } from "../../src/scripting/run/play-fixed";
 import type { ChoosingKind } from "../../src/sim/rolls/fixed-choices";
 import { NPC_PARTS, withNpc } from "./settle";
@@ -60,12 +60,12 @@ function* fewerMoves(fixed: FixedWave): Generator<FixedWave> {
 }
 
 function* fewerMisses(fixed: FixedWave): Generator<FixedWave> {
-  const misses = words(fixed.misses ?? "");
+  const misses = parseMisses(fixed.misses ?? "");
   if (misses.length > 0) {
     yield { ...fixed, misses: "" };
   }
   for (const i of misses.keys()) {
-    yield { ...fixed, misses: misses.filter((_, other) => other !== i).join(" ") };
+    yield { ...fixed, misses: formatMisses(misses.filter((_, other) => other !== i)) };
   }
 }
 

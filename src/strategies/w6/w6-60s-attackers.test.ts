@@ -31,7 +31,7 @@ describe("60s wave 6 attackers and collector", () => {
     const spots = new Set<string>();
     let played: ScriptedGame | null = null;
     let rangerAlive = false;
-    const fixed = { rangers: { 7: "(34,10)" }, misses: "r7 r7 r7", until: 54.0 };
+    const fixed = { rangers: { 7: "(34,10)" }, misses: "r7x3", until: 54.0 };
     playFixed(TEAM, fixed, (game, scripted) => {
       played = scripted;
       if (quiet(game.ticks)) {

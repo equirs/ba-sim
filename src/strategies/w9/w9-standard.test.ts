@@ -161,7 +161,7 @@ describe("Standard wave 9's main", () => {
       runners: "e",
       healers: { 1: "h (-7,101)", 3: "h (53,-4) 1 d 4 m", 6: "m" },
       fighters: { 5: "(29,36) m d d d" },
-      misses: "f5 f5",
+      misses: "f5x2",
       until: 75.0,
     };
     const { notes } = playFixed(STANDARD, fixed, (game) => {
